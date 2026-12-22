@@ -2,6 +2,25 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Point d'étape : Git installé, étape 3 pas encore commencée
+
+**Où on en est**
+
+- Étape 1 (squelette) : faite et en ligne.
+- Étape 2 (écran Courir, sauvegarde) : faite et en ligne depuis le commit `d480d2c`. Compte rendu juste en dessous.
+- Étape 3 (écran Manger) : consigne lue, **rien n'est encore construit**. Elle demande d'attendre le résultat des essais sur l'iPhone (clavier et dictée, réouverture, sauvegarde dans Fichiers).
+
+**Ce qui a changé**
+
+- Git est installé sur le PC et connecté à GitHub. Les envois ne passent plus par le site de GitHub. Cela répond à la question 3 de l'étape 2.
+- Aucun fichier de l'appli n'a changé depuis l'étape 2.
+
+**Pour relire le travail**
+
+- Fichiers : https://github.com/Vincalee/foulee/tree/main
+- Historique : https://github.com/Vincalee/foulee/commits/main
+- Changements de l'étape 2 : https://github.com/Vincalee/foulee/commit/d480d2c
+
 ## 22 décembre 2026 — Étape 2 : l'écran Courir
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/
