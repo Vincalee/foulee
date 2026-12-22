@@ -2,6 +2,62 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 3 — 22 décembre 2026 — L'écran Manger
+
+**Statut : à faire**
+
+### Retour sur l'étape 2
+
+- Code relu et testé dans un navigateur en 414 x 896 : ajout, modification, rechargement, allure, sauvegarde, restauration et refus d'un mauvais fichier fonctionnent. Très bon travail.
+- Tes choix sont validés, dont « Non indiqué » par défaut et la restauration qui remplace tout.
+- Git : redemande son accord à Vincent au début de cette étape. S'il ne veut pas, continue par le site de GitHub sans insister.
+- Clavier, dictée et sauvegarde dans Fichiers : Vincent te dira ce que donne le test sur son iPhone. S'il signale un problème, corrige-le avant de commencer.
+
+### À construire dans l'onglet Manger
+
+1. **Un gros bouton orange « Ajouter un repas »**. Il ouvre un formulaire :
+   - Photo, facultative : prendre une photo ou en choisir une (champ fichier image, sans forcer l'appareil photo pour laisser les deux choix). Aperçu, puis Changer ou Retirer.
+   - « C'est quoi ? » : zone de texte à écrire ou à dicter avec le clavier, avec un exemple du type « Grosse assiette de pâtes, cuites au beurre ».
+   - Moment : petit-déjeuner, déjeuner, dîner, collation. Proposé selon l'heure, modifiable.
+   - Date et heure, maintenant par défaut.
+   - Calories en kcal, facultatif, à la main.
+   - Il faut au moins une photo ou un texte pour enregistrer.
+2. **La journée** : les repas du jour en mosaïque de photos (une vignette avec le texte s'il n'y a pas de photo), avec des flèches pour changer de jour. Le total des calories s'affiche seulement si au moins un repas en a, en précisant combien de repas sont comptés (exemple : « 1 200 kcal, 2 repas sur 3 »).
+3. **Toucher un repas** l'ouvre en entier, avec Modifier, Supprimer (avec confirmation) et une étoile « Favori ».
+4. **Repas favoris** : une rangée sous le bouton principal. Un tap ajoute le repas à maintenant, avec un bouton « Annuler » visible quelques secondes. Un favori garde son texte, sa photo et ses calories, même si le repas d'origine est supprimé.
+
+### Pas dans cette étape
+
+L'estimation des calories par IA à partir de la photo viendra après. Prévois seulement un champ `estimation` à `null` dans chaque repas. N'utilise aucun service en ligne et ne mets aucune clé dans le code.
+
+### Brouillon automatique (ta suggestion, retenue)
+
+Pour les formulaires Courir et Manger : garder la saisie en cours si l'iPhone ferme l'appli, et proposer « Reprendre » ou « Effacer » au retour. Le brouillon disparaît après Enregistrer ou Annuler.
+
+### Technique
+
+- **Photos dans IndexedDB, pas dans localStorage**, qui est limité à environ 5 Mo. Réduire chaque photo à 1 000 px maximum sur le grand côté, en JPEG, avec la bonne orientation. Vérifier que les données de position de la photo ne sont pas conservées.
+- Demander au navigateur de conserver les données (`navigator.storage.persist`) si c'est disponible.
+- Passer la version des données à 2. **Les sorties déjà enregistrées doivent être conservées**, et les sauvegardes de version 1 doivent toujours pouvoir être restaurées.
+- La sauvegarde doit contenir les repas, les favoris et les photos. Avant de restaurer, indiquer le nombre de sorties et de repas. Une restauration qui échoue ne doit rien changer.
+- Supprimer aussi la photo quand plus aucun repas ni favori ne l'utilise.
+- Mêmes règles qu'à l'étape 2 : texte simple, champs en 16 px minimum, bouton Enregistrer atteignable, message clair en cas d'échec, `service-worker.js` à jour.
+- Ne pas toucher aux onglets Aujourd'hui et Progrès.
+- Dépôt public : aucune vraie donnée ni photo de Vincent.
+
+### À vérifier avant de terminer
+
+- Des sorties enregistrées avec la version actuelle sont toujours là après la mise à jour.
+- Ajouter un repas avec photo, avec texte seul, le modifier, le supprimer, l'ajouter depuis un favori.
+- Fermer et rouvrir, avec et sans internet : tout est là, photos comprises.
+- Sauvegarder, effacer, restaurer avec des photos. Restaurer aussi une sauvegarde de version 1.
+- Une grande photo, en hauteur et en largeur, s'affiche dans le bon sens.
+- Une saisie interrompue est bien proposée au retour.
+
+### Pour finir
+
+Passe le statut de cette consigne à « faite », ajoute le compte rendu en haut de `RETOURS.md`, puis donne à Vincent 3 choses simples à tester sur son iPhone.
+
 ## Consigne 2 — 22 décembre 2026 — L'écran Courir
 
 **Statut : faite**
