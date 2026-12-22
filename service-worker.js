@@ -1,0 +1,55 @@
+// Garde une copie de l'appli sur le téléphone.
+// Avec connexion : on prend toujours la dernière version. Sans connexion : on prend la copie.
+const PREFIXE = 'foulee-';
+const CACHE = PREFIXE + 'v1';
+const FICHIERS = [
+  './',
+  'index.html',
+  'style.css',
+  'app.js',
+  'storage.js',
+  'manifest.webmanifest',
+  'icon-180.png',
+  'icon-192.png',
+  'icon-512.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(FICHIERS.map((f) => new Request(f, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((noms) => Promise.all(
+        noms.filter((nom) => nom.startsWith(PREFIXE) && nom !== CACHE).map((nom) => caches.delete(nom))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const requete = event.request;
+  if (requete.method !== 'GET' || new URL(requete.url).origin !== self.location.origin) return;
+
+  event.respondWith(
+    fetch(requete, { cache: 'no-cache' })
+      .then((reponse) => {
+        if (reponse.ok) {
+          const copie = reponse.clone();
+          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(requete, copie)));
+        }
+        return reponse;
+      })
+      .catch(async () => {
+        const copie = await caches.match(requete, { ignoreSearch: true });
+        if (copie) return copie;
+        if (requete.mode === 'navigate') return caches.match('index.html');
+        return Response.error();
+      })
+  );
+});

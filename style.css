@@ -1,0 +1,125 @@
+:root {
+  --fond: #121214;
+  --fond-barre: #1b1b1e;
+  --trait: #2c2c30;
+  --texte: #f5f5f7;
+  --texte-doux: #a1a1a8;
+  --accent: #E8641B;
+  --hauteur-onglets: 56px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background: var(--fond);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+
+svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Barre du haut. env(safe-area-...) évite l'encoche de l'iPhone. */
+.barre-haut {
+  position: sticky;
+  top: 0;
+  display: flex;
+  padding: env(safe-area-inset-top) calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left));
+  background: var(--fond);
+}
+
+.bouton-icone {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  color: var(--accent);
+}
+
+.a-droite {
+  margin-left: auto;
+}
+
+/* Pages */
+main {
+  padding: 4px calc(20px + env(safe-area-inset-right)) calc(var(--hauteur-onglets) + env(safe-area-inset-bottom) + 20px) calc(20px + env(safe-area-inset-left));
+}
+
+h1 {
+  font-size: 34px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.page p {
+  margin-top: 8px;
+  color: var(--texte-doux);
+}
+
+/* Onglets du bas */
+.onglets {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--fond-barre);
+  border-top: 1px solid var(--trait);
+}
+
+.onglets button {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: var(--hauteur-onglets);
+  padding: 0;
+  color: var(--texte-doux);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.onglets button[aria-current="page"] {
+  color: var(--accent);
+}
