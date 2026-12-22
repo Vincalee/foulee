@@ -299,6 +299,13 @@
         <div id="aliment-brouillon" class="brouillon" hidden></div>
         <p id="manger-message" class="message" role="status"></p>
 
+        <fieldset class="choix choix-mode manger-choix">
+          <legend class="cache">Afficher</legend>
+          <label><input type="radio" name="manger-mode" value="journee" checked><span>Ma journée</span></label>
+          <label><input type="radio" name="manger-mode" value="tendances"><span>Mes tendances</span></label>
+        </fieldset>
+
+        <div id="manger-journee">
         <div class="jour">
           <button type="button" id="jour-precedent" class="bouton-icone" aria-label="Jour précédent">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
@@ -309,8 +316,43 @@
           </button>
         </div>
         <div id="jour-total" class="jour-total"></div>
+        <div id="jour-besoin" class="jour-besoin"></div>
         <div id="jour-parties"></div>
+        <div id="jour-complet" class="jour-complet"></div>
         <p class="aide source">Valeurs moyennes. Source : Anses. 2025. Table de composition nutritionnelle des aliments Ciqual, version du 3 novembre 2025. Détails dans les Réglages.</p>
+        </div>
+
+        <div id="manger-tendances" hidden>
+          <fieldset class="choix choix-mode manger-choix">
+            <legend class="cache">Période</legend>
+            <label><input type="radio" name="tendances-jours" value="7" checked><span>7 jours</span></label>
+            <label><input type="radio" name="tendances-jours" value="30"><span>30 jours</span></label>
+          </fieldset>
+          <p id="tendances-erreur" class="message erreur" role="alert"></p>
+          <section class="carte" aria-labelledby="tendances-calories-titre">
+            <h2 id="tendances-calories-titre">Mes calories</h2>
+            <div id="tendances-calories"></div>
+          </section>
+          <section class="carte" aria-labelledby="tendances-prevu-titre">
+            <h2 id="tendances-prevu-titre">Les 7 prochains jours</h2>
+            <div id="tendances-prevu"></div>
+          </section>
+          <section class="carte" aria-labelledby="tendances-macros-titre">
+            <h2 id="tendances-macros-titre">Protéines, glucides, lipides</h2>
+            <div id="tendances-macros"></div>
+          </section>
+          <section class="carte" aria-labelledby="tendances-poids-titre">
+            <h2 id="tendances-poids-titre">Mon poids</h2>
+            <fieldset id="tendances-periode-poids" class="choix choix-vue">
+              <legend class="cache">Période du graphique du poids</legend>
+              <label><input type="radio" name="tendances-poids-periode" value="trois" checked><span>3 mois</span></label>
+              <label><input type="radio" name="tendances-poids-periode" value="an"><span>1 an</span></label>
+              <label><input type="radio" name="tendances-poids-periode" value="tout"><span>Tout</span></label>
+            </fieldset>
+            <div id="tendances-poids"></div>
+            <div id="tendances-saisie"></div>
+          </section>
+        </div>
       </div>
 
       <div id="manger-ajout" hidden>
@@ -707,6 +749,32 @@
       </div>
       <p id="reglages-message" class="message" role="status"></p>
 
+      <h2 id="titre-profil" tabindex="-1">Mon profil</h2>
+      <p>Facultatif. Il sert seulement à estimer ton besoin en calories. Il reste sur ce téléphone, va dans tes sauvegardes, et chez ton assistant si tu l'as activé.</p>
+      <form id="profil-formulaire" class="formulaire profil-formulaire" novalidate autocomplete="off">
+        <div class="champ">
+          <label for="profil-sexe">Sexe <span class="facultatif">pour la formule</span></label>
+          <select id="profil-sexe"><option value="">Non rempli</option></select>
+        </div>
+        <div class="champ">
+          <label for="profil-naissance">Date de naissance <span id="profil-age" class="facultatif"></span></label>
+          <input type="date" id="profil-naissance">
+        </div>
+        <div class="champ">
+          <label for="profil-taille">Taille (cm)</label>
+          <input type="text" id="profil-taille" inputmode="numeric" maxlength="3" placeholder="Ex. : 175">
+        </div>
+        <div class="champ">
+          <label for="profil-activite">Tes journées, en dehors du sport</label>
+          <select id="profil-activite"><option value="">Non rempli</option></select>
+        </div>
+        <button type="submit" class="bouton-secondaire">Enregistrer mon profil</button>
+      </form>
+      <p id="profil-message" class="message" role="status"></p>
+      <h3>Mon poids</h3>
+      <p id="profil-dernier-poids"></p>
+      <div id="profil-poids"></div>
+
       <h2>Mes objectifs</h2>
       <div class="pile">
         <button type="button" id="reglages-objectifs" class="bouton-secondaire">Voir mes objectifs</button>
@@ -765,9 +833,10 @@
       </div>
 
       <h2>Mon assistant</h2>
-      <p>Ton assistant peut lire l'état de Foulée et te proposer des changements ou des repas. Si tu l'actives, Foulée envoie dans ton dépôt privé chez GitHub, en passant par ton relais :</p>
+      <p>Ton assistant peut lire l'état de Foulée et te proposer des changements, des repas ou des valeurs pour ton profil. Si tu l'actives, Foulée envoie dans ton dépôt privé chez GitHub, en passant par ton relais :</p>
       <ul class="explication">
-        <li>les 90 derniers jours : sorties avec récit, effort et douleur, activités, pas, sommeil, forme, réponses du matin, décisions du coach et repas ;</li>
+        <li>les 90 derniers jours : sorties avec récit, effort et douleur, activités, pas, sommeil, forme, réponses du matin, décisions du coach, repas, jours complets et besoin estimé ;</li>
+        <li>ton profil et tes pesées, si tu les as remplis ;</li>
         <li>tes objectifs, ton plan, ses changements, « Mes aliments » et tes réponses aux propositions ;</li>
         <li>la liste de tes activités plus anciennes, en chiffres seulement.</li>
       </ul>
@@ -815,6 +884,8 @@
   <script src="portions.js"></script>
   <script src="aliments.js"></script>
   <script src="repas.js"></script>
+  <script src="besoin.js"></script>
+  <script src="tendances.js"></script>
   <script src="storage.js"></script>
   <script src="photos.js"></script>
   <script src="brouillons.js"></script>
@@ -831,6 +902,9 @@
   <script src="aujourdhui.js"></script>
   <script src="courir.js"></script>
   <script src="aliment-ecran.js"></script>
+  <script src="graphiques-repas.js"></script>
+  <script src="profil-ecran.js"></script>
+  <script src="tendances-ecran.js"></script>
   <script src="manger.js"></script>
   <script src="sauvegarde.js"></script>
   <script src="reglages.js"></script>

@@ -1,7 +1,7 @@
 // Garde une copie de l'appli sur le téléphone.
 // Avec connexion : on prend toujours la dernière version. Sans connexion : on prend la copie.
 const PREFIXE = 'foulee-';
-const CACHE = PREFIXE + 'v12';
+const CACHE = PREFIXE + 'v13';
 const FICHIERS = [
   './',
   'index.html',
@@ -17,6 +17,8 @@ const FICHIERS = [
   'aliments.js',
   'aliments.json',
   'repas.js',
+  'besoin.js',
+  'tendances.js',
   'storage.js',
   'photos.js',
   'brouillons.js',
@@ -33,6 +35,9 @@ const FICHIERS = [
   'aujourdhui.js',
   'courir.js',
   'aliment-ecran.js',
+  'graphiques-repas.js',
+  'profil-ecran.js',
+  'tendances-ecran.js',
   'manger.js',
   'sauvegarde.js',
   'reglages.js',

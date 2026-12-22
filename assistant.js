@@ -302,6 +302,24 @@ const Assistant = (() => {
       contenu.push(creer('p', 'attention', 'Plus valable : ' + raison));
       return creerCarte(p.titre, contenu, [['D\'accord', fermer('plus-valable', raison)]]);
     }
+    if (p.profil) {
+      const valeurs = Boite.comparerProfil(p.profil, donnees);
+      const liste = creer('ul', 'changements');
+      liste.append(...valeurs.map((ligne) => creer('li', '', ligne)));
+      return creerCarte(p.titre, [...contenu, liste, creer('p', 'aide', 'Enregistré dans « Mon profil », dans les Réglages.')], [
+        ['Refuser', fermer('refusee')],
+        ['Accepter', () => {
+          // Comme pour le plan : on n'applique que ce qui est écrit sur la carte.
+          const actuelles = Stockage.lire();
+          if (Boite.comparerProfil(p.profil, actuelles).join() !== valeurs.join()) return;
+          const { poids, ...profil } = p.profil;
+          if (poids && !ProfilEcran.confirmerEcart(actuelles.pesees, poids)) return;
+          const enregistrer = () => Stockage.changerProfil({ profil, pesees: poids && ((liste) => [...liste.filter((x) => x.date !== poids.date), poids]) });
+          if (repondre(p, 'acceptee', {}, enregistrer)) document.dispatchEvent(new Event('foulee:profil'));
+          planifier();
+        }]
+      ]);
+    }
     if (!lignes.length) return creerCarte(p.titre, contenu, [['J\'ai lu', fermer('lue')]]);
     const liste = creer('ul', 'changements');
     liste.append(...lignes.map((ligne) => creer('li', '', ligne)));
@@ -439,7 +457,7 @@ const Assistant = (() => {
       if (lireEtat().actif) arreter(); // sans relais, plus d'envoi : il faudra réactiver
     } else if (!Garmin.enMiseAJour()) planifier();
   });
-  ['foulee:saisie', 'foulee:coach', 'foulee:plan', 'foulee:donnees-restaurees'].forEach((nom) => document.addEventListener(nom, planifier));
+  ['foulee:saisie', 'foulee:coach', 'foulee:plan', 'foulee:profil', 'foulee:donnees-restaurees'].forEach((nom) => document.addEventListener(nom, planifier));
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     afficherDansManger(); // minuit a pu passer

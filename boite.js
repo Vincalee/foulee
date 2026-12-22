@@ -10,7 +10,10 @@ const Boite = (() => {
   const CHANGEMENTS_MAXIMUM = 50;
   const ALIMENTS_MAXIMUM = 40;
   const JOURS_REPAS = 30; // un repas proposé peut dater de 30 jours au plus
-  const CLES_CONNUES = ['id', 'creeLe', 'titre', 'message', 'changements', 'repas'];
+  const CLES_CONNUES = ['id', 'creeLe', 'titre', 'message', 'changements', 'repas', 'profil'];
+  const JOURS_PESEES = 365;
+  // D'autres façons d'écrire la même réponse, pour l'assistant.
+  const SYNONYMES = { h: 'homme', f: 'femme', 'surtout assis': 'assis', debout: 'mixte', 'debout ou mixte': 'mixte' };
 
   const estObjet = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
   const estTexte = (v, maximum) => typeof v === 'string' && v.trim() !== '' && v.length <= maximum;
@@ -72,6 +75,19 @@ const Boite = (() => {
     ...decrireTotaux(repas)
   });
 
+  // Le profil, le poids, les jours complets et le besoin estimé. Rien n'est envoyé pour ce qui n'est pas rempli.
+  function decrireBesoins(donnees, debut, aujourdhui) {
+    const calcul = Besoin.preparer(donnees, aujourdhui);
+    const jours = Tendances.listerJours(donnees, calcul, aujourdhui, JOURS_RECENTS);
+    const debutPesees = Outils.decalerDate(aujourdhui, 1 - JOURS_PESEES);
+    return {
+      profil: donnees.profil ? garder(donnees.profil, ['sexe', 'dateNaissance', 'tailleCm', 'activite']) : null,
+      pesees: donnees.pesees.filter((p, i, liste) => p.date >= debutPesees || i === liste.length - 1).map((p) => garder(p, ['date', 'kg'])),
+      joursComplets: jours.filter((j) => j.complet).map((j) => j.date),
+      besoins: jours.filter((j) => j.besoin).map((j) => ({ date: j.date, bas: j.besoin.bas, haut: j.besoin.haut, seance: Besoin.decrireSport(j.sport) || null }))
+    };
+  }
+
   // Tout, sauf l'heure de l'envoi : elle est ajoutée au dernier moment, pour savoir si le reste a changé.
   function preparerRecent(donnees, aujourdhui, propositions, avertissements) {
     const debut = Outils.decalerDate(aujourdhui, 1 - JOURS_RECENTS);
@@ -97,6 +113,7 @@ const Boite = (() => {
         ...garder(o, ['id', 'genre', 'nom', 'distanceKm', 'date', 'dateConfirmee', 'tempsViseSec', 'tempsIdealSec', 'allureSec', 'fc', 'principal']),
         ...(o.termine ? { termine: garder(o.termine, ['le', 'issue', 'tempsSec', 'sortieId']) } : {})
       })),
+      ...decrireBesoins(donnees, debut, aujourdhui),
       // Avec la même forme que dans une proposition de repas, pour les réutiliser. « null » : valeur inconnue.
       mesAliments: donnees.alimentsPerso.map((a) => ({ nom: a.nom, pour100: Object.fromEntries(Aliments.NUTRIMENTS.map((n, i) => [n, a.pour100[i]])) })),
       propositions,
@@ -172,17 +189,53 @@ const Boite = (() => {
     return { nom, ...lu, garder: a.garder === true, pour100 };
   }
 
-  function dateExiste(date) {
-    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-    const d = new Date(date + 'T00:00:00Z');
-    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === date;
-  }
-
   function lireRepas(r) {
-    if (!estObjet(r) || !dateExiste(r.date) || !Object.hasOwn(Aliments.MOMENTS, r.moment)
+    if (!estObjet(r) || !Besoin.dateValide(r.date) || !Object.hasOwn(Aliments.MOMENTS, r.moment)
       || !Array.isArray(r.aliments) || !r.aliments.length || r.aliments.length > ALIMENTS_MAXIMUM) return null;
     const aliments = r.aliments.map(lireAliment);
     return aliments.every(Boolean) ? { date: r.date, moment: r.moment, aliments } : null;
+  }
+
+  // Un profil proposé : au moins une information, et rien d'inconnu.
+  function lireProfil(p) {
+    if (!estObjet(p)) return null;
+    const lu = {};
+    for (const [nom, valeur] of Object.entries(p)) {
+      if (nom === 'poids') {
+        const kg = estObjet(valeur) && Number.isFinite(valeur.kg) ? Math.round(valeur.kg * 10) / 10 : null;
+        if (!Besoin.peseeValide({ ...valeur, kg })) return null;
+        lu.poids = { date: valeur.date, kg };
+      } else {
+        const simple = typeof valeur === 'string' ? valeur.trim().toLowerCase() : valeur;
+        const v = Object.hasOwn(SYNONYMES, simple) ? SYNONYMES[simple] : simple;
+        if (!Object.hasOwn(Besoin.TESTS, nom) || !Besoin.TESTS[nom](v)) return null;
+        lu[nom] = v;
+      }
+    }
+    return Object.keys(lu).length ? lu : null;
+  }
+
+  // Chaque valeur proposée, et ce qu'elle remplace.
+  function comparerProfil(propose, { profil, pesees }) {
+    const ecrire = {
+      sexe: ['Sexe, pour la formule', (v) => Besoin.SEXES[v].toLowerCase()],
+      dateNaissance: ['Date de naissance', (v) => Outils.formaterJour(v) + ' ' + v.slice(0, 4)],
+      tailleCm: ['Taille', (v) => v + ' cm'],
+      activite: ['Activité en dehors du sport', (v) => Besoin.ACTIVITES[v].toLowerCase()]
+    };
+    const suite = (ancien, nouveau) => (ancien === null ? '' : ancien === nouveau ? ' (inchangé)' : ' (remplace : ' + ancien + ')');
+    const lignes = Object.keys(ecrire).filter((nom) => propose[nom] !== undefined).map((nom) => {
+      const [titre, texte] = ecrire[nom];
+      const ancien = profil && profil[nom] !== undefined && profil[nom] !== null ? texte(profil[nom]) : null;
+      return titre + ' : ' + texte(propose[nom]) + suite(ancien, texte(propose[nom]));
+    });
+    if (propose.poids) {
+      const enKg = (kg) => kg.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' kg';
+      const { date, kg } = propose.poids;
+      const ancienne = pesees.find((p) => p.date === date);
+      lignes.push('Poids du ' + Outils.formaterJour(date) + ' ' + date.slice(0, 4) + ' : ' + enKg(kg) + suite(ancienne ? enKg(ancienne.kg) : null, enKg(kg)));
+    }
+    return lignes;
   }
 
   // Un repas correct peut devenir trop vieux en attendant une réponse. Vide s'il est encore valable.
@@ -193,7 +246,7 @@ const Boite = (() => {
   }
 
   // Une proposition d'un genre que cette version ne connaît pas : l'afficher comme un simple message serait trompeur.
-  const genreInconnu = (p) => p.changements === undefined && p.repas === undefined
+  const genreInconnu = (p) => p.changements === undefined && p.repas === undefined && p.profil === undefined
     && Object.keys(p).some((nom) => !CLES_CONNUES.includes(nom) && (['genre', 'type'].includes(nom) || (typeof p[nom] === 'object' && p[nom] !== null)));
 
   function lireProposition(p) {
@@ -208,10 +261,13 @@ const Boite = (() => {
     if (!corrects) return null;
     const repas = p.repas === undefined ? null : lireRepas(p.repas);
     if (p.repas !== undefined && (!repas || changements.length)) return null; // l'un ou l'autre, pas les deux
+    const profil = p.profil === undefined ? null : lireProfil(p.profil);
+    if (p.profil !== undefined && (!profil || repas || changements.length)) return null;
     return {
       id: p.id, creeLe: p.creeLe, titre: p.titre.trim(), message: (p.message || '').trim(),
       changements: changements.map((c) => garder(c, ['seanceId', 'action', 'date'])),
-      ...(repas ? { repas } : {})
+      ...(repas ? { repas } : {}),
+      ...(profil ? { profil } : {})
     };
   }
 
@@ -237,6 +293,12 @@ const Boite = (() => {
   // Renvoie { lignes, alertes, raison } : « raison » est vide si elle est encore valable.
   function essayer(proposition, plan, changements, aujourdhui) {
     if (proposition.repas) return { lignes: [], alertes: [], raison: trouverRaison(proposition.repas, aujourdhui) };
+    if (proposition.profil) {
+      const { dateNaissance, poids } = proposition.profil;
+      const raison = poids && poids.date > aujourdhui ? 'la pesée est datée du futur.'
+        : dateNaissance && !Besoin.ageValide(dateNaissance, aujourdhui) ? 'la date de naissance n\'est pas possible.' : '';
+      return { lignes: [], alertes: [], raison };
+    }
     const jour = (date) => Outils.formaterJour(date, true).split(' ')[0];
     const lignes = [];
     let actuels = changements;
@@ -271,5 +333,5 @@ const Boite = (() => {
     return { lignes, alertes, raison: '' };
   }
 
-  return { JOURS_RECENTS, preparerRecent, preparerHistorique, encoder, calculerEmpreinte, verifierPropositions, trouverRaison, essayer };
+  return { JOURS_RECENTS, preparerRecent, preparerHistorique, encoder, calculerEmpreinte, verifierPropositions, trouverRaison, comparerProfil, essayer };
 })();

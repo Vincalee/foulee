@@ -51,7 +51,7 @@ const CoachEcran = (() => {
   // Garde la décision du jour, pour pouvoir dire pourquoi elle a changé. N'écrit que si quelque chose change.
   function garderDecision(point, decision, seances, plan) {
     const nouvelle = {
-      cle: JSON.stringify([decision.couleur, decision.motif, decision.titre, decision.seances.map((s) => [s.id, s.titre])]),
+      cle: Coach.ecrireCle(decision),
       seances: JSON.stringify(seances.map((s) => [s.id, s.titre])),
       faits: Object.fromEntries(decision.signaux.map((s) => [s.code, s.texte]))
     };

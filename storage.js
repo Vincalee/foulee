@@ -5,7 +5,7 @@ const Stockage = (() => {
   const CLE = 'foulee-donnees';
   const CLE_RESERVE = 'foulee-reserve';
   const PLACE_GARDEE = 300000; // en caractères
-  const VERSION = 8; // à augmenter si la forme des données change, avec une étape dans mettreAJour
+  const VERSION = 9; // à augmenter si la forme des données change, avec une étape dans mettreAJour
 
   const ENDROITS = Object.keys(Outils.ENDROITS);
   const COTES = ['gauche', 'droite', 'deux'];
@@ -139,7 +139,10 @@ const Stockage = (() => {
       && Array.isArray(d.points) && d.points.every(pointValide) && datesUniques(d.points)
       && Objectifs.listeValide(d.objectifs)
       && listeValide(d.alimentsPerso, Aliments.persoValide)
-      && listeValide(d.unitesPerso, Portions.persoValide);
+      && listeValide(d.unitesPerso, Portions.persoValide)
+      && Besoin.profilValide(d.profil)
+      && Array.isArray(d.pesees) && d.pesees.every(Besoin.peseeValide) && datesUniques(d.pesees)
+      && Array.isArray(d.joursComplets) && d.joursComplets.every(dateValide) && new Set(d.joursComplets).size === d.joursComplets.length;
   }
 
   // Version 1 : seulement des sorties. Version 2 : les repas et les favoris en plus.
@@ -149,6 +152,7 @@ const Stockage = (() => {
   // Version 6 : les objectifs, et le test seul dans une sortie.
   // Version 7 : les aliments d'un repas ou d'un favori, et les aliments créés à la main. Les anciens repas ne changent pas.
   // Version 8 : l'unité d'un aliment compté à la pièce, et les poids d'unité réglés à la main.
+  // Version 9 : le profil, les pesées, et les jours marqués « Journée complète ».
   function mettreAJour(donnees) {
     let d = donnees;
     if (estObjet(d) && d.version === 1) d = { ...d, version: 2, repas: [], favoris: [] };
@@ -158,6 +162,7 @@ const Stockage = (() => {
     if (estObjet(d) && d.version === 5) d = { ...d, version: 6, objectifs: [] };
     if (estObjet(d) && d.version === 6) d = { ...d, version: 7, alimentsPerso: [] };
     if (estObjet(d) && d.version === 7) d = { ...d, version: 8, unitesPerso: [] };
+    if (estObjet(d) && d.version === 8) d = { ...d, version: 9, profil: null, pesees: [], joursComplets: [] };
     return d;
   }
 
@@ -475,6 +480,31 @@ const Stockage = (() => {
     ecrire(donnees);
   }
 
+  // --- Profil, poids et jours complets ---
+
+  // « changements » : { profil, pesees }. Tout s'enregistre, ou rien. Une information vide n'est pas gardée.
+  // « pesees » : une fonction qui reçoit la liste et renvoie la nouvelle.
+  function changerProfil({ profil, pesees }) {
+    const donnees = lire();
+    if (profil) {
+      const complet = sansVides({ ...donnees.profil, ...profil });
+      donnees.profil = Object.keys(complet).length ? complet : null;
+    }
+    if (pesees) donnees.pesees = pesees(donnees.pesees).sort((a, b) => comparer(a.date, b.date));
+    ecrire(verifierSaisie(donnees));
+  }
+
+  function verifierSaisie(donnees) {
+    if (!donneesValides(donnees)) throw new Error('Une des valeurs n\'est pas valide.');
+    return donnees;
+  }
+
+  function marquerJour(date, complet) {
+    const donnees = lire();
+    const autres = donnees.joursComplets.filter((d) => d !== date);
+    ecrire(verifierSaisie({ ...donnees, joursComplets: complet ? [...autres, date].sort() : autres }));
+  }
+
   // --- Favoris ---
 
   const enregistrerFavori = (favori) => enregistrerDans('favoris', favori, platValide);
@@ -523,6 +553,7 @@ const Stockage = (() => {
     listerActivites, supprimerActivite, enregistrerJours,
     remplacerPlan, supprimerPlan, adapterPlan, enregistrerPoint, changerObjectifs, enregistrerTest,
     listerRepas, trouverRepas, enregistrerRepas, supprimerRepas, changerRepas, changerAlimentsPerso, changerUnitesPerso,
+    changerProfil, marquerJour,
     listerFavoris, ajouterFavori, enregistrerFavori, supprimerFavori,
     photosUtilisees, verifierDonnees, remplacer
   };

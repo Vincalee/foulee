@@ -1439,3 +1439,115 @@ input[type="range"].non-indique {
   width: auto;
   padding: 0 14px;
 }
+
+/* Manger : besoin estimé et tendances */
+.choix.manger-choix {
+  margin-top: 16px;
+}
+
+.jour-besoin {
+  margin-top: 8px;
+}
+
+.jour-besoin > .bouton-texte {
+  width: 100%;
+}
+
+.besoin-detail summary {
+  display: block;
+  padding: 10px 0;
+  color: var(--texte);
+  text-align: center;
+  cursor: pointer;
+}
+
+.besoin-detail summary::-webkit-details-marker {
+  display: none;
+}
+
+.besoin-detail summary::after {
+  content: ' Voir le calcul';
+  color: var(--accent);
+}
+
+.besoin-detail[open] summary::after {
+  content: ' Fermer';
+}
+
+.besoin-detail .chiffres {
+  margin-top: 4px;
+}
+
+.page .veille {
+  text-align: center;
+  color: var(--texte);
+}
+
+.jour-complet {
+  margin-top: 16px;
+}
+
+.page .jour-complet .aide {
+  margin-top: 8px;
+}
+
+.carte .partie-entete h3 {
+  margin-top: 20px;
+}
+
+.graphique .bande-besoin {
+  fill: var(--texte);
+  fill-opacity: 0.16;
+}
+
+.graphique .barre {
+  fill: var(--texte-doux);
+}
+
+.graphique .barre-sport {
+  fill: var(--accent);
+}
+
+.graphique .barre-pointillee {
+  fill: none;
+  stroke: var(--texte-doux);
+  stroke-width: 1.3;
+  stroke-dasharray: 3 3;
+  stroke-linecap: butt;
+}
+
+.graphique .barre-pointillee.barre-sport {
+  stroke: var(--accent);
+}
+
+.page .legende-tendances {
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.legende-tendances .cle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legende-tendances .cle-prevu {
+  margin-left: 0;
+}
+
+.cle-sport,
+.cle-repos,
+.cle-besoin {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.cle-sport { background: var(--accent); }
+.cle-repos { background: var(--texte-doux); }
+.cle-besoin { background: rgb(245 245 247 / 0.2); }
+
+.profil-formulaire,
+.saisie-poids {
+  margin-top: 16px;
+}

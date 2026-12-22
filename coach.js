@@ -133,6 +133,7 @@ const Coach = (() => {
       id: s.id,
       titre: 'Footing facile',
       infos: minutes + ' min au maximum' + (s.distanceKm ? ', sans dépasser ' + Plan.formaterKm(s.distanceKm) : ''),
+      version: 'facile',
       texte: 'Tranquille du début à la fin, tu dois pouvoir parler. À la place de « ' + s.titre + ' ».'
     };
   }
@@ -144,7 +145,7 @@ const Coach = (() => {
     if (!texte && s.genre === 'course') texte = 'Sans chercher de temps. Marche ou arrête-toi dès que tu en as besoin.';
     if (!texte && s.dureeMin) texte = Math.max(1, Math.floor(s.dureeMin * SEUILS.partLegere)) + ' min au lieu de ' + s.dureeMin + ', tranquillement.';
     if (!texte) texte = 'Fais-en nettement moins que prévu, tranquillement.';
-    return { id: s.id, titre: s.titre + ', version légère', infos: s.fcMax ? 'FC max ' + s.fcMax : '', texte };
+    return { id: s.id, titre: s.titre + ', version légère', version: 'legere', infos: s.fcMax ? 'FC max ' + s.fcMax : '', texte };
   }
 
   // --- Décision ---
@@ -219,10 +220,13 @@ const Coach = (() => {
     return morceaux.join(' ; ') || 'une donnée a été corrigée';
   }
 
+  // Ce qui identifie une décision : un choix de Vincent ne vaut que pour celle-là.
+  const ecrireCle = (decision) => JSON.stringify([decision.couleur, decision.motif, decision.titre, decision.seances.map((s) => [s.id, s.titre])]);
+
   // Un choix ne vaut que pour la décision qu'on avait sous les yeux. Le repos, lui, reste toujours possible.
   function choixActif({ choix, decision }) {
     return choix && (choix.quoi === 'repos' || choix.cle === decision.cle) ? choix.quoi : null;
   }
 
-  return { SEUILS, decider, alleger, expliquerChangement, choixActif, mediane, listerDouleurs, coursesDepuisDouleur };
+  return { SEUILS, decider, alleger, expliquerChangement, ecrireCle, choixActif, mediane, listerDouleurs, coursesDepuisDouleur };
 })();

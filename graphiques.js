@@ -157,5 +157,6 @@ const Graphiques = (() => {
     return svg;
   }
 
-  return { dessinerAllures, dessinerSemaines };
+  // Le reste sert à graphiques-repas.js.
+  return { dessinerAllures, dessinerSemaines, HAUTEUR, MARGES, forme, choisirPas, barre, ecouter, ecrireMois, enJours };
 })();

@@ -66,9 +66,10 @@
       afficherTotal(Aliments.totaliser(repas));
       el('jour-parties').replaceChildren(...Object.keys(MOMENTS).map((moment) => creerPartie(date, moment,
         Repas.dansPartie(repas, date, moment), Repas.dansPartie(veille, Outils.decalerDate(date, -1), moment))));
+      TendancesEcran.afficherJour(date);
     } catch (erreur) {
       el('jour-total').replaceChildren();
-      el('jour-parties').replaceChildren();
+      ['jour-parties', 'jour-besoin', 'jour-complet'].forEach((id) => el(id).replaceChildren());
       signalerDansListe(erreur);
     }
   }
@@ -466,14 +467,20 @@
     if (formulaire.hidden && !AlimentEcran.saisieEnCours()) afficherListe();
   });
   document.addEventListener('foulee:page', () => {
-    if (!el('page-manger').hidden) AlimentEcran.chargerTable();
+    if (el('page-manger').hidden) return;
+    AlimentEcran.chargerTable();
+    if (!vues.liste.hidden) afficherJour(); // une course a pu être notée entre-temps
   });
   // aliment-ecran.js a fini : retour à la journée.
   document.addEventListener('foulee:manger-jour', (event) => afficherListe(event.detail));
 
-  // Un repas de l'assistant vient d'être ajouté ou annulé.
-  document.addEventListener('foulee:repas', () => {
+  // Un repas de l'assistant vient d'être ajouté ou annulé, ou le besoin du jour a pu changer.
+  ['foulee:repas', 'foulee:profil', 'foulee:garmin', 'foulee:plan', 'foulee:coach', 'foulee:saisie'].forEach((nom) => document.addEventListener(nom, () => {
     if (!vues.liste.hidden) afficherJour();
+  }));
+  document.addEventListener('foulee:manger-date', (event) => {
+    jourAffiche = event.detail >= Outils.dateDuJour() ? null : event.detail;
+    afficherListe();
   });
 
   document.addEventListener('foulee:donnees-restaurees', () => {

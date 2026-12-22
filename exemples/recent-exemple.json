@@ -2,7 +2,7 @@
   "application": "foulee-recent",
   "version": 1,
   "envoyeLe": "2026-12-22T11:20:00.000Z",
-  "appli": "étape 13",
+  "appli": "étape 14",
   "periode": { "debut": "2026-09-24", "fin": "2026-12-22" },
   "sorties": [
     { "id": "exemple-2", "date": "2026-12-18", "heure": "18:10", "type": "route", "distanceKm": 6, "dureeSec": 2160, "fcMoyenne": 148, "effort": 5, "texte": "Un peu raide au début.", "douleur": { "endroit": "mollet", "cote": "gauche", "intensite": 2 } },
@@ -45,6 +45,17 @@
     { "id": "exemple-course", "genre": "course", "nom": "Course inventée", "distanceKm": 10, "date": "2027-01-10", "dateConfirmee": false, "tempsViseSec": 3300, "tempsIdealSec": 3180, "principal": true },
     { "id": "exemple-allure", "genre": "allure", "allureSec": 380, "fc": 145, "principal": true },
     { "id": "exemple-finie", "genre": "course", "nom": "Ancienne course inventée", "distanceKm": 5, "date": "2026-10-04", "dateConfirmee": true, "tempsViseSec": 1620, "principal": false, "termine": { "le": "2026-10-04", "issue": "courue", "tempsSec": 1605 } }
+  ],
+  "profil": { "sexe": "homme", "dateNaissance": "1990-06-15", "tailleCm": 180, "activite": "mixte" },
+  "pesees": [
+    { "date": "2026-12-01", "kg": 72.4 },
+    { "date": "2026-12-15", "kg": 72 }
+  ],
+  "joursComplets": ["2026-12-20", "2026-12-21"],
+  "besoins": [
+    { "date": "2026-12-20", "bas": 2800, "haut": 3400, "seance": "ta course à pied de 8 km" },
+    { "date": "2026-12-21", "bas": 2450, "haut": 2950, "seance": "ta marche de 3 km" },
+    { "date": "2026-12-22", "bas": 2700, "haut": 3300, "seance": "ton footing de 40 min" }
   ],
   "mesAliments": [
     { "nom": "Barre inventée", "pour100": { "kcal": 400, "proteines": null, "glucides": 60, "lipides": null, "fibres": null } }

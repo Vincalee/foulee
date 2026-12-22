@@ -2,6 +2,90 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Étape 14 : mes tendances et mon besoin en calories
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+Le relais n'a pas changé : rien à refaire chez Cloudflare.
+
+### Ce qui a été fait
+
+- **Mon profil et Mon poids**, dans les Réglages. Tout est facultatif.
+- **Ma journée** : une ligne donne le besoin estimé. La toucher montre le calcul et les repères de glucides et de protéines. La veille d'une grosse séance, une phrase rappelle les glucides.
+- **« Journée complète »**, en bas de la journée. Inutile si petit-déjeuner, déjeuner et dîner ont des calories.
+- **Mes tendances**, sur 7 ou 30 jours : calories, 7 prochains jours, protéines, glucides, lipides et poids.
+- **L'assistant peut proposer un profil.** La carte montre chaque valeur et ce qu'elle remplace.
+- **`recent.json`** contient en plus `profil`, `pesees` (1 an), `joursComplets` et `besoins` (90 jours).
+- **Données en version 9.** Les sauvegardes plus anciennes restent utilisables.
+
+| Fichier | Rôle |
+|---|---|
+| [`besoin.js`](besoin.js) | Nouveau : le calcul du besoin, réglages en haut |
+| [`tendances.js`](tendances.js) | Nouveau : jours complets, moyennes, tendance du poids |
+| [`tendances-ecran.js`](tendances-ecran.js) | Nouveau : le besoin du jour et Mes tendances |
+| [`graphiques-repas.js`](graphiques-repas.js) | Nouveau : les dessins |
+| [`profil-ecran.js`](profil-ecran.js) | Nouveau : profil et pesées |
+| [`controles/`](controles/LISEZMOI.md) | Nouveau : les contrôles automatiques |
+
+### Les formules
+
+- **Au repos** : 10 × poids + 6,25 × taille en cm − 5 × âge, puis + 5 (homme) ou − 161 (femme).
+- **La journée sans sport** : ce résultat × 1,4, 1,55 ou 1,7.
+- **Course** : 0,9 kcal par kg et par km. **Marche et randonnée** : 0,5.
+- **Autres activités** : calories de Garmin, moins le repos de la même durée. Renforcement et gainage sans donnée : 3 kcal par kg et par heure.
+- **Fourchette** : ± 10 %, arrondie à 50 kcal.
+
+**Trois exemples, avec un profil inventé** : homme de 36 ans, 180 cm, 72 kg, debout ou mixte. Au repos : 720 + 1 125 − 180 + 5 = 1 670 kcal. Journée sans sport : 1 670 × 1,55 = 2 588,5 kcal.
+
+| Jour | Sport | Total | Besoin affiché | Glucides |
+|---|---|---|---|---|
+| Repos | 0 | 2 589 | **2 350 à 2 850 kcal** | 215 à 360 g |
+| Footing de 40 min, à 6:30 par km, soit 6,15 km | 0,9 × 72 × 6,15 = 399 | 2 987 | **2 700 à 3 300 kcal** | 215 à 360 g |
+| Sortie longue de 16 km | 0,9 × 72 × 16 = 1 037 | 3 625 | **3 250 à 4 000 kcal** | 360 à 505 g |
+
+Protéines, tous les jours : 100 à 130 g.
+
+### Les sources
+
+**Les pages étaient bloquées depuis ma session : j'ai vérifié les chiffres dans des extraits de recherche, sans lire les articles en entier.**
+
+- **Repos** : Mifflin et St Jeor, 1990 ([article](https://healthhappinesslongevity.com/ANewPredictiveEquationForRestingEnergyExpenditureInHealthyIndividuals.pdf)). Formule confirmée.
+- **Glucides** : position commune de l'Academy of Nutrition and Dietetics, des Dietitians of Canada et de l'ACSM, 2016 ([texte](http://drugfreesport.org.za/wp-content/uploads/2018/04/Position-stand-on-Nutrition-Athletic-Performance-ACSM-2016-1.pdf)). 3 à 5 g/kg pour une charge légère, 5 à 7 pour une charge modérée : confirmé. Le choix des jours et des veilles vient de la consigne, pas de ce texte.
+- **Protéines** : ISSN, 2017 ([article](https://link.springer.com/article/10.1186/s12970-017-0177-8)). Il donne 1,4 à 2 g/kg. Notre 1,4 à 1,8 est dedans.
+- **Pas confirmé précisément** : les 0,9 et 0,5 kcal par kg et par km. Les extraits donnent environ 1 pour la course, et de 0,5 à 1 pour la marche. Je n'ai pas cherché de source pour les 1,4, 1,55, 1,7 ni pour les 3 kcal du renforcement.
+
+### Les limites
+
+- Deux personnes au même profil peuvent avoir des besoins assez différents. La fourchette ne couvre pas tous les cas.
+- L'activité hors sport est la même tous les jours. Les pas ne sont pas ajoutés.
+- La pente, la chaleur et l'allure ne changent pas le calcul.
+
+### À relire en priorité : là où la consigne laissait un choix
+
+1. **Séance prévue sans distance** : la distance vient de l'allure médiane des courses des 6 dernières semaines, s'il y en a 3. Sinon, 6:30 par km.
+2. **Version légère** : la durée est lue dans son texte (« 25 min »). Si le texte n'est pas clair (« 4 x 2 min »), les deux tiers de la séance.
+3. **Choix du matin** : « repos », « version légère » et « séance prévue » passent avant l'avis du coach. Une séance faite compte toujours.
+4. **Jour passé** : une séance ni faite ni passée ne compte pas.
+5. **Séances facultatives** : comptées à l'avance, comme les autres.
+6. **Marche** : ses calories comptent, mais elle ne fait pas un « jour de sport ». La randonnée, si.
+7. **Renforcement du plan** : remplacé par l'activité Garmin du même type et du même jour.
+8. **Activité sans calories ni distance** : affichée « Non comptée ».
+9. **Protéines, glucides, lipides** : un jour noté seulement en calories ne compte pas dans leur moyenne. Il faut 3 jours avec des valeurs.
+10. **« Journée complète »** sur un jour sans calories ne compte pas.
+11. **Sortie longue en version légère** : le repère de glucides redevient celui d'une séance courte, sauf au-dessus de 12 km.
+12. **Écart de poids** : pour une ancienne pesée ajoutée après coup, la comparaison se fait avec la pesée d'avant, ou à défaut celle d'après.
+
+### Ce qui a été vérifié, avec un faux relais et des données inventées
+
+310 contrôles réussis, dans un navigateur Chromium : 189 pour cette étape et les 121 de l'étape 13, refaits.
+
+- **Calculs** : tous les cas de la consigne, dont anniversaire, séance faite sans double, avis du coach et changement d'heure.
+- **Gestes** : profil, pesées, « Journée complète », minuit, proposition acceptée et refusée, 12 propositions mal formées.
+- **Données** : sauvegarde relue, versions 1 et 8 reprises, valeurs absurdes refusées.
+- **Affichage** en 414 x 896, relu sur des captures.
+
+**Pas vérifié** : un vrai iPhone, le vrai relais, la version en ligne, et les 1 010 contrôles des étapes 5 à 12, absents du dépôt.
+
 ## 22 décembre 2026 — Étape 13 : l'assistant prépare les repas
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/

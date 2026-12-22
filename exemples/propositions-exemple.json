@@ -15,6 +15,8 @@
         { "nom": "Biscuit inventé", "unite": "biscuit", "nombre": 3, "grammes": 24,
           "pour100": { "kcal": 450, "proteines": 7, "glucides": 68, "lipides": 16, "fibres": 3 } },
         { "nom": "Dessert au restaurant inventé", "calories": 350 }
-      ] } }
+      ] } },
+    { "id": "2026-12-22-c", "creeLe": "2026-12-22T20:01:00+01:00", "titre": "Ton profil", "message": "Profil inventé. Chaque valeur est au choix.",
+      "profil": { "dateNaissance": "1990-06-15", "tailleCm": 180, "sexe": "homme", "activite": "mixte", "poids": { "date": "2026-12-22", "kg": 72 } } }
   ]
 }
