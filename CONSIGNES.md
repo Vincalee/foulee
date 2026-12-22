@@ -2,6 +2,63 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 13 — 22 décembre 2026 — L'assistant prépare les repas
+
+**Statut : à faire**
+
+### Retour sur l'étape 12
+
+- Testé avec une mandarine, 2 œufs et du jus de citron : les calculs sont justes. **Tes 10 choix sont validés.**
+- Une retouche : quand le nombre est à 1 et n'a pas encore été touché, « ½ » doit donner **½**, pas 1 ½. Vincent veut souvent une moitié. À partir de 2, « ½ » ajoute toujours une demie.
+
+### Le but
+
+Vincent dicte ou écrit son repas à son assistant, avec parfois la photo d'une étiquette. L'assistant prépare les aliments et les dépose dans la boîte aux lettres. **Vincent n'a plus qu'à accepter dans Foulée.** Le relais ne change pas : tout passe par `propositions.json`.
+
+### 1. Le format
+
+Une proposition peut avoir un champ `repas`, à la place de `changements` :
+```
+{ "id": "2026-12-22-c", "creeLe": "2026-12-22T20:00:00+01:00", "titre": "Ton dîner", "message": "…",
+  "repas": { "date": "2026-12-22", "moment": "diner", "aliments": [
+    { "code": 12325, "grammes": 80 },
+    { "code": 17270, "unite": "cuillère à soupe", "nombre": 1, "grammes": 13.5 },
+    { "nom": "Pâté en croûte volaille", "grammes": 100, "garder": true,
+      "pour100": { "kcal": 176, "proteines": 11.8, "glucides": 11.9, "lipides": 9, "fibres": null } },
+    { "nom": "Restaurant", "calories": 700 } ] } }
+```
+- `code` : aliment de la table. Son nom et ses valeurs viennent **toujours de la table du téléphone**, jamais du message.
+- `nom` avec `pour100` : aliment d'un emballage. Avec `garder`, il est aussi ajouté à « Mes aliments », sans créer de double si le même nom existe déjà avec les mêmes valeurs.
+- `nom` avec `calories` : calories seulement.
+- `unite` et `nombre` sont facultatifs et servent à l'affichage. Les grammes font le calcul.
+- `date` : de 30 jours en arrière à aujourd'hui. `moment` : les quatre existants. De 1 à 40 aliments, avec les mêmes limites que la saisie à la main.
+
+### 2. Dans Foulée
+
+1. **La carte** apparaît en haut d'Aujourd'hui **et de Manger** : titre, message, jour et repas, liste des aliments avec leurs poids et calories, et le total. Boutons **Ajouter à mon dîner** et **Refuser**.
+2. Avant d'accepter, Vincent peut **changer un poids ou retirer un aliment** sur la carte.
+3. L'ajout **complète** le repas, sans rien effacer. Si un des aliments y est déjà avec le même poids, préviens : « Déjà noté dans ton dîner » et laisse-le choisir.
+4. « Annuler » pendant quelques secondes. Ensuite, chaque aliment se corrige comme les autres.
+5. Rien ne s'ajoute sans son accord, et une proposition ne s'ajoute qu'une fois.
+6. **Une proposition mal formée ou d'un genre inconnu est ignorée seule** : les autres du même fichier restent affichées. Aujourd'hui, une seule erreur ne doit pas bloquer toute la boîte.
+7. Vérifie la boîte plus vite : à chaque ouverture de l'appli et à chaque retour dessus, au plus une fois par minute, et avec un bouton **« Chercher un message »** dans Manger et Aujourd'hui. L'envoi des données garde son délai actuel.
+
+### 3. Ce que l'assistant doit savoir
+
+`recent.json` contient aussi la réponse à la proposition (ajoutée, modifiée ou refusée), et la liste de « Mes aliments » avec leurs valeurs pour 100 g, pour les réutiliser.
+
+### À vérifier avant de terminer
+
+- Chaque sorte d'aliment, code inconnu, valeurs absurdes, date trop vieille ou future, texte avec du HTML.
+- Fichier avec une bonne et une mauvaise proposition. Plan et repas dans le même fichier.
+- Acceptation, modification, refus, annulation, double, sans internet, minuit.
+- Propositions de plan et messages existants inchangés. Données et sauvegardes intactes.
+- Affichage en 414 x 896. Dépôt public : aucune vraie donnée de Vincent.
+
+### Pour finir
+
+Mets à jour le statut et ajoute le compte rendu en haut de `RETOURS.md`, avec un `exemples/propositions-exemple.json` complet.
+
 ## Consigne 12 — 22 décembre 2026 — Compter en unités
 
 **Statut : faite**
