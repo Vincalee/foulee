@@ -6,6 +6,8 @@
   const ENDROITS = { pied: 'Pied', cheville: 'Cheville', tibia: 'Tibia', mollet: 'Mollet', genou: 'Genou', cuisse: 'Cuisse', hanche: 'Hanche', dos: 'Dos', autre: 'Autre' };
   const COTES = { gauche: 'Gauche', droite: 'Droite', deux: 'Les deux' };
 
+  const TYPES = { route: null, trail: 'Trail', tapis: 'Tapis' }; // rien à préciser pour la route
+
   const vues = { liste: el('courir-liste'), formulaire: el('courir-formulaire'), detail: el('courir-detail') };
   const formulaire = vues.formulaire;
   const champs = {
@@ -72,14 +74,20 @@
   // --- Liste ---
 
   function afficherListe(message) {
+    el('courir-message').classList.remove('erreur');
+    el('courir-message').textContent = message || '';
+    remplirListe();
+    montrerVue('liste');
+  }
+
+  function remplirListe() {
     const liste = el('historique');
     const zoneMessage = el('courir-message');
     liste.replaceChildren();
-    zoneMessage.classList.remove('erreur');
-    zoneMessage.textContent = message || '';
     Brouillons.proposer('courir', el('courir-brouillon'), reprendreBrouillon);
 
     try {
+      afficherGarmin(); // en premier : elle peut ajouter des sorties
       const sorties = Stockage.listerSorties();
       el('courir-vide').hidden = sorties.length > 0;
       sorties.forEach((sortie) => liste.append(creerLigne(sortie)));
@@ -88,19 +96,68 @@
       zoneMessage.classList.add('erreur');
       zoneMessage.textContent = erreur.message;
     }
-    montrerVue('liste');
   }
+
+  // --- Garmin ---
+
+  function afficherGarmin() {
+    el('courir-garmin').hidden = !Garmin.estConnecte();
+    const { texte, estErreur } = Garmin.resume();
+    el('garmin-etat').textContent = texte;
+    el('garmin-etat').classList.toggle('erreur', estErreur);
+    el('courir-rappel').textContent = Garmin.rappelExpiration();
+    el('garmin-doublons').replaceChildren();
+    el('garmin-doublons').append(...Garmin.propositions().map(creerDoublon));
+  }
+
+  function decrireChiffres(s) {
+    return [s.distanceKm ? formaterDistance(s.distanceKm) : null, s.dureeSec ? formaterDuree(s.dureeSec) : null].filter(Boolean).join(' en ');
+  }
+
+  // Une course Garmin qui ressemble à une sortie saisie à la main.
+  function creerDoublon({ course, sortie }) {
+    const carte = creer('div', 'brouillon');
+    const recit = sortie.texte.trim();
+    carte.append(
+      creer('p', 'doublon-titre', 'Est-ce la même sortie ?'),
+      creer('p', '', formaterDate(course.date)),
+      creer('p', '', 'Garmin : ' + decrireChiffres(course) + (course.heure ? ', à ' + course.heure : '')),
+      creer('p', '', 'Toi : ' + decrireChiffres(sortie) + (recit ? ', « ' + (recit.length > 60 ? recit.slice(0, 60) + '…' : recit) + ' »' : '')),
+      creer('p', 'aide', 'Les réunir garde ton récit et prend les chiffres de Garmin.')
+    );
+    const boutons = creer('div', 'boutons');
+    [['Garder les deux', null, 'Sortie Garmin ajoutée.'], ['Réunir', sortie.id, 'Sorties réunies.']].forEach(([nom, sortieId, message]) => {
+      const bouton = creer('button', 'bouton-secondaire', nom);
+      bouton.type = 'button';
+      bouton.addEventListener('click', () => {
+        try {
+          Garmin.decider(course, sortieId);
+          afficherListe(message);
+        } catch (erreur) {
+          el('courir-message').classList.add('erreur');
+          el('courir-message').textContent = erreur.message;
+        }
+      });
+      boutons.append(bouton);
+    });
+    carte.append(boutons);
+    return carte;
+  }
+
+  const quand = (sortie, longue) => formaterDate(sortie.date, longue) + (sortie.heure ? ' à ' + sortie.heure : '');
+  const attendUnRecit = (sortie) => Boolean(sortie.garminId) && !sortie.texte.trim() && !sortie.effort && !sortie.douleur;
 
   function creerLigne(sortie) {
     const bouton = creer('button');
     bouton.type = 'button';
-    bouton.append(creer('span', 'sortie-date', formaterDate(sortie.date)));
+    bouton.append(creer('span', 'sortie-date', quand(sortie)));
 
     const duree = sortie.dureeSec ? formaterDuree(sortie.dureeSec) : null;
     const titre = sortie.distanceKm ? formaterDistance(sortie.distanceKm) : duree || sortie.texte.trim() || 'Sortie sans détail';
     bouton.append(creer('span', 'sortie-titre', titre));
 
     const infos = [
+      TYPES[sortie.type],
       sortie.distanceKm ? duree : null,
       formaterAllure(sortie.distanceKm, sortie.dureeSec),
       sortie.effort ? 'Effort ' + sortie.effort + '/10' : null
@@ -115,6 +172,12 @@
     bouton.addEventListener('click', () => afficherDetail(sortie));
     const ligne = creer('li');
     ligne.append(bouton);
+    if (attendUnRecit(sortie)) {
+      const raconter = creer('button', 'bouton-raconter', 'Raconte ta sortie');
+      raconter.type = 'button';
+      raconter.addEventListener('click', () => commencer(sortie));
+      ligne.append(raconter);
+    }
     return ligne;
   }
 
@@ -122,10 +185,11 @@
 
   function afficherDetail(sortie) {
     sortieOuverte = sortie;
-    el('detail-titre').textContent = formaterDate(sortie.date, true);
+    el('detail-titre').textContent = quand(sortie, true);
     el('detail-erreur').textContent = '';
 
     const lignes = [
+      ['Type', TYPES[sortie.type]],
       ['Distance', sortie.distanceKm ? formaterDistance(sortie.distanceKm) : null],
       ['Durée', sortie.dureeSec ? formaterDuree(sortie.dureeSec) : null],
       ['Allure', formaterAllure(sortie.distanceKm, sortie.dureeSec)],
@@ -365,6 +429,14 @@
 
   document.addEventListener('foulee:donnees-restaurees', () => {
     if (vues.formulaire.hidden) afficherListe();
+  });
+
+  el('garmin-actualiser').addEventListener('click', () => Garmin.actualiser());
+
+  // Une mise à jour Garmin complète la liste, sans déranger un formulaire ou un détail ouvert.
+  document.addEventListener('foulee:garmin', () => {
+    el('garmin-actualiser').disabled = Garmin.enMiseAJour();
+    if (!vues.liste.hidden) remplirListe();
   });
 
   Outils.cacherOngletsPendantSaisie(formulaire);

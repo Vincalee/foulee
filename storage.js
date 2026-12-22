@@ -3,11 +3,14 @@
 // Les photos, trop lourdes, sont rangées à part : voir photos.js.
 const Stockage = (() => {
   const CLE = 'foulee-donnees';
-  const VERSION = 2; // à augmenter si la forme des données change, avec une étape dans mettreAJour
+  const VERSION = 3; // à augmenter si la forme des données change, avec une étape dans mettreAJour
 
   const ENDROITS = ['pied', 'cheville', 'tibia', 'mollet', 'genou', 'cuisse', 'hanche', 'dos', 'autre'];
   const COTES = ['gauche', 'droite', 'deux'];
   const MOMENTS = ['petit-dejeuner', 'dejeuner', 'diner', 'collation'];
+  const TYPES = ['route', 'trail', 'tapis'];
+  const ECART_DOUBLON = 0.1; // 10 % de distance
+
 
   // --- Vérification ---
 
@@ -30,6 +33,9 @@ const Stockage = (() => {
       && estIdentifiant(s.id)
       && dateValide(s.date)
       && typeof s.texte === 'string'
+      && videOu(s.heure, heureValide)
+      && videOu(s.type, (v) => TYPES.includes(v))
+      && videOu(s.garminId, estIdentifiant)
       && videOu(s.distanceKm, (v) => v > 0 && nombreEntre(0, 1000)(v))
       && videOu(s.dureeSec, entierEntre(1, 1000000))
       && videOu(s.fcMoyenne, entierEntre(30, 250))
@@ -69,15 +75,17 @@ const Stockage = (() => {
       && d.version === VERSION
       && listeValide(d.sorties, sortieValide)
       && listeValide(d.repas, repasValide)
-      && listeValide(d.favoris, platValide);
+      && listeValide(d.favoris, platValide)
+      && Array.isArray(d.garminIgnorees) && d.garminIgnorees.every(estIdentifiant);
   }
 
   // Version 1 : seulement des sorties. Version 2 : les repas et les favoris en plus.
+  // Version 3 : les courses Garmin supprimées dans Foulée, pour qu'elles ne reviennent pas.
   function mettreAJour(donnees) {
-    if (estObjet(donnees) && donnees.version === 1) {
-      return { ...donnees, version: 2, repas: [], favoris: [] };
-    }
-    return donnees;
+    let d = donnees;
+    if (estObjet(d) && d.version === 1) d = { ...d, version: 2, repas: [], favoris: [] };
+    if (estObjet(d) && d.version === 2) d = { ...d, version: 3, garminIgnorees: [] };
+    return d;
   }
 
   // --- Lecture et écriture ---
@@ -89,7 +97,7 @@ const Stockage = (() => {
     } catch (erreur) {
       throw new Error('Le téléphone refuse l\'accès aux données enregistrées.');
     }
-    if (texte === null) return { version: VERSION, sorties: [], repas: [], favoris: [] };
+    if (texte === null) return { version: VERSION, sorties: [], repas: [], favoris: [], garminIgnorees: [] };
 
     let donnees = null;
     try {
@@ -146,9 +154,93 @@ const Stockage = (() => {
   // --- Sorties ---
 
   // De la plus récente à la plus ancienne.
-  const listerSorties = () => lire().sorties.sort((a, b) => b.date.localeCompare(a.date) || parCreation(b, a));
+  const listerSorties = () => lire().sorties.sort((a, b) => b.date.localeCompare(a.date)
+    || (b.heure || '').localeCompare(a.heure || '') || parCreation(b, a));
   const enregistrerSortie = (sortie) => enregistrerDans('sorties', sortie, sortieValide);
-  const supprimerSortie = (id) => supprimerDans('sorties', id);
+
+  function supprimerSortie(id) {
+    const donnees = lire();
+    const sortie = donnees.sorties.find((s) => s.id === id);
+    if (sortie && sortie.garminId && !donnees.garminIgnorees.includes(sortie.garminId)) {
+      donnees.garminIgnorees.push(sortie.garminId);
+    }
+    donnees.sorties = donnees.sorties.filter((s) => s.id !== id);
+    ecrire(donnees);
+  }
+
+  // --- Courses venues de Garmin ---
+
+  // Une course : { id, type, date, heure, distanceKm, dureeSec, fcMoyenne }.
+  function enSortie(course) {
+    const maintenant = new Date().toISOString();
+    return {
+      id: nouvelIdentifiant(), garminId: course.id, type: course.type, date: course.date, heure: course.heure,
+      distanceKm: course.distanceKm, dureeSec: course.dureeSec, fcMoyenne: course.fcMoyenne,
+      texte: '', effort: null, douleur: null, creeLe: maintenant, modifieLe: maintenant
+    };
+  }
+
+  const courseValide = (c) => estObjet(c) && estIdentifiant(c.id) && sortieValide(enSortie(c));
+
+  const dejaConnue = (donnees, course) => donnees.garminIgnorees.includes(course.id)
+    || donnees.sorties.some((s) => s.garminId === course.id);
+
+  // La sortie saisie à la main le même jour, avec la distance la plus proche.
+  function sortieRessemblante(donnees, course, dejaPrises) {
+    if (!course.distanceKm) return null;
+    const ecart = (s) => Math.abs(s.distanceKm - course.distanceKm);
+    return donnees.sorties
+      .filter((s) => !s.garminId && s.date === course.date && s.distanceKm && !dejaPrises.has(s.id)
+        && ecart(s) <= course.distanceKm * ECART_DOUBLON + 1e-9)
+      .sort((a, b) => ecart(a) - ecart(b))[0] || null;
+  }
+
+  // Ajoute les nouvelles courses. Celles qui ressemblent à une sortie saisie à la main
+  // ne sont pas ajoutées : elles sont renvoyées dans « attente », pour demander quoi faire.
+  // Une course déjà connue n'est jamais modifiée.
+  function importerCourses(courses) {
+    const donnees = lire();
+    const vues = new Set();
+    const dejaPrises = new Set();
+    const attente = [];
+    let ajoutees = 0;
+    courses.filter(courseValide).forEach((course) => {
+      if (vues.has(course.id) || dejaConnue(donnees, course)) return;
+      vues.add(course.id);
+      const sortie = sortieRessemblante(donnees, course, dejaPrises);
+      if (sortie) {
+        dejaPrises.add(sortie.id);
+        attente.push({ course, sortie });
+      } else {
+        donnees.sorties.push(enSortie(course));
+        ajoutees++;
+      }
+    });
+    if (ajoutees) ecrire(donnees);
+    return { ajoutees, attente };
+  }
+
+  // Ajoute la course à part, même si une sortie lui ressemble.
+  function ajouterCourse(course) {
+    const donnees = lire();
+    if (!courseValide(course) || dejaConnue(donnees, course)) return;
+    donnees.sorties.push(enSortie(course));
+    ecrire(donnees);
+  }
+
+  // Les chiffres viennent de Garmin. Le récit, l'effort et la douleur ne changent pas.
+  function reunirCourse(course, sortieId) {
+    const donnees = lire();
+    const sortie = donnees.sorties.find((s) => s.id === sortieId && !s.garminId);
+    if (!sortie) throw new Error('Cette sortie n\'existe plus.');
+    if (!courseValide(course) || dejaConnue(donnees, course)) return;
+    sortie.garminId = course.id;
+    ['type', 'heure', 'distanceKm', 'dureeSec', 'fcMoyenne'].forEach((nom) => {
+      if (course[nom] !== null && course[nom] !== undefined) sortie[nom] = course[nom];
+    });
+    sortie.modifieLe = new Date().toISOString();
+    ecrire(donnees);
+  }
 
   // --- Repas ---
 
@@ -203,6 +295,7 @@ const Stockage = (() => {
   return {
     VERSION, lire, nouvelIdentifiant,
     listerSorties, enregistrerSortie, supprimerSortie,
+    importerCourses, ajouterCourse, reunirCourse,
     listerRepas, trouverRepas, enregistrerRepas, supprimerRepas,
     listerFavoris, ajouterFavori, supprimerFavori,
     photosUtilisees, verifierDonnees, remplacer

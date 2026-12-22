@@ -4,7 +4,7 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
 ## Consigne 5 — 22 décembre 2026 — Le relais Garmin
 
-**Statut : à faire**
+**Statut : faite**
 
 ### La décision de Vincent
 

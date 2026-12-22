@@ -2,6 +2,73 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Étape 5 : le relais Garmin
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+**À faire avant tout le reste : relire [`relais/worker.js`](relais/worker.js).** Le propriétaire de l'appli ne doit créer sa clé et installer le relais qu'après cette relecture. Rien n'a été mis en ligne chez Cloudflare, et aucun compte n'a été créé.
+
+### Ce qui a été fait
+
+- **`relais/worker.js`** : le relais, en un seul fichier, à coller chez Cloudflare. Deux demandes possibles : `/test` et `/courses?debut=…&fin=…`.
+- **`relais/GUIDE.md`** : l'installation clic par clic, le renouvellement de la clé et la coupure d'urgence.
+- **`garmin.js`** : la connexion dans les Réglages, la mise à jour automatique et les doublons.
+- **Courir** : bouton « Actualiser », « Raconte ta sortie » sur les sorties importées, carte « Est-ce la même sortie ? », heure de la sortie, Trail ou Tapis.
+- **Données en version 3** : les sorties peuvent avoir `garminId`, `type` et `heure`. La liste `garminIgnorees` retient les courses supprimées. Les données et sauvegardes de versions 1 et 2 restent utilisables.
+
+### Offre gratuite de Cloudflare
+
+- 100 000 demandes par jour, 10 ms de calcul par demande et 50 appels vers l'extérieur par demande. Le relais en fait 8 au maximum, donc cela suffit.
+- Carte bancaire : les pages de Cloudflare annoncent qu'il n'en faut pas. Je ne l'ai pas vérifié en créant un compte. Le guide dit de s'arrêter si une carte est demandée.
+
+### À relire en priorité dans le relais
+
+1. **La forme de la réponse de Garmin quand il donne le jeton n'est pas documentée.** Le relais accepte `access_token`, `accessToken`, `token` ou le jeton seul. Sinon il répond « le relais n'a pas reconnu le jeton », sans rien montrer.
+2. Le mot de passe est envoyé encodé (`Bearer` + `encodeURIComponent`), pour accepter les accents. Le relais compare deux empreintes SHA-256, en entier.
+3. La limite au site `https://vincalee.github.io` protège des autres sites web, pas d'un programme qui imiterait l'en-tête. C'est le mot de passe qui protège vraiment, d'où sa longueur.
+4. Il n'y a pas de blocage après plusieurs mauvais mots de passe. Avec 5 mots au hasard, je pense que c'est acceptable.
+5. Cloudflare garde par défaut un journal des visites, avec les dates demandées. Le guide explique comment le couper.
+
+### Choix faits, à valider
+
+- Une course déjà importée n'est plus jamais modifiée. Si une distance est corrigée ensuite sur Garmin, Foulée ne la suit pas.
+- « Réunir » garde le récit, l'effort et la douleur, et prend les chiffres de Garmin.
+- Tant qu'on n'a pas répondu à la question du doublon, la course Garmin n'est pas dans la liste.
+- Un doublon n'est cherché que quand une course arrive de Garmin. Si on saisit à la main une sortie déjà importée, rien n'est proposé.
+- Marge de 7 jours à chaque mise à jour. Après une longue absence, retour en arrière d'un an au maximum.
+- Après une restauration, les 30 derniers jours sont relus.
+- Le relais accepte toutes les courses à pied de Garmin. Piste et rue sont affichées comme de la route, ultra comme du trail, virtuel et intérieur comme du tapis.
+- Le rappel de fin de clé est affiché dans Courir et dans les Réglages, sans notification.
+
+### Ce qui a été vérifié sur le PC, avec des exemples inventés
+
+Relais, avec un faux Garmin : 53 contrôles réussis.
+- Bon et mauvais mot de passe, secret manquant ou trop court, autre site, dates invalides, demandes inconnues. Dans tous les cas refusés, Garmin n'est jamais appelé.
+- Clé expirée, jeton périmé, trop de demandes, panne, réponse incompréhensible, plus de 50 courses.
+- La réponse contient seulement les sept informations prévues. Ni nom, ni lieu, ni clé, ni jeton, ni mot de passe. Aucun journal.
+
+Foulée, reliée au vrai code du relais et au faux Garmin : 47 contrôles réussis.
+- Première connexion, nouvelle sortie, deuxième mise à jour sans doublon, réunion, « Garder les deux », sortie supprimée, sans internet, longue absence.
+- Pas de mot de passe ni d'adresse du relais dans la sauvegarde. Rien dans la console. Déconnecter efface tout, même pendant une mise à jour.
+- Sorties et repas existants intacts. À part, serveur coupé : l'appli s'ouvre, et une photo enregistrée avant la mise à jour est toujours là.
+- Affichage en 414 x 896, champs en 17 px.
+
+**Pas encore vérifié :** le relais chez Cloudflare même (il a été testé dans un navigateur, dont le fonctionnement est proche mais pas identique), les vraies réponses de Garmin, les écrans de Cloudflare et de Garmin décrits dans le guide, et la connexion sur l'iPhone.
+
+### Requêtes prévues pour plus tard
+
+Le sommeil et la variabilité cardiaque s'ajoutent dans la liste `ROUTES` du relais, avec les adresses notées à l'étape 4. Rien n'est activé.
+
+### Questions
+
+1. Le relais peut-il être installé tel quel ?
+2. Faut-il que Foulée suive les corrections faites ensuite sur Garmin ?
+
+### Suggestions
+
+- Après la première vraie connexion, simplifier la lecture du jeton pour ne garder que la forme utilisée par Garmin.
+- Prochaine étape possible : l'écran Aujourd'hui avec le sommeil et la variabilité cardiaque, ou l'écran Progrès, qui a maintenant des données.
+
 ## 22 décembre 2026 — Étape 4, partie A : accès direct à Garmin impossible
 
 **Résultat : Garmin bloque les appels venant d'une appli web.** Comme demandé, la partie B n'est pas construite. Aucun fichier de l'appli n'a changé, aucun compte ni service n'a été créé, aucune vraie clé n'a été utilisée.

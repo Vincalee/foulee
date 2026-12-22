@@ -252,6 +252,44 @@ button:disabled {
   font-weight: 600;
 }
 
+.historique .bouton-raconter {
+  min-height: 44px;
+  padding: 0 0 14px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Courir : Garmin */
+.garmin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.garmin .bouton-texte {
+  flex: none;
+}
+
+.page .doublon-titre {
+  font-weight: 700;
+}
+
+/* Réglages : Garmin */
+.page a {
+  color: var(--accent);
+}
+
+.garmin-formulaire,
+.garmin-expiration {
+  margin-top: 20px;
+}
+
+.garmin-expiration .aide {
+  margin-top: 6px;
+}
+
 /* Courir : formulaire */
 .formulaire {
   display: grid;
@@ -292,6 +330,7 @@ textarea {
 
 /* 17px : en dessous de 16px, l'iPhone zoome tout seul. */
 input[type="text"],
+input[type="password"],
 input[type="date"],
 input[type="time"],
 select,
