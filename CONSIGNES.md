@@ -2,6 +2,42 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 6 — 22 décembre 2026 — Importer tout l'historique Garmin
+
+**Statut : à faire**
+
+### Retour sur l'étape 5
+
+- Le relais a été relu, testé dans le moteur de Cloudflare, puis installé par Vincent. **La connexion avec le vrai Garmin fonctionne** : les courses des 30 derniers jours sont arrivées sur l'iPhone.
+- Réponse à la question 2 : non, Foulée n'a pas besoin de suivre les corrections faites ensuite sur Garmin.
+- Tes autres choix sont validés.
+
+### À construire
+
+1. **Réglages, « Garmin »** : un bouton « Importer tout mon historique ». Il remonte dans le temps depuis la course la plus ancienne déjà relue, par périodes de 31 jours, avec le relais actuel. **Ne modifie pas `relais/worker.js`** : Vincent ne doit rien changer chez Cloudflare.
+2. **Progression visible** : le mois en cours de lecture et le nombre de courses trouvées, avec un bouton « Arrêter ».
+3. **Reprise** : chaque période est enregistrée au fur et à mesure. Si l'appli se ferme, si le réseau coupe ou si Garmin répond « trop de demandes », rien n'est perdu et le bouton propose « Reprendre ». Une seule demande à la fois, avec une courte pause entre deux.
+4. **Fin** : s'arrêter après 24 mois de suite sans aucune course, ou en janvier 2008. Afficher le total et la date de la plus ancienne course, avec un bouton « Chercher encore plus loin » pour les longues interruptions. Une période refusée par Garmin parce que trop ancienne est une fin normale, à expliquer simplement, sauf si la clé est refusée partout.
+5. **Pas de doublon** : mêmes règles que la mise à jour actuelle (identifiant Garmin, réunion proposée, sorties supprimées qui ne reviennent pas). La mise à jour automatique continue de fonctionner et ne tourne pas en même temps.
+6. **« Raconte ta sortie »** est affiché seulement pour les courses des 30 derniers jours. Pour les plus anciennes, on peut toujours ajouter un ressenti en ouvrant la sortie.
+7. **Onglet Courir avec beaucoup de sorties** : regrouper par mois, avec le nombre de sorties et le total de kilomètres. Afficher les mois récents, puis « Voir plus ».
+
+### Technique
+
+- Vérifie que plusieurs milliers de courses tiennent dans le stockage et que l'appli reste fluide. Si le stockage est plein, message clair et aucune donnée perdue.
+- La sauvegarde et la restauration doivent fonctionner avec tout l'historique. Les sauvegardes de versions 1 à 3 restent utilisables.
+- Dépôt public : aucune vraie donnée de Vincent, aucun secret, et n'écris pas l'adresse de son relais.
+
+### À vérifier avant de terminer
+
+- Avec un faux relais : 3 000 courses sur 10 ans, arrêt et reprise, coupure de réseau, trop de demandes, 24 mois vides, stockage plein, deuxième import sans doublon.
+- Les ressentis, repas et photos existants sont intacts.
+- Affichage en 414 x 896.
+
+### Pour finir
+
+Mets à jour le statut, ajoute le compte rendu en haut de `RETOURS.md`, puis dis à Vincent de faire une sauvegarde avant de lancer l'import.
+
 ## Consigne 5 — 22 décembre 2026 — Le relais Garmin
 
 **Statut : faite**
