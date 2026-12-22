@@ -4,7 +4,7 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
 ## Consigne 4 — 22 décembre 2026 — Import automatique depuis Garmin
 
-**Statut : à faire**
+**Statut : partie A faite, en attente**
 
 ### Retour sur l'étape 3
 

@@ -2,6 +2,73 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Étape 4, partie A : accès direct à Garmin impossible
+
+**Résultat : Garmin bloque les appels venant d'une appli web.** Comme demandé, la partie B n'est pas construite. Aucun fichier de l'appli n'a changé, aucun compte ni service n'a été créé, aucune vraie clé n'a été utilisée.
+
+### Le test
+
+Fait le 22 décembre 2026 avec une fausse clé et un faux jeton, depuis `https://vincalee.github.io`, puis en lisant directement les réponses du serveur.
+
+| Requête | Réponse à la vérification préalable (`OPTIONS`) | Réponse à la requête elle-même, hors navigateur | Dans le navigateur |
+|---|---|---|---|
+| Jeton : `POST /personalapitoken-service/personal-api/personal-api-key/token` | 403, sans aucun en-tête `Access-Control-Allow-*` | 401, sans aucun en-tête `Access-Control-Allow-*` | Bloquée, réponse illisible |
+| Activités : `GET /activitylist-service/activities/search/activities` | 403, sans aucun en-tête `Access-Control-Allow-*` | 401 « Token is not active », sans aucun en-tête `Access-Control-Allow-*` | Bloquée, réponse illisible |
+
+Message du navigateur : `Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+
+Témoin : depuis la même page, une requête vers `api.github.com` fonctionne. Le blocage vient donc des réponses de Garmin. Rien ne peut le contourner dans le code de Foulée : seul Garmin peut l'autoriser.
+
+### Ce que dit la documentation
+
+- Échange de la clé contre un jeton : l'adresse et l'en-tête de la consigne sont exacts. Jeton valable 24 h, ou jusqu'à l'expiration de la clé. Pas de renouvellement automatique.
+- Clé valable 30, 90, 180 jours ou un an. Garmin envoie un e-mail environ une semaine avant la fin.
+- Usage personnel et non commercial autorisé, y compris pour garder ses données dans une base privée et en tirer des conseils.
+- Limites de fréquence : elles existent, mais les chiffres ne sont pas publiés.
+- **Pas lu :** les conditions d'utilisation complètes (la page demande une vérification anti-robot) et les conditions propres à la Personal API, affichées à la création de la clé. À lire avant d'accepter.
+
+### Les solutions gratuites possibles
+
+Aucune n'a encore été essayée.
+
+**1. Un raccourci iPhone (appli Raccourcis d'Apple) — ma préférence**
+- Le raccourci interroge Garmin, puis copie les courses. Dans Foulée, un bouton « Coller depuis Garmin » les importe. Les raccourcis ne sont pas soumis au blocage des navigateurs.
+- Pour : aucun serveur, aucun compte en plus, la clé n'est envoyée qu'à Garmin.
+- Contre : deux gestes au lieu d'un import automatique. Le raccourci est à créer une fois sur l'iPhone.
+- Risques : la clé est écrite dans le raccourci, qui peut être synchronisé par iCloud. Il ne faut jamais le partager. Les courses passent par le presse-papiers.
+
+**2. Un petit relais privé (par exemple une fonction chez un hébergeur gratuit)**
+- Foulée appelle le relais, qui appelle Garmin et autorise la réponse.
+- Pour : le seul vrai import automatique à l'ouverture de l'appli.
+- Contre : un compte à créer chez un hébergeur, et un service à surveiller.
+- Risques : la clé ou le jeton, et les données de santé, passent par un tiers. L'adresse du relais serait visible dans le code public : il faut un mot de passe propre au relais, saisi dans les Réglages, et n'autoriser que les requêtes utiles. **Cela change la règle « envoyés qu'à Garmin » : il faut l'accord explicite du propriétaire de l'appli.**
+
+**3. L'import d'un fichier**
+- On exporte une activité depuis le site Garmin Connect, puis on l'ouvre dans Foulée.
+- Pour : aucune clé, le plus sûr.
+- Contre : à refaire à chaque sortie, peu pratique sur iPhone.
+- Risques : le fichier complet contient en général le tracé GPS, donc le domicile. Foulée ne devrait garder que la date, la distance, la durée et la fréquence cardiaque.
+
+À éviter : les relais publics (ils verraient la clé), et une tâche automatique dans ce dépôt (il est public, donc les données le seraient aussi).
+
+### Requêtes utiles pour plus tard
+
+Toutes sur `https://personal.connectapi.garmin.com`, avec le jeton.
+
+- **Courses** : `/activitylist-service/activities/search/activities?activityType=running&start=0&limit=…`. Les sous-types, comme `trail_running`, se rangent sous `running`. Champs : `activityId`, `activityType`, `startTimeLocal`, `distance` (mètres), `duration` (secondes), `averageHR`.
+- **Sommeil** : `/sleep-service/sleep/dailySleepSummariesByDate?startDate=…&endDate=…` (31 jours au maximum).
+- **Variabilité cardiaque** : `/hrv-service/hrv/daily/{fromDate}/{toDate}` (réponse 204 s'il n'y a rien).
+
+### Questions
+
+1. Quelle solution choisir : raccourci iPhone, relais privé ou import de fichier ?
+2. Si c'est le raccourci : commencer par un essai minuscule, juste pour vérifier que Garmin répond, avant de construire la partie Foulée ?
+
+### Suggestions
+
+- Les points 3 à 6 de la partie B (courses seulement, ressenti jamais écrasé, doublons, sorties supprimées) sont les mêmes pour les trois solutions. Ils peuvent être construits une seule fois.
+- En attendant le choix, l'écran Progrès peut avancer : il n'a pas besoin de Garmin.
+
 ## 22 décembre 2026 — Étape 3 : l'écran Manger
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/
