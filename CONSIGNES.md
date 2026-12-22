@@ -2,6 +2,79 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 9 — 22 décembre 2026 — La boîte aux lettres de l'assistant
+
+**Statut : à faire**
+
+### Retour sur l'étape 8
+
+- Relu et testé avec le vrai plan de Vincent (102 séances) sur huit matins différents : vert, nuit courte, deux signaux, douleur, douleur récente, repos. **Tes 10 choix sont validés**, surtout le premier.
+- Le plan lui est envoyé à part.
+
+### Le but
+
+Vincent veut écrire à son assistant (Claude, dans une autre discussion) et que celui-ci lise directement l'état de Foulée, puis propose des changements de plan. Il a donné son accord pour que ses données de sport, de santé et de repas soient rangées dans un dépôt GitHub **privé** : `Vincalee/foulee-prive`. Il existe déjà. **Ne l'ouvre pas, n'y écris pas et ne demande pas d'accès.** Teste avec un faux GitHub.
+
+### 1. Le relais, version 3
+
+- Nouveau secret `CLE_GITHUB` : une clé GitHub limitée à ce seul dépôt, droit « Contents » en lecture et écriture. S'il manque, tout le reste fonctionne et la boîte est simplement indisponible.
+- Quatre demandes fixes, avec le même mot de passe et le même site autorisé :
+  - `PUT /boite/recent` écrit `donnees/recent.json`
+  - `PUT /boite/historique` écrit `donnees/historique.json`
+  - `GET /boite/plan` lit `plan.json`
+  - `GET /boite/propositions` lit `propositions.json`
+- Le dépôt et les chemins sont écrits dans le code du relais : rien ne vient de la demande. Aucune autre écriture possible, ni chez GitHub, ni chez Garmin.
+- **Avant chaque écriture, vérifie que le dépôt est privé.** S'il est public ou si la réponse est douteuse, refuse avec un message clair.
+- Taille maximale de 900 Ko par envoi, JSON vérifié. Respecte les 10 ms de calcul de l'offre gratuite : fais préparer l'encodage par le téléphone si nécessaire.
+- Gère deux envois simultanés (version du fichier dépassée), la clé expirée, la limite de GitHub, la panne et un fichier absent.
+- La clé GitHub n'apparaît jamais dans une réponse, une erreur ou un journal.
+
+### 2. L'envoi depuis Foulée
+
+- **Réglages, « Mon assistant »** : désactivé par défaut. Avant d'activer, explique en quelques lignes ce qui est envoyé et où. Boutons Activer, Envoyer maintenant et Arrêter, avec l'heure du dernier envoi.
+- `recent.json` : 90 derniers jours de sorties avec récit, effort et douleur, activités, jours de forme, points du matin, décisions du coach et choix de Vincent, repas (texte, moment, calories, sans photo), plan en cours avec ses changements, réponses aux propositions, version de l'appli et heure de l'envoi.
+- `historique.json` : les courses et autres activités plus anciennes, sous une forme compacte. Au premier envoi, puis seulement s'il a changé, au plus une fois par jour.
+- **Jamais** de photo, de mot de passe, de clé ni d'adresse du relais.
+- Envoi après la mise à jour Garmin, puis après une saisie importante (récit, point du matin, séance adaptée), seulement si quelque chose a changé et au plus une fois toutes les 10 minutes. « Envoyer maintenant » passe outre ce délai.
+- Un échec n'empêche rien d'autre et se rattrape à l'ouverture suivante.
+
+### 3. Les propositions de l'assistant
+
+`propositions.json` :
+```
+{ "application": "foulee-propositions", "version": 1, "propositions": [
+  { "id": "2026-12-23-a", "creeLe": "2026-12-23T09:00:00+01:00", "titre": "…", "message": "…",
+    "changements": [ { "seanceId": "s1-sam", "action": "deplacer", "date": "2026-12-27" } ] } ] }
+```
+- Actions permises : `deplacer`, `passer` et `remettre`, avec les contrôles déjà en place. Une proposition sans changement est un simple message.
+- Affichées en haut d'Aujourd'hui : titre, message en texte simple, et la liste des changements en clair (« Sortie longue 8 km : samedi → dimanche »). **Accepter** ou **Refuser**. Rien ne s'applique sans un geste de Vincent, et tout s'applique ou rien.
+- Si une séance n'existe plus, est passée ou déjà faite, la proposition est marquée « plus valable », avec la raison.
+- Une proposition n'apparaît qu'une fois. Les réponses sont envoyées dans `recent.json`.
+- **Nouveau plan** : si `plan.json` est différent du plan actuel, propose « Ton assistant a préparé un nouveau plan », avec le même résumé et la même confirmation que l'import. Un plan refusé n'est pas reproposé tant qu'il ne change pas.
+- Les règles du coach du matin s'appliquent toujours après, comme pour un changement fait à la main.
+- Vérifie strictement ces fichiers : un contenu inattendu est ignoré avec un message simple.
+
+### 4. Le guide
+
+Dans `relais/GUIDE.md`, une partie « Ouvrir la boîte aux lettres », clic par clic sur PC :
+1. Créer la clé sur https://github.com/settings/personal-access-tokens/new : nom `relais-foulee`, durée, **Only select repositories** avec `foulee-prive` seul, **Contents** en **Read and write**, rien d'autre.
+2. L'ajouter chez Cloudflare comme les autres : **Add variable**, Key `CLE_GITHUB`, case **Secret** cochée.
+3. Recoller le code du relais et cliquer sur **Deploy**.
+4. Activer « Mon assistant » dans Foulée.
+5. Comment tout couper : arrêter dans Foulée, supprimer la clé chez GitHub, et supprimer le dépôt pour effacer aussi l'historique des envois.
+
+### Technique et vérifications
+
+- Foulée continue de marcher avec le relais version 2, avec le message « Ton relais doit être mis à jour » dans « Mon assistant » seulement.
+- Sauvegardes de versions 1 à 5 utilisables. L'état de « Mon assistant » n'est pas dans la sauvegarde.
+- Refais les contrôles de sécurité sur toutes les demandes, et teste : dépôt public, clé absente ou expirée, fichier trop gros, deux envois simultanés, sans internet, propositions acceptées, refusées, dépassées et mal formées, nouveau plan.
+- Vérifie que les fichiers envoyés ne contiennent ni secret, ni photo, ni adresse du relais.
+- Dépôt public : aucune vraie donnée de Vincent.
+
+### Pour finir
+
+Mets à jour le statut, ajoute le compte rendu en haut de `RETOURS.md` avec un exemple inventé de `recent.json` et de `historique.json` dans `exemples/`, puis dis à Vincent d'attendre la relecture **avant** de créer la clé et de mettre à jour le relais.
+
 ## Consigne 8 — 22 décembre 2026 — Le plan et le coach du matin
 
 **Statut : faite**
