@@ -134,7 +134,7 @@
 
   function creerLigne(repas, ligne) {
     const bouton = creerBouton('', '', () => AlimentEcran.corriger(repas, ligne));
-    const infos = [ligne.source === 'calories' ? 'Calories seulement' : Aliments.ecrirePoids(ligne.grammes), ligne.source === 'calories' ? '' : Aliments.trouverCuisson(ligne.nom)];
+    const infos = [ligne.source === 'calories' ? 'Calories seulement' : Portions.ecrireLigne(ligne), ligne.source === 'calories' ? '' : Aliments.trouverCuisson(ligne.nom)];
     const textes = creer('span');
     textes.append(creer('span', 'aliment-nom', ligne.nom), creer('span', 'aliment-infos', infos.filter(Boolean).join(' · ')));
     bouton.append(textes, creer('span', 'ligne-kcal', ecrireKcal(Aliments.calculer(ligne)[0])));

@@ -1,0 +1,267 @@
+{
+"sources": {
+  "usda": "USDA, FoodData Central, SR Legacy (avril 2018), domaine public. Fiche : https://fdc.nal.usda.gov/food-details/<fiche>/measures",
+  "calcul": "Calculé à partir d'une fiche de l'USDA. Le détail est dans RETOURS.md, étape 12.",
+  "environ": "Ordre de grandeur, sans source officielle."
+},
+"colonnes": ["id", "taille", "singulier", "pluriel", "grammes", "source", "fiche"],
+"familles": [
+{ "nom": "Œuf", "partie": "sans coquille", "codes": [22000, 22010, 22011, 22014], "defaut": "oeuf", "unites": [
+  ["oeuf", "Moyen", "œuf", "œufs", 50, "usda", 171287],
+  ["oeuf-gros", "Gros", "gros œuf", "gros œufs", 60, "calcul", 171287]] },
+{ "nom": "Œuf au plat", "partie": "sans coquille", "codes": [22505], "defaut": "oeuf-plat", "unites": [
+  ["oeuf-plat", "Moyen", "œuf", "œufs", 46, "usda", 173423],
+  ["oeuf-plat-gros", "Gros", "gros œuf", "gros œufs", 55, "calcul", 173423]] },
+{ "nom": "Blanc d'œuf", "partie": "", "codes": [22001, 22008], "defaut": "blanc", "unites": [
+  ["blanc", "Moyen", "blanc d'œuf", "blancs d'œuf", 33, "usda", 172183],
+  ["blanc-gros", "Gros", "blanc de gros œuf", "blancs de gros œuf", 40, "calcul", 172183]] },
+{ "nom": "Jaune d'œuf", "partie": "", "codes": [22002, 22009], "defaut": "jaune", "unites": [
+  ["jaune", "Moyen", "jaune d'œuf", "jaunes d'œuf", 17, "usda", 172184],
+  ["jaune-gros", "Gros", "jaune de gros œuf", "jaunes de gros œuf", 20, "calcul", 172184]] },
+{ "nom": "Œuf de caille", "partie": "sans coquille", "codes": [22050], "defaut": "oeuf-caille", "unites": [
+  ["oeuf-caille", "", "œuf de caille", "œufs de caille", 9, "usda", 172191]] },
+
+{ "nom": "Mandarine et clémentine", "partie": "sans peau", "codes": [13024], "defaut": "mandarine", "unites": [
+  ["clementine", "Clémentine", "clémentine", "clémentines", 74, "usda", 168195],
+  ["mandarine-petite", "Petite mandarine", "petite mandarine", "petites mandarines", 76, "usda", 169105],
+  ["mandarine", "Mandarine moyenne", "mandarine", "mandarines", 88, "usda", 169105],
+  ["mandarine-grosse", "Grosse mandarine", "grosse mandarine", "grosses mandarines", 120, "usda", 169105]] },
+{ "nom": "Banane", "partie": "sans peau", "codes": [13005], "defaut": "banane", "unites": [
+  ["banane-petite", "Petite", "petite banane", "petites bananes", 101, "usda", 173944],
+  ["banane", "Moyenne", "banane", "bananes", 118, "usda", 173944],
+  ["banane-grosse", "Grosse", "grosse banane", "grosses bananes", 136, "usda", 173944]] },
+{ "nom": "Pomme", "partie": "sans trognon", "codes": [13039, 13396, 13085, 13086, 13620, 13121, 13122, 13190, 13191, 13192], "defaut": "pomme", "unites": [
+  ["pomme-petite", "Petite", "petite pomme", "petites pommes", 149, "usda", 171688],
+  ["pomme", "Moyenne", "pomme", "pommes", 182, "usda", 171688],
+  ["pomme-grosse", "Grosse", "grosse pomme", "grosses pommes", 223, "usda", 171688]] },
+{ "nom": "Poire", "partie": "sans trognon", "codes": [13037, 13397, 13188, 13189], "defaut": "poire", "unites": [
+  ["poire-petite", "Petite", "petite poire", "petites poires", 148, "usda", 169118],
+  ["poire", "Moyenne", "poire", "poires", 178, "usda", 169118],
+  ["poire-grosse", "Grosse", "grosse poire", "grosses poires", 230, "usda", 169118]] },
+{ "nom": "Orange", "partie": "sans peau", "codes": [13034], "defaut": "orange", "unites": [
+  ["orange-petite", "Petite", "petite orange", "petites oranges", 96, "usda", 169097],
+  ["orange", "Moyenne", "orange", "oranges", 131, "usda", 169097],
+  ["orange-grosse", "Grosse", "grosse orange", "grosses oranges", 184, "usda", 169097]] },
+{ "nom": "Kiwi", "partie": "sans peau", "codes": [13021], "defaut": "kiwi", "unites": [
+  ["kiwi-petit", "Petit", "petit kiwi", "petits kiwis", 55, "environ", null],
+  ["kiwi", "Moyen", "kiwi", "kiwis", 69, "usda", 168153],
+  ["kiwi-gros", "Gros", "gros kiwi", "gros kiwis", 90, "environ", null]] },
+{ "nom": "Pêche", "partie": "sans noyau", "codes": [13043, 13193, 13194, 13195, 13398], "defaut": "peche", "unites": [
+  ["peche-petite", "Petite", "petite pêche", "petites pêches", 130, "usda", 169928],
+  ["peche", "Moyenne", "pêche", "pêches", 150, "usda", 169928],
+  ["peche-grosse", "Grosse", "grosse pêche", "grosses pêches", 175, "usda", 169928]] },
+{ "nom": "Nectarine", "partie": "sans noyau", "codes": [13148, 13149, 13399], "defaut": "nectarine", "unites": [
+  ["nectarine-petite", "Petite", "petite nectarine", "petites nectarines", 129, "usda", 169914],
+  ["nectarine", "Moyenne", "nectarine", "nectarines", 142, "usda", 169914],
+  ["nectarine-grosse", "Grosse", "grosse nectarine", "grosses nectarines", 156, "usda", 169914]] },
+{ "nom": "Abricot", "partie": "sans noyau", "codes": [13000], "defaut": "abricot", "unites": [
+  ["abricot-petit", "Petit", "petit abricot", "petits abricots", 25, "environ", null],
+  ["abricot", "Moyen", "abricot", "abricots", 35, "usda", 171697],
+  ["abricot-gros", "Gros", "gros abricot", "gros abricots", 50, "environ", null]] },
+{ "nom": "Prune", "partie": "sans noyau", "codes": [13100, 13583], "defaut": "prune", "unites": [
+  ["prune-petite", "Petite", "petite prune", "petites prunes", 25, "environ", null],
+  ["prune", "Moyenne", "prune", "prunes", 45, "environ", null],
+  ["prune-grosse", "Grosse", "grosse prune", "grosses prunes", 66, "usda", 169949]] },
+{ "nom": "Prune reine-claude", "partie": "sans noyau", "codes": [13041], "defaut": "reine-claude", "unites": [
+  ["reine-claude", "", "reine-claude", "reines-claudes", 30, "environ", null]] },
+{ "nom": "Mirabelle", "partie": "sans noyau", "codes": [13027], "defaut": "mirabelle", "unites": [
+  ["mirabelle", "", "mirabelle", "mirabelles", 8, "environ", null]] },
+{ "nom": "Fraise", "partie": "sans la queue", "codes": [13014], "defaut": "fraise", "unites": [
+  ["fraise-petite", "Petite", "petite fraise", "petites fraises", 7, "usda", 167762],
+  ["fraise", "Moyenne", "fraise", "fraises", 12, "usda", 167762],
+  ["fraise-grosse", "Grosse", "grosse fraise", "grosses fraises", 18, "usda", 167762]] },
+{ "nom": "Framboise", "partie": "", "codes": [13015], "defaut": "framboise", "unites": [
+  ["framboise", "", "framboise", "framboises", 1.9, "usda", 167755]] },
+{ "nom": "Cerise", "partie": "sans noyau", "codes": [13008], "defaut": "cerise", "unites": [
+  ["cerise", "", "cerise", "cerises", 8.2, "usda", 171719]] },
+{ "nom": "Raisin", "partie": "", "codes": [13044, 13045, 13101, 13395, 13621], "defaut": "raisin", "unites": [
+  ["raisin", "", "grain de raisin", "grains de raisin", 4.9, "usda", 174683]] },
+{ "nom": "Figue", "partie": "", "codes": [13012], "defaut": "figue", "unites": [
+  ["figue-petite", "Petite", "petite figue", "petites figues", 40, "usda", 173021],
+  ["figue", "Moyenne", "figue", "figues", 50, "usda", 173021],
+  ["figue-grosse", "Grosse", "grosse figue", "grosses figues", 64, "usda", 173021]] },
+{ "nom": "Litchi", "partie": "sans peau ni noyau", "codes": [13023], "defaut": "litchi", "unites": [
+  ["litchi", "", "litchi", "litchis", 10, "environ", null]] },
+{ "nom": "Mangue", "partie": "sans peau ni noyau", "codes": [13025], "defaut": "mangue", "unites": [
+  ["mangue-petite", "Petite", "petite mangue", "petites mangues", 200, "environ", null],
+  ["mangue", "Moyenne", "mangue", "mangues", 270, "environ", null],
+  ["mangue-grosse", "Grosse", "grosse mangue", "grosses mangues", 336, "usda", 169910]] },
+{ "nom": "Pomelo", "partie": "sans peau", "codes": [13040, 13179, 13180], "defaut": "pomelo", "unites": [
+  ["pomelo-petit", "Petit", "petit pomelo", "petits pomelos", 200, "usda", 173033],
+  ["pomelo", "Moyen", "pomelo", "pomelos", 256, "usda", 173033],
+  ["pomelo-gros", "Gros", "gros pomelo", "gros pomelos", 332, "usda", 173033]] },
+{ "nom": "Melon", "partie": "sans peau ni pépins", "codes": [13026], "defaut": "melon-tranche", "unites": [
+  ["melon-tranche", "Tranche", "tranche de melon", "tranches de melon", 69, "usda", 169092],
+  ["melon-petit", "Petit melon", "petit melon", "petits melons", 441, "usda", 169092],
+  ["melon", "Melon moyen", "melon", "melons", 552, "usda", 169092]] },
+{ "nom": "Ananas", "partie": "sans peau", "codes": [13002], "defaut": "ananas", "unites": [
+  ["ananas", "", "tranche d'ananas", "tranches d'ananas", 84, "usda", 169124]] },
+{ "nom": "Citron", "partie": "sans peau", "codes": [13009], "defaut": "citron", "unites": [
+  ["citron-petit", "Petit", "petit citron", "petits citrons", 45, "environ", null],
+  ["citron", "Moyen", "citron", "citrons", 58, "usda", 167746],
+  ["citron-gros", "Gros", "gros citron", "gros citrons", 84, "usda", 167746]] },
+{ "nom": "Jus de citron", "partie": "", "codes": [2007, 2028], "defaut": "citron-presse", "unites": [
+  ["citron-presse-petit", "Petit citron", "petit citron pressé", "petits citrons pressés", 35, "environ", null],
+  ["citron-presse", "Citron moyen", "citron pressé", "citrons pressés", 48, "usda", 167747],
+  ["citron-presse-gros", "Gros citron", "gros citron pressé", "gros citrons pressés", 65, "environ", null],
+  ["citron-jus-soupe", "Cuillère à soupe", "cuillère à soupe", "cuillères à soupe", 15, "calcul", 167747]] },
+{ "nom": "Citron vert", "partie": "sans peau", "codes": [13067], "defaut": "citron-vert", "unites": [
+  ["citron-vert", "", "citron vert", "citrons verts", 67, "usda", 168155]] },
+{ "nom": "Jus de citron vert", "partie": "", "codes": [2030, 2031], "defaut": "citron-vert-presse", "unites": [
+  ["citron-vert-presse", "Citron vert", "citron vert pressé", "citrons verts pressés", 44, "usda", 168156],
+  ["citron-vert-jus-soupe", "Cuillère à soupe", "cuillère à soupe", "cuillères à soupe", 15, "calcul", 168156]] },
+{ "nom": "Avocat", "partie": "sans peau ni noyau", "codes": [13004], "defaut": "avocat", "unites": [
+  ["avocat-petit", "Petit", "petit avocat", "petits avocats", 100, "environ", null],
+  ["avocat", "Moyen", "avocat", "avocats", 136, "usda", 171706],
+  ["avocat-gros", "Gros", "gros avocat", "gros avocats", 201, "usda", 171705]] },
+{ "nom": "Abricot sec", "partie": "sans noyau", "codes": [13001, 13623], "defaut": "abricot-sec", "unites": [
+  ["abricot-sec", "", "abricot sec", "abricots secs", 7, "calcul", 173941]] },
+{ "nom": "Pruneau", "partie": "sans noyau", "codes": [13042], "defaut": "pruneau", "unites": [
+  ["pruneau", "", "pruneau", "pruneaux", 9.5, "usda", 168162]] },
+{ "nom": "Figue sèche", "partie": "", "codes": [13013], "defaut": "figue-seche", "unites": [
+  ["figue-seche", "", "figue sèche", "figues sèches", 8.4, "usda", 174665]] },
+{ "nom": "Datte", "partie": "sans noyau", "codes": [13011], "defaut": "datte", "unites": [
+  ["datte", "Deglet nour", "datte", "dattes", 7.1, "usda", 171726],
+  ["datte-medjool", "Medjool", "datte medjool", "dattes medjool", 24, "usda", 168191]] },
+{ "nom": "Amande", "partie": "sans coque", "codes": [15000, 15041, 15042, 15062], "defaut": "amande", "unites": [
+  ["amande", "", "amande", "amandes", 1.2, "calcul", 170567]] },
+{ "nom": "Noisette", "partie": "sans coque", "codes": [15004, 15033, 15050], "defaut": "noisette", "unites": [
+  ["noisette", "", "noisette", "noisettes", 1.35, "calcul", 170581]] },
+{ "nom": "Noix", "partie": "sans coque", "codes": [15005], "defaut": "noix", "unites": [
+  ["noix", "Noix entière", "noix", "noix", 4, "calcul", 170187],
+  ["cerneau", "Cerneau (demi-noix)", "cerneau", "cerneaux", 2, "calcul", 170187]] },
+
+{ "nom": "Tomate", "partie": "", "codes": [20276, 20385, 20584, 20119], "defaut": "tomate", "unites": [
+  ["tomate-petite", "Petite", "petite tomate", "petites tomates", 91, "usda", 170457],
+  ["tomate", "Moyenne", "tomate", "tomates", 123, "usda", 170457],
+  ["tomate-grosse", "Grosse", "grosse tomate", "grosses tomates", 182, "usda", 170457]] },
+{ "nom": "Tomate cœur de bœuf", "partie": "", "codes": [20192], "defaut": "coeur-de-boeuf", "unites": [
+  ["coeur-de-boeuf", "", "tomate", "tomates", 250, "environ", null]] },
+{ "nom": "Tomate allongée", "partie": "", "codes": [20345], "defaut": "tomate-allongee", "unites": [
+  ["tomate-allongee", "", "tomate", "tomates", 62, "usda", 170457]] },
+{ "nom": "Tomate cerise", "partie": "", "codes": [20172], "defaut": "tomate-cerise", "unites": [
+  ["tomate-cerise", "", "tomate cerise", "tomates cerises", 17, "usda", 170457]] },
+{ "nom": "Carotte", "partie": "", "codes": [20009], "defaut": "carotte", "unites": [
+  ["carotte-petite", "Petite", "petite carotte", "petites carottes", 50, "usda", 170393],
+  ["carotte", "Moyenne", "carotte", "carottes", 61, "usda", 170393],
+  ["carotte-grosse", "Grosse", "grosse carotte", "grosses carottes", 72, "usda", 170393]] },
+{ "nom": "Concombre", "partie": "", "codes": [20019], "defaut": "concombre", "unites": [
+  ["concombre", "", "concombre", "concombres", 301, "usda", 168409]] },
+{ "nom": "Courgette", "partie": "", "codes": [20020], "defaut": "courgette", "unites": [
+  ["courgette", "", "courgette", "courgettes", 200, "environ", null]] },
+{ "nom": "Endive", "partie": "", "codes": [20026], "defaut": "endive", "unites": [
+  ["endive", "", "endive", "endives", 130, "environ", null]] },
+{ "nom": "Poivron", "partie": "sans pépins", "codes": [20041, 20085, 20087, 20168], "defaut": "poivron", "unites": [
+  ["poivron-petit", "Petit", "petit poivron", "petits poivrons", 74, "usda", 170108],
+  ["poivron", "Moyen", "poivron", "poivrons", 119, "usda", 170108],
+  ["poivron-gros", "Gros", "gros poivron", "gros poivrons", 164, "usda", 170108]] },
+{ "nom": "Oignon", "partie": "sans peau", "codes": [20034, 20238, 20239], "defaut": "oignon", "unites": [
+  ["oignon-petit", "Petit", "petit oignon", "petits oignons", 70, "usda", 170000],
+  ["oignon", "Moyen", "oignon", "oignons", 110, "usda", 170000],
+  ["oignon-gros", "Gros", "gros oignon", "gros oignons", 150, "usda", 170000]] },
+{ "nom": "Échalote", "partie": "sans peau", "codes": [20097], "defaut": "echalote", "unites": [
+  ["echalote", "", "échalote", "échalotes", 25, "environ", null]] },
+{ "nom": "Ail", "partie": "sans peau", "codes": [11000], "defaut": "ail", "unites": [
+  ["ail", "", "gousse d'ail", "gousses d'ail", 3, "usda", 169230]] },
+{ "nom": "Radis rose", "partie": "", "codes": [20045], "defaut": "radis", "unites": [
+  ["radis", "", "radis", "radis", 4.5, "usda", 169276]] },
+{ "nom": "Pomme de terre", "partie": "sans peau", "codes": [4003, 4028, 4002, 4048], "defaut": "pdt", "unites": [
+  ["pdt-petite", "Petite", "petite pomme de terre", "petites pommes de terre", 80, "environ", null],
+  ["pdt", "Moyenne", "pomme de terre", "pommes de terre", 136, "usda", 170438],
+  ["pdt-grosse", "Grosse", "grosse pomme de terre", "grosses pommes de terre", 200, "environ", null]] },
+
+{ "nom": "Pain", "partie": "", "codes": [7000, 7001, 7007, 7160], "defaut": "pain-tranche", "unites": [
+  ["pain-tranche", "Tranche", "tranche de pain", "tranches de pain", 30, "environ", null],
+  ["baguette-tranche", "Tranche de baguette", "tranche de baguette", "tranches de baguette", 10, "environ", null],
+  ["baguette", "Baguette entière", "baguette", "baguettes", 250, "environ", null]] },
+{ "nom": "Pain en tranches", "partie": "", "codes": [7002, 7010, 7098, 7099, 7100, 7106, 7110, 7115, 7125, 7255, 7260, 7261], "defaut": "pain-tranche", "unites": [
+  ["pain-tranche", "", "tranche de pain", "tranches de pain", 30, "environ", null]] },
+{ "nom": "Pain de mie", "partie": "", "codes": [7200, 7111, 7113, 7117, 7210], "defaut": "mie", "unites": [
+  ["mie", "Tranche", "tranche de pain de mie", "tranches de pain de mie", 28, "environ", null],
+  ["mie-grande", "Grande tranche", "grande tranche de pain de mie", "grandes tranches de pain de mie", 40, "environ", null]] },
+{ "nom": "Pain à burger", "partie": "", "codes": [7259, 7262], "defaut": "bun", "unites": [
+  ["bun", "", "pain", "pains", 55, "environ", null]] },
+{ "nom": "Biscotte", "partie": "", "codes": [7300, 7301, 7302, 7310, 7330, 7340], "defaut": "biscotte", "unites": [
+  ["biscotte", "", "biscotte", "biscottes", 9, "environ", null]] },
+{ "nom": "Galette de riz", "partie": "", "codes": [7352], "defaut": "galette-riz", "unites": [
+  ["galette-riz", "", "galette de riz", "galettes de riz", 8, "environ", null]] },
+{ "nom": "Croissant", "partie": "", "codes": [7603, 7615, 7619, 7620], "defaut": "croissant", "unites": [
+  ["croissant", "", "croissant", "croissants", 60, "environ", null]] },
+{ "nom": "Pain au chocolat", "partie": "", "codes": [7730], "defaut": "pain-chocolat", "unites": [
+  ["pain-chocolat", "", "pain au chocolat", "pains au chocolat", 70, "environ", null]] },
+{ "nom": "Pain au lait", "partie": "", "codes": [7710, 7711], "defaut": "pain-lait", "unites": [
+  ["pain-lait", "", "pain au lait", "pains au lait", 35, "environ", null]] },
+{ "nom": "Brioche", "partie": "", "codes": [7740, 7742, 7745, 7746], "defaut": "brioche", "unites": [
+  ["brioche", "", "tranche de brioche", "tranches de brioche", 35, "environ", null]] },
+{ "nom": "Crêpe", "partie": "", "codes": [23799, 23800], "defaut": "crepe", "unites": [
+  ["crepe", "", "crêpe", "crêpes", 50, "environ", null]] },
+{ "nom": "Madeleine", "partie": "", "codes": [24630, 24632], "defaut": "madeleine", "unites": [
+  ["madeleine", "", "madeleine", "madeleines", 25, "environ", null]] },
+{ "nom": "Petit beurre", "partie": "", "codes": [24015, 24021], "defaut": "petit-beurre", "unites": [
+  ["petit-beurre", "", "petit beurre", "petits beurres", 8, "environ", null]] },
+
+{ "nom": "Yaourt", "partie": "", "codes": [19593, 19594, 19598, 19599, 19600, 19624, 19628, 19671, 19672, 19675, 19676, 19677, 19682, 19557, 19559, 19575, 19577, 19581, 19587, 19589, 19733, 19554, 19882, 19553, 19555, 19556, 19727, 19728, 19692, 19693, 19694, 19695], "defaut": "yaourt", "unites": [
+  ["yaourt", "", "pot", "pots", 125, "environ", null]] },
+{ "nom": "Yaourt à la grecque", "partie": "", "codes": [19860, 19862, 19550, 19552], "defaut": "yaourt-grec", "unites": [
+  ["yaourt-grec", "", "pot", "pots", 150, "environ", null]] },
+{ "nom": "Fromage blanc et compote", "partie": "", "codes": [19501, 19644, 19646, 19711, 19656, 19657, 19659, 19660, 13038, 13129, 13151, 13185, 13199, 13212], "defaut": "pot-100", "unites": [
+  ["pot-100", "Petit pot", "petit pot", "petits pots", 100, "environ", null],
+  ["cuillere-pleine", "Cuillère à soupe", "cuillère à soupe bien pleine", "cuillères à soupe bien pleines", 30, "environ", null]] },
+{ "nom": "Dessert lacté", "partie": "", "codes": [39200, 39229, 39230, 39246, 39247, 39209, 19674], "defaut": "dessert", "unites": [
+  ["dessert", "", "pot", "pots", 100, "environ", null]] },
+{ "nom": "Camembert", "partie": "", "codes": [12001, 12006, 12007], "defaut": "camembert", "unites": [
+  ["camembert", "", "part (un huitième)", "parts (un huitième)", 31, "environ", null]] },
+{ "nom": "Fromage fondu", "partie": "", "codes": [12306, 12307], "defaut": "fromage-fondu", "unites": [
+  ["fromage-fondu", "", "carré", "carrés", 18, "environ", null]] },
+{ "nom": "Jambon cuit", "partie": "", "codes": [28900, 28901, 28902, 28906, 28907, 28910, 28912, 28913, 28925, 28803], "defaut": "jambon", "unites": [
+  ["jambon", "Tranche", "tranche de jambon", "tranches de jambon", 40, "environ", null],
+  ["jambon-fine", "Tranche fine", "tranche fine de jambon", "tranches fines de jambon", 25, "environ", null]] },
+{ "nom": "Blanc de volaille", "partie": "", "codes": [28963, 28964, 28965], "defaut": "blanc-volaille", "unites": [
+  ["blanc-volaille", "", "tranche", "tranches", 35, "environ", null]] },
+{ "nom": "Jambon cru", "partie": "", "codes": [28800, 28801, 28804, 28811, 28812, 28844, 28845], "defaut": "jambon-cru", "unites": [
+  ["jambon-cru", "", "tranche de jambon cru", "tranches de jambon cru", 17, "environ", null]] },
+{ "nom": "Saucisse de Strasbourg", "partie": "", "codes": [30131, 30742, 30743], "defaut": "knack", "unites": [
+  ["knack", "", "saucisse", "saucisses", 35, "environ", null]] },
+{ "nom": "Merguez", "partie": "", "codes": [30150, 30151, 30152, 30153, 30154, 30155, 30156], "defaut": "merguez", "unites": [
+  ["merguez", "", "merguez", "merguez", 50, "environ", null]] },
+{ "nom": "Chocolat en tablette", "partie": "", "codes": [31120, 31004, 31005, 31009, 31010, 31018, 31020, 31026, 31030, 31069, 31070, 31080, 31084], "defaut": "chocolat", "unites": [
+  ["chocolat", "Petit carré", "carré de chocolat", "carrés de chocolat", 4, "environ", null],
+  ["chocolat-grand", "Grand carré", "grand carré de chocolat", "grands carrés de chocolat", 10, "environ", null]] },
+{ "nom": "Chocolat noir de dégustation", "partie": "", "codes": [31074], "defaut": "chocolat-grand", "unites": [
+  ["chocolat", "Petit carré", "carré de chocolat", "carrés de chocolat", 4, "environ", null],
+  ["chocolat-grand", "Grand carré", "grand carré de chocolat", "grands carrés de chocolat", 10, "environ", null]] },
+
+{ "nom": "Huile", "partie": "", "codes": [17001, 17040, 17130, 17190, 17210, 17220, 17270, 17350, 17400, 17420, 17440, 17700, 17701, 17180, 17100, 16040, 16050], "defaut": "huile-soupe", "unites": [
+  ["huile-cafe", "Cuillère à café", "cuillère à café", "cuillères à café", 4.5, "usda", 171413],
+  ["huile-soupe", "Cuillère à soupe", "cuillère à soupe", "cuillères à soupe", 13.5, "usda", 171413]] },
+{ "nom": "Beurre", "partie": "", "codes": [16400, 16402, 16403, 16404, 16410, 16411, 16412, 16413, 16414, 16415, 16416], "defaut": "beurre-cafe", "unites": [
+  ["beurre-cafe", "Cuillère à café", "cuillère à café", "cuillères à café", 4.7, "calcul", 173410],
+  ["beurre-soupe", "Cuillère à soupe", "cuillère à soupe", "cuillères à soupe", 14.2, "usda", 173410]] },
+{ "nom": "Confiture", "partie": "", "codes": [30887, 30888, 30889, 30990, 30992, 30993, 30994, 30995, 30996, 30997, 30999, 31006, 31024, 31037, 31038, 31039, 31053, 31062, 31068, 31083, 15013], "defaut": "confiture-cafe", "unites": [
+  ["confiture-cafe", "Cuillère à café", "cuillère à café", "cuillères à café", 6.7, "calcul", 169641],
+  ["confiture-soupe", "Cuillère à soupe", "cuillère à soupe", "cuillères à soupe", 20, "usda", 169641]] },
+{ "nom": "Miel", "partie": "", "codes": [31008], "defaut": "miel-cafe", "unites": [
+  ["miel-cafe", "Cuillère à café", "cuillère à café", "cuillères à café", 7, "calcul", 169640],
+  ["miel-soupe", "Cuillère à soupe", "cuillère à soupe", "cuillères à soupe", 21, "usda", 169640]] },
+{ "nom": "Sucre", "partie": "", "codes": [31016, 31017], "defaut": "sucre-cafe", "unites": [
+  ["sucre-morceau", "Morceau", "morceau de sucre", "morceaux de sucre", 6, "environ", null],
+  ["sucre-cafe", "Cuillère à café", "cuillère à café", "cuillères à café", 4.2, "usda", 169655],
+  ["sucre-soupe", "Cuillère à soupe", "cuillère à soupe", "cuillères à soupe", 12.6, "calcul", 169655]] },
+{ "nom": "Pâte à tartiner", "partie": "", "codes": [31032], "defaut": "tartiner-cafe", "unites": [
+  ["tartiner-cafe", "Cuillère à café", "cuillère à café", "cuillères à café", 7, "environ", null],
+  ["tartiner-soupe", "Cuillère à soupe", "cuillère à soupe", "cuillères à soupe", 20, "environ", null]] },
+{ "nom": "Beurre de cacahuète", "partie": "", "codes": [15202], "defaut": "cacahuete-soupe", "unites": [
+  ["cacahuete-cafe", "Cuillère à café", "cuillère à café", "cuillères à café", 5.3, "calcul", 172470],
+  ["cacahuete-soupe", "Cuillère à soupe", "cuillère à soupe", "cuillères à soupe", 16, "calcul", 172470]] },
+{ "nom": "Moutarde", "partie": "", "codes": [11013, 11021], "defaut": "moutarde-cafe", "unites": [
+  ["moutarde-cafe", "", "cuillère à café", "cuillères à café", 5, "usda", 172234]] },
+{ "nom": "Mayonnaise", "partie": "", "codes": [11054, 11079], "defaut": "mayonnaise-soupe", "unites": [
+  ["mayonnaise-cafe", "Cuillère à café", "cuillère à café", "cuillères à café", 4.6, "calcul", 171009],
+  ["mayonnaise-soupe", "Cuillère à soupe", "cuillère à soupe", "cuillères à soupe", 13.8, "usda", 171009]] },
+{ "nom": "Crème épaisse", "partie": "", "codes": [19402, 19404, 19410, 19411, 19415, 19430, 19431], "defaut": "creme-soupe", "unites": [
+  ["creme-cafe", "Cuillère à café", "cuillère à café", "cuillères à café", 4, "calcul", 171257],
+  ["creme-soupe", "Cuillère à soupe", "cuillère à soupe", "cuillères à soupe", 12, "usda", 171257]] },
+{ "nom": "Vinaigre", "partie": "", "codes": [11018, 11090, 11091, 11220], "defaut": "vinaigre-soupe", "unites": [
+  ["vinaigre-cafe", "Cuillère à café", "cuillère à café", "cuillères à café", 5, "environ", null],
+  ["vinaigre-soupe", "Cuillère à soupe", "cuillère à soupe", "cuillères à soupe", 15, "environ", null]] }
+]}

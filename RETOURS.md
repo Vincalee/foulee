@@ -2,6 +2,159 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Étape 12 : compter en unités
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+Le relais n'a pas changé : rien à refaire chez Cloudflare.
+
+### Ce qui a été fait
+
+- **Écran du poids** : « Unités » ou « Grammes », tailles, boutons moins et plus, bouton « ½ », et « 2 œufs ≈ 100 g ». Le poids reste modifiable. Une mandarine prend deux gestes.
+- **[`portions.json`](portions.json)** : 163 unités pour 324 aliments de la table, regroupés en 90 familles. Chaque unité a sa source.
+- **« Mon poids pour une unité »** et **« Créer une unité »**, pour tous les aliments, y compris ceux de Vincent. Ces réglages vont dans la sauvegarde.
+- **Dans le repas** : « 2 œufs · 100 g ». Les calories se calculent toujours avec les grammes.
+- **La fois suivante** : le dernier mode et la dernière taille reviennent, avec 1.
+- **Pâtes, riz, semoule, boulgour, quinoa, lentilles** : l'écran dit si la ligne vaut pour un aliment pesé avant ou après cuisson.
+- **« Poids moyen »** est écrit sous chaque unité, avec « environ » s'il n'y a pas de source officielle.
+- **Données en version 8** : `aliments[].unite` (`id`, `nom`, `pluriel`, `nombre`) et `unitesPerso`.
+- **`recent.json`** : `nombre` et `unite` en plus des grammes, pour les aliments comptés en unités. L'[exemple](exemples/recent-exemple.json) est à jour.
+
+### Les sources
+
+Je n'ai pas trouvé de table de portions publiée par l'Anses. J'ai pris la table officielle américaine : **USDA, FoodData Central, SR Legacy**, avril 2018, domaine public, https://fdc.nal.usda.gov. Elle donne le poids de la partie mangée. Limite : les fruits américains sont parfois plus gros que les nôtres.
+
+| Source | Unités |
+|---|---|
+| Lues sur une fiche de l'USDA | 85 |
+| Calculées à partir d'une fiche de l'USDA | 19 |
+| « environ », sans source officielle | **59** |
+
+**L'œuf : les poids de la consigne sont gardés.** L'USDA donne 50 g pour l'œuf entier, 33 g pour le blanc et 17 g pour le jaune. C'est son œuf « large », qui correspond à notre calibre moyen (53 à 63 g avec la coquille, selon la [DGCCRF](https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/etiquetage-des-oeufs)). Un gros œuf pèse de 63 à 73 g avec la coquille, soit environ 60 g sans : 40 g de blanc et 20 g de jaune.
+
+### La liste des portions
+
+Un poids suivi d'un lien vient de la fiche USDA de ce numéro. **(c)** : calculé à partir de cette fiche. **≈** : environ, sans source officielle.
+
+| Aliment | Partie | Unités et poids |
+|---|---|---|
+| Œuf | sans coquille | œuf : 50 g [171287](https://fdc.nal.usda.gov/food-details/171287/measures)<br>gros œuf : 60 g (c) [171287](https://fdc.nal.usda.gov/food-details/171287/measures) |
+| Œuf au plat | sans coquille | œuf : 46 g [173423](https://fdc.nal.usda.gov/food-details/173423/measures)<br>gros œuf : 55 g (c) [173423](https://fdc.nal.usda.gov/food-details/173423/measures) |
+| Blanc d'œuf |  | blanc d'œuf : 33 g [172183](https://fdc.nal.usda.gov/food-details/172183/measures)<br>blanc de gros œuf : 40 g (c) [172183](https://fdc.nal.usda.gov/food-details/172183/measures) |
+| Jaune d'œuf |  | jaune d'œuf : 17 g [172184](https://fdc.nal.usda.gov/food-details/172184/measures)<br>jaune de gros œuf : 20 g (c) [172184](https://fdc.nal.usda.gov/food-details/172184/measures) |
+| Œuf de caille | sans coquille | œuf de caille : 9 g [172191](https://fdc.nal.usda.gov/food-details/172191/measures) |
+| Mandarine et clémentine | sans peau | clémentine : 74 g [168195](https://fdc.nal.usda.gov/food-details/168195/measures)<br>petite mandarine : 76 g [169105](https://fdc.nal.usda.gov/food-details/169105/measures)<br>mandarine : 88 g [169105](https://fdc.nal.usda.gov/food-details/169105/measures)<br>grosse mandarine : 120 g [169105](https://fdc.nal.usda.gov/food-details/169105/measures) |
+| Banane | sans peau | petite banane : 101 g [173944](https://fdc.nal.usda.gov/food-details/173944/measures)<br>banane : 118 g [173944](https://fdc.nal.usda.gov/food-details/173944/measures)<br>grosse banane : 136 g [173944](https://fdc.nal.usda.gov/food-details/173944/measures) |
+| Pomme | sans trognon | petite pomme : 149 g [171688](https://fdc.nal.usda.gov/food-details/171688/measures)<br>pomme : 182 g [171688](https://fdc.nal.usda.gov/food-details/171688/measures)<br>grosse pomme : 223 g [171688](https://fdc.nal.usda.gov/food-details/171688/measures) |
+| Poire | sans trognon | petite poire : 148 g [169118](https://fdc.nal.usda.gov/food-details/169118/measures)<br>poire : 178 g [169118](https://fdc.nal.usda.gov/food-details/169118/measures)<br>grosse poire : 230 g [169118](https://fdc.nal.usda.gov/food-details/169118/measures) |
+| Orange | sans peau | petite orange : 96 g [169097](https://fdc.nal.usda.gov/food-details/169097/measures)<br>orange : 131 g [169097](https://fdc.nal.usda.gov/food-details/169097/measures)<br>grosse orange : 184 g [169097](https://fdc.nal.usda.gov/food-details/169097/measures) |
+| Kiwi | sans peau | petit kiwi : ≈ 55 g<br>kiwi : 69 g [168153](https://fdc.nal.usda.gov/food-details/168153/measures)<br>gros kiwi : ≈ 90 g |
+| Pêche | sans noyau | petite pêche : 130 g [169928](https://fdc.nal.usda.gov/food-details/169928/measures)<br>pêche : 150 g [169928](https://fdc.nal.usda.gov/food-details/169928/measures)<br>grosse pêche : 175 g [169928](https://fdc.nal.usda.gov/food-details/169928/measures) |
+| Nectarine | sans noyau | petite nectarine : 129 g [169914](https://fdc.nal.usda.gov/food-details/169914/measures)<br>nectarine : 142 g [169914](https://fdc.nal.usda.gov/food-details/169914/measures)<br>grosse nectarine : 156 g [169914](https://fdc.nal.usda.gov/food-details/169914/measures) |
+| Abricot | sans noyau | petit abricot : ≈ 25 g<br>abricot : 35 g [171697](https://fdc.nal.usda.gov/food-details/171697/measures)<br>gros abricot : ≈ 50 g |
+| Prune | sans noyau | petite prune : ≈ 25 g<br>prune : ≈ 45 g<br>grosse prune : 66 g [169949](https://fdc.nal.usda.gov/food-details/169949/measures) |
+| Prune reine-claude | sans noyau | reine-claude : ≈ 30 g |
+| Mirabelle | sans noyau | mirabelle : ≈ 8 g |
+| Fraise | sans la queue | petite fraise : 7 g [167762](https://fdc.nal.usda.gov/food-details/167762/measures)<br>fraise : 12 g [167762](https://fdc.nal.usda.gov/food-details/167762/measures)<br>grosse fraise : 18 g [167762](https://fdc.nal.usda.gov/food-details/167762/measures) |
+| Framboise |  | framboise : 1,9 g [167755](https://fdc.nal.usda.gov/food-details/167755/measures) |
+| Cerise | sans noyau | cerise : 8,2 g [171719](https://fdc.nal.usda.gov/food-details/171719/measures) |
+| Raisin |  | grain de raisin : 4,9 g [174683](https://fdc.nal.usda.gov/food-details/174683/measures) |
+| Figue |  | petite figue : 40 g [173021](https://fdc.nal.usda.gov/food-details/173021/measures)<br>figue : 50 g [173021](https://fdc.nal.usda.gov/food-details/173021/measures)<br>grosse figue : 64 g [173021](https://fdc.nal.usda.gov/food-details/173021/measures) |
+| Litchi | sans peau ni noyau | litchi : ≈ 10 g |
+| Mangue | sans peau ni noyau | petite mangue : ≈ 200 g<br>mangue : ≈ 270 g<br>grosse mangue : 336 g [169910](https://fdc.nal.usda.gov/food-details/169910/measures) |
+| Pomelo | sans peau | petit pomelo : 200 g [173033](https://fdc.nal.usda.gov/food-details/173033/measures)<br>pomelo : 256 g [173033](https://fdc.nal.usda.gov/food-details/173033/measures)<br>gros pomelo : 332 g [173033](https://fdc.nal.usda.gov/food-details/173033/measures) |
+| Melon | sans peau ni pépins | tranche de melon : 69 g [169092](https://fdc.nal.usda.gov/food-details/169092/measures)<br>petit melon : 441 g [169092](https://fdc.nal.usda.gov/food-details/169092/measures)<br>melon : 552 g [169092](https://fdc.nal.usda.gov/food-details/169092/measures) |
+| Ananas | sans peau | tranche d'ananas : 84 g [169124](https://fdc.nal.usda.gov/food-details/169124/measures) |
+| Citron | sans peau | petit citron : ≈ 45 g<br>citron : 58 g [167746](https://fdc.nal.usda.gov/food-details/167746/measures)<br>gros citron : 84 g [167746](https://fdc.nal.usda.gov/food-details/167746/measures) |
+| Jus de citron |  | petit citron pressé : ≈ 35 g<br>citron pressé : 48 g [167747](https://fdc.nal.usda.gov/food-details/167747/measures)<br>gros citron pressé : ≈ 65 g<br>cuillère à soupe : 15 g (c) [167747](https://fdc.nal.usda.gov/food-details/167747/measures) |
+| Citron vert | sans peau | citron vert : 67 g [168155](https://fdc.nal.usda.gov/food-details/168155/measures) |
+| Jus de citron vert |  | citron vert pressé : 44 g [168156](https://fdc.nal.usda.gov/food-details/168156/measures)<br>cuillère à soupe : 15 g (c) [168156](https://fdc.nal.usda.gov/food-details/168156/measures) |
+| Avocat | sans peau ni noyau | petit avocat : ≈ 100 g<br>avocat : 136 g [171706](https://fdc.nal.usda.gov/food-details/171706/measures)<br>gros avocat : 201 g [171705](https://fdc.nal.usda.gov/food-details/171705/measures) |
+| Abricot sec | sans noyau | abricot sec : 7 g (c) [173941](https://fdc.nal.usda.gov/food-details/173941/measures) |
+| Pruneau | sans noyau | pruneau : 9,5 g [168162](https://fdc.nal.usda.gov/food-details/168162/measures) |
+| Figue sèche |  | figue sèche : 8,4 g [174665](https://fdc.nal.usda.gov/food-details/174665/measures) |
+| Datte | sans noyau | datte : 7,1 g [171726](https://fdc.nal.usda.gov/food-details/171726/measures)<br>datte medjool : 24 g [168191](https://fdc.nal.usda.gov/food-details/168191/measures) |
+| Amande | sans coque | amande : 1,2 g (c) [170567](https://fdc.nal.usda.gov/food-details/170567/measures) |
+| Noisette | sans coque | noisette : 1,35 g (c) [170581](https://fdc.nal.usda.gov/food-details/170581/measures) |
+| Noix | sans coque | noix : 4 g (c) [170187](https://fdc.nal.usda.gov/food-details/170187/measures)<br>cerneau : 2 g (c) [170187](https://fdc.nal.usda.gov/food-details/170187/measures) |
+| Tomate |  | petite tomate : 91 g [170457](https://fdc.nal.usda.gov/food-details/170457/measures)<br>tomate : 123 g [170457](https://fdc.nal.usda.gov/food-details/170457/measures)<br>grosse tomate : 182 g [170457](https://fdc.nal.usda.gov/food-details/170457/measures) |
+| Tomate cœur de bœuf |  | tomate : ≈ 250 g |
+| Tomate allongée |  | tomate : 62 g [170457](https://fdc.nal.usda.gov/food-details/170457/measures) |
+| Tomate cerise |  | tomate cerise : 17 g [170457](https://fdc.nal.usda.gov/food-details/170457/measures) |
+| Carotte |  | petite carotte : 50 g [170393](https://fdc.nal.usda.gov/food-details/170393/measures)<br>carotte : 61 g [170393](https://fdc.nal.usda.gov/food-details/170393/measures)<br>grosse carotte : 72 g [170393](https://fdc.nal.usda.gov/food-details/170393/measures) |
+| Concombre |  | concombre : 301 g [168409](https://fdc.nal.usda.gov/food-details/168409/measures) |
+| Courgette |  | courgette : ≈ 200 g |
+| Endive |  | endive : ≈ 130 g |
+| Poivron | sans pépins | petit poivron : 74 g [170108](https://fdc.nal.usda.gov/food-details/170108/measures)<br>poivron : 119 g [170108](https://fdc.nal.usda.gov/food-details/170108/measures)<br>gros poivron : 164 g [170108](https://fdc.nal.usda.gov/food-details/170108/measures) |
+| Oignon | sans peau | petit oignon : 70 g [170000](https://fdc.nal.usda.gov/food-details/170000/measures)<br>oignon : 110 g [170000](https://fdc.nal.usda.gov/food-details/170000/measures)<br>gros oignon : 150 g [170000](https://fdc.nal.usda.gov/food-details/170000/measures) |
+| Échalote | sans peau | échalote : ≈ 25 g |
+| Ail | sans peau | gousse d'ail : 3 g [169230](https://fdc.nal.usda.gov/food-details/169230/measures) |
+| Radis rose |  | radis : 4,5 g [169276](https://fdc.nal.usda.gov/food-details/169276/measures) |
+| Pomme de terre | sans peau | petite pomme de terre : ≈ 80 g<br>pomme de terre : 136 g [170438](https://fdc.nal.usda.gov/food-details/170438/measures)<br>grosse pomme de terre : ≈ 200 g |
+| Pain |  | tranche de pain : ≈ 30 g<br>tranche de baguette : ≈ 10 g<br>baguette : ≈ 250 g |
+| Pain en tranches |  | tranche de pain : ≈ 30 g |
+| Pain de mie |  | tranche de pain de mie : ≈ 28 g<br>grande tranche de pain de mie : ≈ 40 g |
+| Pain à burger |  | pain : ≈ 55 g |
+| Biscotte |  | biscotte : ≈ 9 g |
+| Galette de riz |  | galette de riz : ≈ 8 g |
+| Croissant |  | croissant : ≈ 60 g |
+| Pain au chocolat |  | pain au chocolat : ≈ 70 g |
+| Pain au lait |  | pain au lait : ≈ 35 g |
+| Brioche |  | tranche de brioche : ≈ 35 g |
+| Crêpe |  | crêpe : ≈ 50 g |
+| Madeleine |  | madeleine : ≈ 25 g |
+| Petit beurre |  | petit beurre : ≈ 8 g |
+| Yaourt |  | pot : ≈ 125 g |
+| Yaourt à la grecque |  | pot : ≈ 150 g |
+| Fromage blanc et compote |  | petit pot : ≈ 100 g<br>cuillère à soupe bien pleine : ≈ 30 g |
+| Dessert lacté |  | pot : ≈ 100 g |
+| Camembert |  | part (un huitième) : ≈ 31 g |
+| Fromage fondu |  | carré : ≈ 18 g |
+| Jambon cuit |  | tranche de jambon : ≈ 40 g<br>tranche fine de jambon : ≈ 25 g |
+| Blanc de volaille |  | tranche : ≈ 35 g |
+| Jambon cru |  | tranche de jambon cru : ≈ 17 g |
+| Saucisse de Strasbourg |  | saucisse : ≈ 35 g |
+| Merguez |  | merguez : ≈ 50 g |
+| Chocolat en tablette |  | carré de chocolat : ≈ 4 g<br>grand carré de chocolat : ≈ 10 g |
+| Chocolat noir de dégustation |  | carré de chocolat : ≈ 4 g<br>grand carré de chocolat : ≈ 10 g |
+| Huile |  | cuillère à café : 4,5 g [171413](https://fdc.nal.usda.gov/food-details/171413/measures)<br>cuillère à soupe : 13,5 g [171413](https://fdc.nal.usda.gov/food-details/171413/measures) |
+| Beurre |  | cuillère à café : 4,7 g (c) [173410](https://fdc.nal.usda.gov/food-details/173410/measures)<br>cuillère à soupe : 14,2 g [173410](https://fdc.nal.usda.gov/food-details/173410/measures) |
+| Confiture |  | cuillère à café : 6,7 g (c) [169641](https://fdc.nal.usda.gov/food-details/169641/measures)<br>cuillère à soupe : 20 g [169641](https://fdc.nal.usda.gov/food-details/169641/measures) |
+| Miel |  | cuillère à café : 7 g (c) [169640](https://fdc.nal.usda.gov/food-details/169640/measures)<br>cuillère à soupe : 21 g [169640](https://fdc.nal.usda.gov/food-details/169640/measures) |
+| Sucre |  | morceau de sucre : ≈ 6 g<br>cuillère à café : 4,2 g [169655](https://fdc.nal.usda.gov/food-details/169655/measures)<br>cuillère à soupe : 12,6 g (c) [169655](https://fdc.nal.usda.gov/food-details/169655/measures) |
+| Pâte à tartiner |  | cuillère à café : ≈ 7 g<br>cuillère à soupe : ≈ 20 g |
+| Beurre de cacahuète |  | cuillère à café : 5,3 g (c) [172470](https://fdc.nal.usda.gov/food-details/172470/measures)<br>cuillère à soupe : 16 g (c) [172470](https://fdc.nal.usda.gov/food-details/172470/measures) |
+| Moutarde |  | cuillère à café : 5 g [172234](https://fdc.nal.usda.gov/food-details/172234/measures) |
+| Mayonnaise |  | cuillère à café : 4,6 g (c) [171009](https://fdc.nal.usda.gov/food-details/171009/measures)<br>cuillère à soupe : 13,8 g [171009](https://fdc.nal.usda.gov/food-details/171009/measures) |
+| Crème épaisse |  | cuillère à café : 4 g (c) [171257](https://fdc.nal.usda.gov/food-details/171257/measures)<br>cuillère à soupe : 12 g [171257](https://fdc.nal.usda.gov/food-details/171257/measures) |
+| Vinaigre |  | cuillère à café : ≈ 5 g<br>cuillère à soupe : ≈ 15 g |
+
+Les calculs **(c)** : gros œufs, au plat compris, voir ci-dessus (moyen x 1,2) ; cuillère à café = un tiers de cuillère à soupe pour le beurre, la confiture, le miel, le beurre de cacahuète, la mayonnaise et la crème ; cuillère à soupe de sucre = 3 cuillères à café ; cuillère à soupe de jus de citron = une demi-once liquide ; cuillère à soupe de beurre de cacahuète = la moitié de 2 cuillères ; amande, noisette et noix = une poignée de 28 g divisée par le nombre de fruits ; cerneau = une demi-noix ; abricot sec = 2 moitiés.
+
+### À relire en priorité : là où la consigne laissait un choix
+
+1. **Les poids « environ »** : surtout le pain, les biscottes, les pots, le jambon, le fromage et le chocolat. Le poids écrit sur l'emballage est meilleur : Vincent peut le mettre avec « Mon poids pour une unité ».
+2. **Un poids corrigé vaut pour toute la famille.** Corriger l'œuf moyen change l'œuf dur, poché, à la coque et cru. Une unité créée ne vaut que pour son aliment.
+3. **Les repas déjà notés ne changent jamais** quand un poids d'unité change.
+4. **Un ancien aliment noté en grammes** passe en « Unités » la première fois. Si Vincent choisit « Grammes », ce choix est retenu.
+5. **Mandarine et clémentine** sont un seul aliment dans la table de l'Anses. Les deux sont proposées, mandarine moyenne par défaut.
+6. **Taille moyenne sans source** pour la prune et la mangue : le poids de l'USDA est rangé dans « grosse ».
+7. **Pas de petite ni de grosse** quand la taille compte peu : cerise, framboise, raisin, litchi, mirabelle, reine-claude, citron vert.
+8. **Changer le poids à la main** garde le nombre : « 2 œufs = 110 g ».
+9. **Au pluriel à partir de 2** : « 1 ½ œuf », « 2 œufs ».
+10. **De 0 à 500 unités.** Les autres fractions s'écrivent au clavier, par exemple 0,25.
+
+### Ce qui a été vérifié sur le PC, avec des repas inventés
+
+1 010 contrôles réussis : 72 nouveaux, et les 938 des étapes 5 à 11.
+
+- **Demandés** : 2 œufs durs (100 g, 134 kcal), 3 blancs d'œuf (99 g), une demi-banane (59 g), une cuillère à soupe d'huile (13,5 g), le jus d'un demi-citron (24 g), un œuf corrigé à 55 g.
+- **Fichier des portions** : chaque code existe dans la table, aucun n'est en double, et les noms ont été relus famille par famille.
+- **Données d'avant** : repas en version 7, favoris, copies et sauvegardes intacts.
+- **Affichage** en 414 x 896, et utilisation sans connexion.
+
+**Pas encore vérifié : l'iPhone.**
+
 ## 22 décembre 2026 — Étape 11 : composer ses repas avec des aliments
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/

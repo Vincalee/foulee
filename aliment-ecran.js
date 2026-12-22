@@ -5,7 +5,8 @@ const AlimentEcran = (() => {
   const { creer } = Outils;
   const { MOMENTS, ecrireKcal, ecrireGrammes, ecrirePoids } = Aliments;
   const POIDS_RAPIDES = [50, 100, 150, 200];
-  const VUES = ['liste', 'formulaire', 'detail', 'ajout', 'poids', 'perso', 'calories', 'favori'];
+  const VUES = ['liste', 'formulaire', 'detail', 'ajout', 'poids', 'unite', 'perso', 'calories', 'favori'];
+  const enTexte = (n) => String(n).replace('.', ',');
 
   let lieu = null;          // { date, moment } : la partie de la journée choisie
   let table = null;         // les aliments de l'Anses, une fois chargés
@@ -13,6 +14,9 @@ const AlimentEcran = (() => {
   let habitudes = new Map();
   let choisi = null;        // l'aliment de l'écran du poids
   let corrige = null;       // { repasId, ligne } si on corrige un aliment déjà ajouté
+  let unites = [];          // les unités possibles pour cet aliment
+  let unite = null;         // celle qui est choisie
+  let uniteModifiee = null; // celle dont on règle le poids, null pour une nouvelle
   let persoModifie = null;
   let lignesFavori = [];
   let retrait = false;
@@ -102,7 +106,9 @@ const AlimentEcran = (() => {
   async function chargerTable() {
     if (table) return;
     try {
-      table = (await Aliments.charger()).aliments;
+      // Sans les portions, on compte en grammes.
+      const [contenu] = await Promise.all([Aliments.charger(), Portions.charger().catch(() => null)]);
+      table = contenu.aliments;
       el('ajout-table').textContent = '';
     } catch (erreur) {
       el('ajout-table').textContent = 'La table des aliments n\'a pas pu être lue. Ouvre Foulée une fois avec internet. Tes propres aliments restent disponibles.';
@@ -169,7 +175,7 @@ const AlimentEcran = (() => {
       liste = Aliments.proposerHabitudes(habitudes, 6, 10).map(({ cle, ligne }) => {
         // Les valeurs actuelles si l'aliment existe encore, sinon celles de la dernière fois.
         const aliment = trouver(cle) || { cle, source: ligne.source, ref: ligne.ref, nom: ligne.nom, groupe: '', pour100: ligne.pour100 };
-        return creerResultat(aliment, 'dernier : ' + ecrirePoids(ligne.grammes));
+        return creerResultat(aliment, 'dernier : ' + Portions.ecrireLigne(ligne));
       });
     } else liste = Aliments.chercher([...perso, ...(table || [])], texte, habitudes).map((a) => creerResultat(a));
     el('ajout-favoris').hidden = !court || !el('favoris-liste').childElementCount;
@@ -194,18 +200,20 @@ const AlimentEcran = (() => {
     choisi = aliment;
     corrige = correction;
     const habitude = habitudes.get(aliment.cle);
-    const grammes = correction ? correction.ligne.grammes : null;
+    const derniere = correction ? correction.ligne : habitude ? habitude.ligne : null;
+    lireUnites(derniere && derniere.unite ? derniere.unite.id : null);
+    // Le dernier choix revient. Sans choix connu, un aliment qui se compte est proposé à la pièce.
+    const parUnites = correction ? Boolean(correction.ligne.unite) : Boolean(unite) && !(derniere && derniere.unite === null);
     el('poids-nom').textContent = aliment.nom;
+    el('poids-pesee').textContent = Portions.rappelerPesee(aliment);
     el('poids-marques').replaceChildren(...creerMarques(aliment));
     el('poids-pour100').textContent = 'Pour 100 g : ' + decrireValeurs(aliment.pour100);
     el('poids-boisson').hidden = !Aliments.estBoisson(aliment);
-    el('poids-grammes').value = grammes ? String(grammes).replace('.', ',') : '';
-    const rapides = POIDS_RAPIDES.map((g) => [g + ' g', g]);
-    if (habitude && !correction) rapides.push(['Dernier : ' + ecrirePoids(habitude.ligne.grammes), habitude.ligne.grammes]);
-    el('poids-rapides').replaceChildren(...rapides.map(([nom, g]) => creerBouton('bouton-rapide', nom, () => {
-      el('poids-grammes').value = String(g).replace('.', ',');
-      calculerPoids();
-    })));
+    el('poids-nombre').value = correction && correction.ligne.unite ? enTexte(correction.ligne.unite.nombre) : '1';
+    el('poids-grammes').value = correction ? enTexte(correction.ligne.grammes) : '';
+    choisirMode(parUnites);
+    if (parUnites && !correction) compter(1);
+    afficherRapides(correction ? null : derniere);
     el('poids-deplacer').hidden = !correction;
     if (correction) el('poids-moment').value = correction.moment;
     el('poids-supprimer').hidden = !correction;
@@ -216,6 +224,153 @@ const AlimentEcran = (() => {
     montrerVue('poids');
     el('poids-nom').focus({ preventScroll: true });
   }
+
+  // --- Unités ---
+
+  const enUnites = () => el('manger-poids').elements['poids-mode'].value === 'unites' && Boolean(unite);
+
+  function lireUnites(id) {
+    let reglees = [];
+    try {
+      reglees = Stockage.lire().unitesPerso;
+    } catch (erreur) { /* signalé à l'enregistrement */ }
+    unites = Portions.trouver(choisi.cle, reglees, corrige && corrige.ligne);
+    unite = unites.find((u) => u.id === id) || Portions.choisirDefaut(unites);
+  }
+
+  function choisirMode(parUnites) {
+    el('manger-poids').elements['poids-mode'].value = parUnites && unite ? 'unites' : 'grammes';
+    el('poids-mode').hidden = !unites.length;
+    el('poids-unites').hidden = !enUnites();
+    el('poids-rapides').hidden = enUnites();
+    el('poids-corriger').hidden = !enUnites() || unite.source === 'ancienne';
+    afficherUnites();
+  }
+
+  function afficherUnites() {
+    el('poids-tailles').hidden = unites.length < 2;
+    el('poids-tailles').replaceChildren(...unites.map((u) => {
+      const bouton = creerBouton('bouton-rapide', u.taille || u.nom, () => {
+        unite = u;
+        choisirMode(true);
+        compter(lireCompte() || 1);
+      });
+      bouton.setAttribute('aria-pressed', String(u === unite));
+      return bouton;
+    }));
+    if (!unite) return;
+    const poids = ecrirePoids(Math.round(unite.grammes * 100) / 100) + ' pour ' + Portions.ecrireQuantite({ ...unite, nombre: 1 });
+    const partie = unite.partie ? ', ' + unite.partie : '';
+    el('poids-source').textContent = {
+      environ: 'Poids moyen, environ : ' + poids + partie + '. Ordre de grandeur, sans source officielle.',
+      corrigee: 'Ton poids : ' + poids + '. Poids moyen : ' + ecrirePoids(unite.moyenne || 0) + '.',
+      creee: 'Ton poids : ' + poids + '.',
+      ancienne: 'Poids noté ce jour-là : ' + poids + '.'
+    }[unite.source] || 'Poids moyen : ' + poids + partie + '.';
+  }
+
+  function lireCompte() {
+    const nombre = Aliments.lireNombre(el('poids-nombre').value);
+    return Portions.nombreValide(nombre) ? nombre : null;
+  }
+
+  // Change le nombre : le poids suit.
+  function compter(nombre) {
+    el('poids-nombre').value = enTexte(nombre);
+    el('poids-grammes').value = enTexte(Portions.calculerGrammes(unite, nombre));
+    calculerPoids();
+  }
+
+  el('poids-moins').addEventListener('click', () => compter(Portions.enleverUn(lireCompte() || 1)));
+  el('poids-plus').addEventListener('click', () => compter(Portions.ajouterUn(lireCompte() || 0)));
+  el('poids-demi').addEventListener('click', () => compter(Portions.changerDemi(lireCompte() || 0)));
+  el('poids-nombre').addEventListener('input', () => {
+    const nombre = lireCompte();
+    el('poids-grammes').value = nombre ? enTexte(Portions.calculerGrammes(unite, nombre)) : '';
+    calculerPoids();
+  });
+  el('poids-mode').addEventListener('change', () => {
+    choisirMode(enUnites());
+    // En passant aux unités, on repart du compte. En passant aux grammes, le poids affiché reste.
+    if (enUnites()) compter(lireCompte() || 1);
+    else calculerPoids();
+  });
+
+  // Les poids tout prêts, et la dernière quantité.
+  function afficherRapides(derniere) {
+    const boutons = POIDS_RAPIDES.map((g) => creerBouton('bouton-rapide', g + ' g', () => {
+      el('poids-grammes').value = enTexte(g);
+      calculerPoids();
+    }));
+    if (derniere) {
+      boutons.push(creerBouton('bouton-rapide', 'Dernier : ' + ecrirePoids(derniere.grammes), () => {
+        el('poids-grammes').value = enTexte(derniere.grammes);
+        calculerPoids();
+      }));
+    }
+    el('poids-rapides').replaceChildren(...boutons);
+  }
+
+  // Régler le poids d'une unité, ou en créer une.
+  function ouvrirUnite(modifiee) {
+    uniteModifiee = modifiee;
+    el('unite-titre').textContent = modifiee ? 'Mon poids pour une unité' : 'Créer une unité';
+    el('unite-aide').textContent = !modifiee || modifiee.source === 'creee'
+      ? 'Pour « ' + choisi.nom + ' ».'
+      : 'Unité : ' + modifiee.nom + '. Ton poids servira partout où cette unité est proposée.';
+    el('unite-nom-champ').hidden = Boolean(modifiee) && modifiee.source !== 'creee';
+    el('unite-nom').value = modifiee ? modifiee.nom : '';
+    el('unite-grammes').value = modifiee ? enTexte(modifiee.grammes) : '';
+    el('unite-erreur').textContent = '';
+    el('unite-supprimer').hidden = !modifiee || !['creee', 'corrigee'].includes(modifiee.source);
+    el('unite-supprimer').textContent = modifiee && modifiee.source === 'creee' ? 'Supprimer cette unité' : 'Revenir au poids moyen';
+    montrerVue('unite');
+    el('unite-titre').focus({ preventScroll: true });
+  }
+
+  function fermerUnite() {
+    if (document.activeElement) document.activeElement.blur();
+    montrerVue('poids');
+  }
+
+  // Enregistre les unités de Vincent, puis revient à l'écran du poids avec la bonne unité.
+  function changerUnites(action, id) {
+    try {
+      Stockage.changerUnitesPerso(action);
+    } catch (erreur) {
+      el('unite-erreur').textContent = erreur.message;
+      return;
+    }
+    Outils.demanderConservation();
+    const nombre = lireCompte() || 1;
+    lireUnites(id);
+    choisirMode(Boolean(unite));
+    if (unite) compter(nombre);
+    fermerUnite();
+  }
+
+  el('poids-corriger').addEventListener('click', () => ouvrirUnite(unite));
+  el('poids-creer').addEventListener('click', () => ouvrirUnite(null));
+  el('unite-annuler').addEventListener('click', fermerUnite);
+  el('manger-unite').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const corrigeeDuFichier = uniteModifiee && uniteModifiee.source !== 'creee';
+    const nom = corrigeeDuFichier ? uniteModifiee.nom : el('unite-nom').value.trim();
+    const grammes = Aliments.lireNombre(el('unite-grammes').value);
+    if (!nom) return signaler('unite-erreur', 'Donne un nom à cette unité. Exemple : bol.', el('unite-nom'));
+    if (!Aliments.grammesValides(grammes)) return signaler('unite-erreur', 'Entre le poids d\'une unité, entre 0 et 5 000 g. Exemple : 55.', el('unite-grammes'));
+    const id = uniteModifiee ? uniteModifiee.id : Stockage.nouvelIdentifiant();
+    const reglee = {
+      id, nom, pluriel: corrigeeDuFichier ? uniteModifiee.pluriel : Portions.mettreAuPluriel(nom), grammes,
+      ...(corrigeeDuFichier ? {} : { cle: choisi.cle })
+    };
+    changerUnites((liste) => [...liste.filter((u) => u.id !== id), reglee], id);
+  });
+  el('unite-supprimer').addEventListener('click', () => {
+    const { id, source } = uniteModifiee;
+    if (source === 'creee' && !confirm('Supprimer cette unité ? Les repas déjà notés ne changent pas.')) return;
+    changerUnites((liste) => liste.filter((u) => u.id !== id), id);
+  });
 
   function decrireValeurs(valeurs) {
     return [ecrireKcal(valeurs[0]), ...Aliments.NUTRIMENTS.slice(1).map((n, i) => (valeurs[i + 1] === null
@@ -229,6 +384,13 @@ const AlimentEcran = (() => {
     el('poids-kcal').textContent = valeurs ? ecrireKcal(valeurs[0]) : '– kcal';
     el('poids-valeurs').textContent = valeurs ? decrireValeurs(valeurs).split(' · ').slice(1).join(' · ') : 'Entre un poids pour voir le résultat.';
     if (correct) el('poids-erreur').textContent = '';
+    if (!enUnites()) return;
+    // « ≈ » tant que le poids est celui de l'unité. Un poids corrigé à la main est exact.
+    const nombre = lireCompte();
+    const moyen = correct && nombre && grammes === Portions.calculerGrammes(unite, nombre);
+    el('poids-egal').textContent = nombre
+      ? Portions.ecrireQuantite({ ...unite, nombre }) + (correct ? (moyen ? ' ≈ ' : ' = ') + ecrirePoids(grammes) : '')
+      : 'Entre un nombre. Exemple : 2 ou 0,5.';
   }
   el('poids-grammes').addEventListener('input', calculerPoids);
 
@@ -246,18 +408,23 @@ const AlimentEcran = (() => {
   el('manger-poids').addEventListener('submit', (event) => {
     event.preventDefault();
     const grammes = Aliments.lireNombre(el('poids-grammes').value);
+    const nombre = lireCompte();
+    if (enUnites() && !nombre) return signaler('poids-erreur', 'Entre un nombre entre 0 et 500. Exemple : 2 ou 0,5.', el('poids-nombre'));
     if (!Aliments.grammesValides(grammes)) {
       return signaler('poids-erreur', grammes > Aliments.GRAMMES_MAXIMUM ? 'Le poids ne peut pas dépasser 5 000 g.' : 'Entre un poids en grammes. Exemple : 150.', el('poids-grammes'));
     }
+    // « null » garde le choix des grammes, pour la prochaine fois.
+    const compte = enUnites() ? { id: unite.id, nom: unite.nom, pluriel: unite.pluriel, nombre } : null;
+    const quantite = unites.length ? { grammes, unite: compte } : { grammes };
     if (corrige) {
       const { repasId, ligne } = corrige;
       const moment = el('poids-moment').value;
-      if (changer((liste) => Repas.deplacerLigne(liste, repasId, ligne.id, { ...ligne, grammes }, moment), 'Aliment modifié.', 'poids-erreur')) fermerPoids();
+      if (changer((liste) => Repas.deplacerLigne(liste, repasId, ligne.id, { ...ligne, ...quantite }, moment), 'Aliment modifié.', 'poids-erreur')) fermerPoids();
       return;
     }
-    const ligne = { id: Repas.nouvelId(), source: choisi.source, ref: choisi.ref, nom: choisi.nom, grammes, pour100: choisi.pour100 };
+    const ligne = { id: Repas.nouvelId(), source: choisi.source, ref: choisi.ref, nom: choisi.nom, ...quantite, pour100: choisi.pour100 };
     if (changer((liste) => Repas.ajouterLignes(liste, lieu.date, lieu.moment, [ligne]), 'Ajouté.', 'poids-erreur')) {
-      fermerPoids(ligne.nom + ', ' + ecrirePoids(grammes) + ' : ' + ecrireKcal(Aliments.calculer(ligne)[0]) + '.');
+      fermerPoids(ligne.nom + ', ' + Portions.ecrireLigne(ligne) + ' : ' + ecrireKcal(Aliments.calculer(ligne)[0]) + '.');
     }
   });
 
@@ -498,7 +665,7 @@ const AlimentEcran = (() => {
     corrige = null;
     lignesFavori = Repas.copierLignes(Repas.dansPartie(Stockage.lire().repas, date, moment));
     el('favori-nom').value = '';
-    el('favori-lignes').replaceChildren(...lignesFavori.map((l) => creer('li', '', l.nom + (l.source === 'calories' ? ', ' + ecrireKcal(l.kcal) : ', ' + ecrirePoids(l.grammes)))));
+    el('favori-lignes').replaceChildren(...lignesFavori.map((l) => creer('li', '', l.nom + (l.source === 'calories' ? ', ' + ecrireKcal(l.kcal) : ', ' + Portions.ecrireLigne(l)))));
     el('favori-erreur').textContent = '';
     montrerVue('favori');
     el('favori-titre').focus({ preventScroll: true });
@@ -526,10 +693,10 @@ const AlimentEcran = (() => {
   // --- Préparation de l'écran ---
 
   ['poids-moment', 'calories-moment'].forEach((id) => Object.entries(MOMENTS).forEach(([valeur, nom]) => el(id).add(new Option(nom, valeur))));
-  ['manger-ajout', 'manger-poids', 'manger-perso', 'manger-calories', 'manger-favori'].forEach((id) => Outils.cacherOngletsPendantSaisie(el(id)));
+  ['manger-ajout', 'manger-poids', 'manger-unite', 'manger-perso', 'manger-calories', 'manger-favori'].forEach((id) => Outils.cacherOngletsPendantSaisie(el(id)));
 
   const estOuvert = () => VUES.slice(3).some(visible);
-  const saisieEnCours = () => visible('perso') || visible('calories') || visible('favori');
+  const saisieEnCours = () => visible('unite') || visible('perso') || visible('calories') || visible('favori');
 
   return { montrerVue, chargerTable, ouvrir, corriger, garderEnFavori, copierDepuisHier, reprendreBrouillon, proposerAnnulation, fermerAnnulation, estOuvert, saisieEnCours };
 })();

@@ -3,6 +3,7 @@
 // Une ligne d'un repas :
 //   { id, source: 'ciqual' ou 'perso', ref, nom, grammes, pour100: [kcal, protéines, glucides, lipides, fibres] }
 //   { id, source: 'calories', nom, kcal } pour un total écrit à la main.
+//   « unite », en plus, si l'aliment est compté à la pièce : voir portions.js.
 // Le nom et les valeurs sont une copie : une nouvelle table ne change pas les anciens repas.
 // Une valeur inconnue est null, jamais zéro.
 const Aliments = (() => {
@@ -29,7 +30,7 @@ const Aliments = (() => {
     if (typeof l !== 'object' || l === null || typeof l.id !== 'string' || !l.id || !nomValide(l.nom)) return false;
     if (l.source === 'calories') return nombreEntre(l.kcal, 0, KCAL_MAXIMUM);
     return ['ciqual', 'perso'].includes(l.source) && typeof l.ref === 'string' && l.ref !== ''
-      && grammesValides(l.grammes) && pour100Valide(l.pour100);
+      && grammesValides(l.grammes) && pour100Valide(l.pour100) && Portions.uniteDeLigneValide(l.unite);
   }
 
   const lignesValides = (liste) => Array.isArray(liste) && liste.every(ligneValide) && new Set(liste.map((l) => l.id)).size === liste.length;

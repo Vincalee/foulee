@@ -57,8 +57,10 @@ const Boite = (() => {
 
   function decrireAliment(ligne) {
     const [calories, proteines, glucides, lipides] = Aliments.calculer(ligne).map(Aliments.arrondir);
-    return garder({ nom: ligne.nom, grammes: ligne.grammes, calories, proteines, glucides, lipides },
-      ['nom', 'grammes', 'calories', 'proteines', 'glucides', 'lipides']);
+    const nombre = ligne.unite ? ligne.unite.nombre : null;
+    const unite = ligne.unite ? ligne.unite.nom : null;
+    return garder({ nom: ligne.nom, nombre, unite, grammes: ligne.grammes, calories, proteines, glucides, lipides },
+      ['nom', 'nombre', 'unite', 'grammes', 'calories', 'proteines', 'glucides', 'lipides']);
   }
 
   const decrireRepas = (repas, avecAliments) => ({

@@ -336,6 +336,23 @@
           <h2 id="poids-nom" class="nom-long" tabindex="-1"></h2>
           <p id="poids-marques" class="marques"></p>
           <p id="poids-pour100" class="aide"></p>
+          <p id="poids-pesee" class="aide"></p>
+        </div>
+        <fieldset id="poids-mode" class="choix choix-mode">
+          <legend class="cache">Compter en</legend>
+          <label><input type="radio" name="poids-mode" value="unites"><span>Unités</span></label>
+          <label><input type="radio" name="poids-mode" value="grammes"><span>Grammes</span></label>
+        </fieldset>
+        <div id="poids-unites">
+          <div id="poids-tailles" class="rapides"></div>
+          <div class="compteur">
+            <button type="button" id="poids-moins" class="bouton-secondaire" aria-label="Une de moins">−</button>
+            <input type="text" id="poids-nombre" class="grand-champ" inputmode="decimal" maxlength="6" aria-label="Nombre d'unités">
+            <button type="button" id="poids-plus" class="bouton-secondaire" aria-label="Une de plus">+</button>
+            <button type="button" id="poids-demi" class="bouton-secondaire" aria-label="Et demie">½</button>
+          </div>
+          <p id="poids-egal" class="egal" role="status"></p>
+          <p id="poids-source" class="aide"></p>
         </div>
         <div class="champ">
           <label for="poids-grammes">Poids, en grammes</label>
@@ -356,8 +373,31 @@
           <button type="button" id="poids-annuler" class="bouton-secondaire">Annuler</button>
           <button type="submit" id="poids-valider" class="bouton-principal">Ajouter</button>
         </div>
+        <button type="button" id="poids-corriger" class="bouton-texte">Mon poids pour une unité</button>
+        <button type="button" id="poids-creer" class="bouton-texte">Créer une unité</button>
         <button type="button" id="poids-perso" class="bouton-texte">Modifier mon aliment</button>
         <button type="button" id="poids-supprimer" class="bouton-texte danger">Supprimer de ce repas</button>
+      </form>
+
+      <form id="manger-unite" class="formulaire" novalidate autocomplete="off" hidden>
+        <div>
+          <h2 id="unite-titre" tabindex="-1"></h2>
+          <p id="unite-aide"></p>
+        </div>
+        <div class="champ" id="unite-nom-champ">
+          <label for="unite-nom">Nom de l'unité</label>
+          <input type="text" id="unite-nom" maxlength="60" placeholder="Ex. : bol, part, sachet">
+        </div>
+        <div class="champ">
+          <label for="unite-grammes">Poids d'une unité, en grammes</label>
+          <input type="text" id="unite-grammes" class="grand-champ" inputmode="decimal" maxlength="7" placeholder="0">
+        </div>
+        <p id="unite-erreur" class="message erreur" role="alert"></p>
+        <div class="boutons">
+          <button type="button" id="unite-annuler" class="bouton-secondaire">Annuler</button>
+          <button type="submit" class="bouton-principal">Enregistrer</button>
+        </div>
+        <button type="button" id="unite-supprimer" class="bouton-texte danger"></button>
       </form>
 
       <form id="manger-perso" class="formulaire" novalidate autocomplete="off" hidden>
@@ -670,6 +710,7 @@
       <h2>Table des aliments</h2>
       <p>Source : « Anses. 2025. Table de composition nutritionnelle des aliments Ciqual », <a href="https://doi.org/10.57745/RDMHWY" target="_blank" rel="noopener">doi.org/10.57745/RDMHWY</a>. Fichier du 3 novembre 2025, sous Licence Ouverte.</p>
       <p>Foulée garde 3 395 aliments sur 3 484. Les calories suivent le règlement européen, comme sur les emballages. Une valeur notée « traces » compte pour 0, et « moins de x » pour la moitié de x. Pour 54 aliments, les calories manquaient et sont calculées. Une valeur absente reste inconnue.</p>
+      <p>Les poids à la pièce sont des poids moyens, à corriger si besoin. Beaucoup viennent de l'<a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA, FoodData Central</a>, la table officielle américaine. Les autres sont des ordres de grandeur, marqués « environ ».</p>
 
       <h2>Mon plan</h2>
       <p id="plan-etat"></p>
@@ -761,6 +802,7 @@
   <script src="coach.js"></script>
   <script src="objectifs.js"></script>
   <script src="progres.js"></script>
+  <script src="portions.js"></script>
   <script src="aliments.js"></script>
   <script src="repas.js"></script>
   <script src="storage.js"></script>
