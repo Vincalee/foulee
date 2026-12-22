@@ -2,6 +2,68 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 10 — 22 décembre 2026 — L'écran Progrès et mes objectifs
+
+**Statut : à faire**
+
+### Retour sur l'étape 9
+
+- Relu, testé, puis installé par Vincent. **La boîte aux lettres fonctionne avec le vrai GitHub et le vrai Cloudflare**, dans les deux sens : l'assistant a lu les données et son premier message s'est affiché.
+- Tes choix sont validés. Le relais ne change pas dans cette étape.
+
+### 1. Mes objectifs
+
+Vincent aura d'autres objectifs après sa course actuelle. Rien ne doit être écrit en dur dans le code.
+
+1. **Une page « Mes objectifs »**, ouverte depuis Progrès et depuis les Réglages : ajouter, modifier, supprimer, marquer comme atteint.
+2. **Deux genres :**
+   - **Course** : nom, distance (5 km, 10 km, semi, marathon ou autre), date (avec « à confirmer »), temps visé, et temps idéal facultatif.
+   - **Allure en footing** : allure visée à une fréquence cardiaque donnée, avec une date facultative.
+3. **Un objectif principal par genre**, choisi par Vincent. C'est lui que suivent Progrès et le compte à rebours d'Aujourd'hui.
+4. **Départ** : si un plan contient une course, propose de créer l'objectif avec son nom, sa date et sa distance. Vincent ajoute ses temps.
+5. **Après la date d'une course** : demander « Tu l'as courue ? », relier la course Garmin de ce jour, enregistrer le résultat et proposer l'objectif suivant. Les anciens objectifs restent dans une liste « Terminés », avec leur résultat.
+6. **Lien avec le plan** : si l'objectif principal ne correspond pas à la course du plan (date ou distance), affiche « Ton plan prépare encore une autre course. Demande un nouveau plan à ton assistant. » Ne change jamais le plan tout seul.
+7. Les objectifs vont dans la sauvegarde et dans `recent.json` (nom, genre, distance, date, temps, allure, principal, terminé, résultat).
+
+### 2. L'écran Progrès
+
+Quatre cartes, dans cet ordre. Chacune s'adapte à l'objectif principal, ou explique simplement ce qui manque.
+
+**Carte 1 : « Mon 10 km aujourd'hui »** (la distance de l'objectif). Une fourchette de temps, jamais un chiffre seul, avec la phrase qui dit d'où elle vient, et l'écart avec le temps visé.
+- **Avec un effort de référence** de moins de 12 semaines : une séance « test » ou « course » faite et reliée à une course Garmin, ou une course d'au moins 3 km avec un effort de 9 ou 10. Formule : temps × (distance visée ÷ distance courue) puissance 1,06. Fourchette de ± 2 %, ou ± 5 % si la distance visée dépasse 2,5 fois la distance courue. Pour une séance avec échauffement, la course Garmin entière fausserait le calcul : demande à Vincent la distance et le temps du test seul.
+- **Sinon, d'après les footings** : médiane d'allure des 5 dernières courses de la bande cardio (voir carte 2) sur 6 semaines, au moins 3 courses. Allure sur 10 km estimée entre 65 et 35 s/km plus rapide, puis même formule pour une autre distance. Mention « Estimation large ».
+- **Pas assez de données**, ou plus longue sortie des 8 dernières semaines sous la moitié de la distance visée : le dire, sans inventer de temps.
+- Si une douleur date de moins de 14 jours : « Ce serait ton temps sans douleur et en pleine forme. »
+
+**Carte 2 : « Mon allure à 145 bpm »** (la fréquence de l'objectif d'allure).
+- Un point par course d'au moins 3 km dont le cardio moyen est entre 2 sous et 4 au-dessus de la fréquence visée. Une ligne de tendance : médiane des 5 dernières. L'allure la plus rapide est en haut.
+- Ligne pointillée à l'allure visée, avec son nom. La dernière valeur de tendance est écrite au bout de la ligne.
+
+**Carte 3 : « Mes kilomètres par semaine »**. Barres pleines pour ce qui est couru, contours pointillés pour ce que prévoit le plan, sans les séances facultatives. 8 semaines passées, la semaine en cours et 4 à venir. Pour une séance sans distance, estime avec l'allure actuelle en footing. Une semaine sans course vaut zéro.
+
+**Carte 4 : « Mes repères »**. Plus longue sortie, moyenne des 4 dernières semaines complètes, et, s'il y a eu une douleur depuis moins de 14 jours, « Courses sans douleur depuis : 0 sur 3 » avec la même règle que le coach.
+
+**En haut**, un choix de période pour la carte 2 : « 3 mois », « 6 mois », « Tout ».
+
+### 3. Les graphiques
+
+- En SVG, sans bibliothèque. Cartes sur `#1b1b1e`, données en orange `--accent`, lignes de repère très discrètes, textes en blanc ou gris et jamais en orange. Une seule échelle par graphique.
+- **Toucher** un point ou une barre affiche le détail (date, distance, allure, cardio, ou total et prévu de la semaine). Zone de toucher d'au moins 40 px, en prenant le point le plus proche. Un lien ouvre la sortie.
+- Les étiquettes ne se chevauchent pas, y compris avec un seul point, un an de données ou une barre très haute.
+- Chaque graphique a un résumé en texte pour VoiceOver.
+
+### Technique et vérifications
+
+- Les calculs dans un fichier `progres.js` séparé, avec des fonctions pures et les seuils en haut. L'affichage à part.
+- Données en version 6 si nécessaire, sauvegardes de versions 1 à 5 utilisables.
+- Teste : aucune donnée, une seule course, un an de données, avec et sans plan, avec et sans objectif, objectif de 5 km, semi et marathon, test récent et test trop vieux, changement d'objectif principal, course passée, plan différent de l'objectif, semaines de nouvelle année.
+- `recent.json` : aucune fuite de secret, de photo ou d'adresse.
+- Affichage en 414 x 896. Dépôt public : aucune vraie donnée ni objectif de Vincent.
+
+### Pour finir
+
+Mets à jour le statut et ajoute le compte rendu en haut de `RETOURS.md`, avec les formules utilisées et leurs limites.
+
 ## Consigne 9 — 22 décembre 2026 — La boîte aux lettres de l'assistant
 
 **Statut : faite**
