@@ -2,6 +2,65 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 7 — 22 décembre 2026 — Toutes les activités, les pas et la forme
+
+**Statut : à faire**
+
+### Retour sur l'étape 6
+
+- Relu et testé avec un faux relais : 4 ans de courses, arrêt, fermeture, « trop de demandes », reprise, sortie supprimée, ressenti gardé, sauvegarde et restauration. Tout fonctionne, tes choix sont validés. Vincent lance l'import avec le vrai Garmin.
+- Vincent veut aussi ses autres activités (marche, randonnée, vélo d'intérieur, renforcement…) et ses pas. On ajoute en même temps le sommeil et la variabilité cardiaque, pour qu'il ne mette à jour son relais qu'une seule fois.
+
+### 1. Le relais, `relais/worker.js`
+
+Garde toute la sécurité actuelle et la route `/courses` telle quelle. Vérifie les requêtes et leurs limites de dates dans la documentation officielle. Ajoute :
+- `/activites` : toutes les activités, courses comprises, entre deux dates. Seulement : identifiant, type, date et heure locales, durée, distance, fréquence cardiaque moyenne, calories. Jamais de titre, de lieu ni de tracé.
+- `/jours` : par jour, seulement si Garmin les fournit : pas, durée et score de sommeil, variabilité cardiaque de la nuit (avec la zone habituelle si elle existe), fréquence cardiaque au repos, Body Battery au réveil. Une donnée absente vaut `null`, sans faire échouer le reste.
+- Un numéro de version dans la réponse de `/test`.
+- Respecte la limite d'appels vers l'extérieur de l'offre gratuite, et réduis la période par demande si besoin.
+
+**Foulée doit continuer de marcher avec l'ancien relais**, avec un message simple dans les Réglages : « Ton relais doit être mis à jour ».
+
+### 2. Les activités dans Foulée
+
+1. Les courses restent comme aujourd'hui, avec leur ressenti. Les autres activités sont rangées à part, avec leur identifiant Garmin, sans doublon. Une course n'apparaît jamais deux fois.
+2. Onglet Courir : un choix **« Courses »** (par défaut) ou **« Tout »**. Dans « Tout », les autres activités apparaissent avec un nom français, leur durée, leur distance s'il y en a une, et leur fréquence cardiaque. Un type inconnu s'affiche « Autre activité ».
+3. Les kilomètres et le nombre de sorties d'un mois ne comptent que les courses dans la vue « Courses ». Dans « Tout », affiche le nombre d'activités et la durée totale, sans additionner des kilomètres de vélo et de course.
+4. On peut supprimer une autre activité, et elle ne revient pas.
+5. L'historique des autres activités peut être importé avec le même bouton, la même progression et la même reprise. Si l'historique des courses est déjà importé, propose « Compléter avec mes autres activités ».
+
+### 3. L'écran Aujourd'hui, première version
+
+- Trois cartes simples : **Ma nuit** (durée, score), **Ma forme** (variabilité cardiaque comparée à l'habitude, fréquence cardiaque au repos, Body Battery), **Mes pas** du jour.
+- Les activités du jour, et la prochaine étape « Coach du matin : bientôt ».
+- Les 30 derniers jours à la première connexion, puis seulement les jours récents. Les jours récents sont mis à jour, car les pas et le sommeil changent dans la journée.
+- Une donnée absente s'affiche « Pas de donnée », jamais zéro. Les pas affichent l'heure de la dernière mise à jour.
+- **Pas de conseil ni de verdict dans cette étape** : le coach viendra avec le plan d'entraînement, que l'assistant prépare avec Vincent. Aucune interprétation médicale.
+
+### Technique
+
+- Données en version 4 si nécessaire. Sauvegardes de versions 1 à 3 toujours utilisables. Activités et données de forme incluses dans la sauvegarde.
+- Vérifie la place prise avec 10 ans d'activités et 2 ans de données de forme.
+- Dépôt public : aucune vraie donnée, aucun secret, et pas l'adresse du relais de Vincent.
+
+### 4. Le guide
+
+Ajoute à `relais/GUIDE.md` une partie courte, « Mettre à jour le relais » : ouvrir **Edit code**, tout remplacer, **Deploy**. Les deux secrets restent en place. Corrige aussi le guide d'après les vrais écrans vus par Vincent :
+- Les secrets s'ajoutent dans **Settings**, **Variables and secrets**, **Add variable** : champs **Key** et **Value**, case **Secret** à cocher, **+ Add** pour la deuxième ligne, puis **Add variable and deploy**. Laisser **Production** coché.
+- Les journaux se coupent dans **Settings** du relais, partie **Observability** : interrupteurs **Logs** et **Traces**. Ce n'est pas la page générale **Observability** du menu de gauche.
+
+### À vérifier avant de terminer
+
+- Relais : mêmes contrôles de sécurité qu'à l'étape 5, sur toutes les routes, et données partielles ou absentes.
+- Foulée avec l'ancien relais, puis avec le nouveau.
+- Courses, ressentis, repas, photos et historique déjà importé intacts.
+- Import complémentaire avec arrêt et reprise, sans doublon.
+- Affichage en 414 x 896.
+
+### Pour finir
+
+Mets à jour le statut, ajoute le compte rendu en haut de `RETOURS.md`, puis dis à Vincent d'attendre la relecture de son assistant **avant** de mettre à jour son relais.
+
 ## Consigne 6 — 22 décembre 2026 — Importer tout l'historique Garmin
 
 **Statut : faite**
