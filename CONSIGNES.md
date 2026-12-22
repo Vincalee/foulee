@@ -2,6 +2,64 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 11 — 22 décembre 2026 — Composer ses repas avec des aliments
+
+**Statut : à faire**
+
+### Retour sur l'étape 10
+
+- Relu et essayé avec les vraies données de Vincent, sans les publier : objectifs, principal, 10 km puis semi, graphiques. **Tes 12 choix sont validés.**
+- Deux détails d'affichage à corriger partout : les distances en kilomètres avec une seule décimale (« 10,3 km », pas « 10,305 km »), et les heures rondes avec leurs minutes (« 1 h 00 », pas « 1 h »).
+
+### Le but
+
+Vincent choisit son repas, ajoute des aliments avec leur poids, et **les calories se calculent toutes seules**. Pas d'IA, pas de service en ligne, pas de changement du relais. L'estimation par photo est abandonnée pour l'instant.
+
+### 1. La table des aliments
+
+- Utilise la **table Ciqual 2025 de l'Anses** (site https://ciqual.anses.fr ou recherche.data.gouv.fr), qui remplace celle de 2020. Vérifie sa licence et ses conditions, et affiche la source et la version dans l'écran Manger et dans les Réglages.
+- Prépare un fichier compact dans le dépôt, avec le petit programme qui l'a créé : code, nom, groupe, et pour 100 g : énergie (kcal, règlement UE 1169/2011), protéines, glucides, lipides, fibres. Chargé seulement à l'ouverture de Manger, et disponible sans internet.
+- **Valeurs manquantes** : une valeur absente reste « inconnue », jamais zéro. « traces » compte pour 0. « < x » compte pour la moitié de x. Un aliment sans énergie connue : calcule-la avec 4 kcal/g de protéines et de glucides, 9 de lipides et 2 de fibres si tout est connu, sinon exclus-le. Compte-les dans le compte rendu.
+- Contrôle au moins 20 aliments courants contre la source, à la main.
+
+### 2. L'écran Manger
+
+1. **La journée en quatre parties**, toujours visibles : Petit-déjeuner, Déjeuner, Dîner, Collation. Chacune a son total et un bouton **« Ajouter un aliment »**. En haut, le total du jour : calories, protéines, glucides, lipides. Les flèches pour changer de jour restent.
+2. **Ajouter un aliment** : un champ de recherche, avec d'abord les aliments récents et les plus utilisés.
+   - Recherche sans accent ni majuscule, plusieurs mots dans n'importe quel ordre, résultats dès 2 lettres. Les noms simples d'abord : « riz » doit donner le riz cuit avant un plat préparé.
+   - Chaque résultat montre les calories pour 100 g. **« Cru » et « cuit » sont bien visibles**, car l'erreur est fréquente avec les pâtes, le riz et la viande.
+3. **Le poids** : en grammes, avec le clavier de chiffres. Le résultat se calcule pendant la saisie. Des boutons 50, 100, 150 et 200 g, et le dernier poids utilisé pour cet aliment. Pour les liquides : la table est en 100 g, donc indique « 100 ml ≈ 100 g » seulement pour l'eau, le lait, le café, le thé et les boissons proches.
+4. **Ajouter à la suite** : après un aliment, on peut en chercher un autre sans quitter l'écran.
+5. **Corriger** : toucher un aliment pour changer le poids, le déplacer vers un autre repas ou le supprimer, avec « Annuler » pendant quelques secondes.
+6. **« Créer mon aliment »** quand il n'est pas dans la table : nom et valeurs pour 100 g lues sur l'emballage. Seules les calories sont obligatoires. Il apparaît ensuite dans la recherche, avec une marque « Perso ».
+7. **« Calories seulement »** : pour un restaurant ou un plat inconnu, un nom et un total à la main.
+8. **Repas favoris** : garder un repas entier avec ses aliments et ses poids, puis l'ajouter en un geste dans la partie choisie. Aussi « Copier depuis hier » pour chaque partie.
+9. **La photo et le texte dicté restent**, facultatifs, dans chaque partie. Ils ne servent pas au calcul.
+10. Une valeur inconnue donne un total « au moins 32 g de protéines », avec l'aliment concerné.
+
+**Pas d'objectif de calories, de score, de couleur d'alerte ni de commentaire sur ce qui est mangé.** L'écran informe, il ne juge pas.
+
+### 3. Les données
+
+- Chaque aliment ajouté garde une copie de son nom et de ses valeurs pour 100 g : une mise à jour de la table ne change pas les anciens repas.
+- Calcule avec les valeurs exactes et arrondis seulement à l'affichage.
+- Données en version 7. **Les repas, favoris et photos déjà enregistrés restent visibles et comptés** avec leurs calories saisies à la main. Sauvegardes de versions 1 à 6 utilisables.
+- Le brouillon automatique continue de fonctionner.
+- `recent.json` : pour chaque repas, les aliments (nom, poids, calories, protéines, glucides, lipides) et les totaux. Jamais de photo. Vérifie que 90 jours de repas complets tiennent dans la limite de 900 Ko, sinon garde le détail des 30 derniers jours et les totaux avant.
+
+### À vérifier avant de terminer
+
+- Calculs : arrondis, valeurs inconnues, traces, poids à virgule, poids nul ou absurde refusé.
+- Recherche : « pates », « pâtes », « poulet roti », « oeuf » et « œuf », « riz », « banane », « yaourt », « pain ». Donne dans le compte rendu les 3 premiers résultats de chacune.
+- Rapidité de la recherche avec toute la table, et poids du fichier téléchargé.
+- Anciens repas, favoris et sauvegardes. Sans internet. Changement de jour à minuit.
+- Affichage en 414 x 896, clavier ouvert compris.
+- Dépôt public : aucune vraie donnée de Vincent.
+
+### Pour finir
+
+Mets à jour le statut et ajoute le compte rendu en haut de `RETOURS.md`, avec la source de la table, sa version, sa licence et le nombre d'aliments gardés.
+
 ## Consigne 10 — 22 décembre 2026 — L'écran Progrès et mes objectifs
 
 **Statut : faite**
