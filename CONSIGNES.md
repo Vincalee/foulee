@@ -9,14 +9,17 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 ### Retour sur l'étape 11
 
 - Table contrôlée et déjeuner composé dans l'appli : les totaux sont exacts. **Tes 10 choix sont validés.**
-- Premier retour de Vincent : il veut ajouter des œufs et des blancs d'œuf, mais ne connaît pas leur poids.
+- Premier retour de Vincent : il veut ajouter des œufs et des blancs d'œuf, mais ne connaît pas leur poids. Même demande pour la mandarine, la banane et le jus d'un demi-citron.
 
 ### À construire
 
 1. **Sur l'écran du poids**, pour les aliments qui se comptent, un choix **« Unités »** à côté de « Grammes » : boutons moins et plus, demi-unités permises. Le poids correspondant reste affiché et modifiable : « 2 œufs ≈ 100 g ».
 2. **Un petit fichier de portions**, séparé de la table de l'Anses et relié par les codes des aliments : nom de l'unité au singulier et au pluriel, poids en grammes de la partie mangée, et source.
    - Départ pour l'œuf de poule moyen, sans coquille : œuf entier 50 g, blanc 33 g, jaune 17 g. Pour un gros œuf : 60, 40 et 20 g. Propose « moyen » et « gros ».
-   - Ajoute une quarantaine d'aliments courants : fruits, tranches de pain, biscotte, yaourt en pot, tranche de jambon, carré de chocolat, cuillère à café et à soupe d'huile, de beurre, de confiture, de sucre, de miel, etc. **Chaque poids doit venir d'une source vérifiable**, comme la table des portions du Ciqual ou de l'Anses si elle existe. Sans source sûre, laisse l'aliment en grammes.
+   - Ajoute une quarantaine d'aliments courants : fruits, tranches de pain, biscotte, yaourt en pot, tranche de jambon, carré de chocolat, cuillère à café et à soupe d'huile, de beurre, de confiture, de sucre, de miel, etc. Cherche d'abord une source vérifiable, comme une table de portions de l'Anses. **Sans source sûre, garde quand même un poids moyen réaliste, marqué « environ »** et signalé dans le compte rendu : Vincent préfère un ordre de grandeur à une case vide.
+   - **Priorité aux aliments qu'on mange à la pièce** : mandarine, clémentine, banane, pomme, poire, orange, kiwi, pêche, abricot, prune, fraise, tomate, carotte, avocat, citron (et son jus), œufs, tranches, pots et cuillères. Propose petite, moyenne et grosse pour les fruits. Toujours le poids sans peau ni noyau.
+   - **Pour ces aliments, « Unités » est choisi par défaut**, avec 1 déjà indiqué : ajouter une mandarine doit prendre deux gestes, l'aliment puis « Ajouter ».
+   - Pour les aliments pesés crus et mangés cuits (pâtes, riz, semoule), rappelle sur l'écran du poids de choisir la ligne qui correspond au moment de la pesée.
    - Vérifie aussi les poids de l'œuf ci-dessus et corrige-les si une source officielle dit autre chose.
 3. **« Mon poids pour une unité »** : Vincent peut corriger le poids d'une unité ou en créer une pour n'importe quel aliment, y compris les siens. Son réglage passe avant celui du fichier et va dans la sauvegarde.
 4. L'unité et le nombre sont gardés avec l'aliment ajouté, et affichés dans le repas : « 2 œufs · 100 g ». Le calcul se fait toujours avec les grammes.
