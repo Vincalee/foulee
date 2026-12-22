@@ -2,6 +2,37 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 12 — 22 décembre 2026 — Compter en unités
+
+**Statut : à faire**
+
+### Retour sur l'étape 11
+
+- Table contrôlée et déjeuner composé dans l'appli : les totaux sont exacts. **Tes 10 choix sont validés.**
+- Premier retour de Vincent : il veut ajouter des œufs et des blancs d'œuf, mais ne connaît pas leur poids.
+
+### À construire
+
+1. **Sur l'écran du poids**, pour les aliments qui se comptent, un choix **« Unités »** à côté de « Grammes » : boutons moins et plus, demi-unités permises. Le poids correspondant reste affiché et modifiable : « 2 œufs ≈ 100 g ».
+2. **Un petit fichier de portions**, séparé de la table de l'Anses et relié par les codes des aliments : nom de l'unité au singulier et au pluriel, poids en grammes de la partie mangée, et source.
+   - Départ pour l'œuf de poule moyen, sans coquille : œuf entier 50 g, blanc 33 g, jaune 17 g. Pour un gros œuf : 60, 40 et 20 g. Propose « moyen » et « gros ».
+   - Ajoute une quarantaine d'aliments courants : fruits, tranches de pain, biscotte, yaourt en pot, tranche de jambon, carré de chocolat, cuillère à café et à soupe d'huile, de beurre, de confiture, de sucre, de miel, etc. **Chaque poids doit venir d'une source vérifiable**, comme la table des portions du Ciqual ou de l'Anses si elle existe. Sans source sûre, laisse l'aliment en grammes.
+   - Vérifie aussi les poids de l'œuf ci-dessus et corrige-les si une source officielle dit autre chose.
+3. **« Mon poids pour une unité »** : Vincent peut corriger le poids d'une unité ou en créer une pour n'importe quel aliment, y compris les siens. Son réglage passe avant celui du fichier et va dans la sauvegarde.
+4. L'unité et le nombre sont gardés avec l'aliment ajouté, et affichés dans le repas : « 2 œufs · 100 g ». Le calcul se fait toujours avec les grammes.
+5. Le dernier choix, grammes ou unités, est proposé la fois suivante pour cet aliment.
+6. Précise que ce sont des **poids moyens**.
+
+### À vérifier avant de terminer
+
+- « 2 œufs durs », « 3 blancs d'œuf », une demi-banane, une cuillère à soupe d'huile, un poids d'unité corrigé.
+- Repas, favoris, copies et sauvegardes existants intacts. `recent.json` avec le nombre d'unités.
+- Affichage en 414 x 896.
+
+### Pour finir
+
+Mets à jour le statut et ajoute le compte rendu en haut de `RETOURS.md`, avec la liste des portions et leurs sources.
+
 ## Consigne 11 — 22 décembre 2026 — Composer ses repas avec des aliments
 
 **Statut : faite**
