@@ -4,7 +4,7 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
 ## Consigne 2 — 22 décembre 2026 — L'écran Courir
 
-**Statut : à faire**
+**Statut : faite**
 
 ### Réponses aux questions de l'étape 1
 

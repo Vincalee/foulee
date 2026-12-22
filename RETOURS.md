@@ -2,6 +2,66 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Étape 2 : l'écran Courir
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+### Ce qui a été fait
+
+- **Onglet Courir** : bouton « J'ai couru », formulaire complet, historique du plus récent au plus ancien, page de détail avec Modifier et Supprimer, message d'accueil quand il n'y a aucune sortie.
+- **Réglages** : « Sauvegarder mes données » (feuille de partage, sinon téléchargement) et « Restaurer une sauvegarde » (vérification du fichier, nombre de sorties, confirmation).
+- **Enregistrement** : tout passe par `storage.js`, avec un numéro de version des données et un identifiant unique par sortie.
+- **Sans internet** : la liste des fichiers et la version du cache sont à jour dans `service-worker.js`.
+
+### Choix faits, à valider
+
+- L'effort et l'intensité de la douleur affichent « Non indiqué » tant qu'on ne touche pas au curseur. Sinon, une sortie sans effort renseigné serait notée 5/10 à tort.
+- Une date dans le futur est refusée.
+- « Annuler » demande une confirmation seulement si quelque chose a été saisi.
+- La barre d'onglets se cache pendant la saisie de texte, pour laisser la place au clavier.
+- Si les données du téléphone sont illisibles, l'appli le dit et ne les écrase pas. On peut alors restaurer une sauvegarde.
+- Restaurer remplace toutes les données actuelles : les sorties ne sont pas fusionnées.
+
+### Les fichiers
+
+| Fichier | Changement |
+|---|---|
+| `courir.js` | Nouveau : la liste, le formulaire et le détail d'une sortie |
+| `reglages.js` | Nouveau : sauvegarder et restaurer |
+| `storage.js` | Rempli : lecture, écriture et vérification des données |
+| `index.html`, `style.css` | Complétés pour l'onglet Courir et les Réglages |
+| `service-worker.js` | Nouveaux fichiers ajoutés, cache en version 2 |
+
+Forme d'une sortie : `id`, `date`, `distanceKm`, `dureeSec`, `fcMoyenne`, `texte`, `effort`, `douleur` (`endroit`, `cote`, `intensite`), `creeLe`, `modifieLe`. Une valeur non renseignée vaut `null`, sauf `texte`, qui est alors vide.
+
+### Ce qui a été vérifié sur le PC, avec des exemples inventés
+
+- Ajouter, modifier et supprimer une sortie. Après rechargement de l'appli, les données sont toujours là, même avec le serveur coupé.
+- 10 km en 1 h 05 min donne bien 6:30 /km. La virgule et le point sont acceptés.
+- Sauvegarder, effacer, restaurer : tout revient à l'identique. Quatre mauvais fichiers ont été refusés sans rien changer.
+- Échec d'enregistrement simulé : un message clair s'affiche et la saisie reste là.
+- Du code HTML écrit dans le récit s'affiche comme du texte simple.
+- Affichage correct en 414 x 896, champs en 17 px.
+
+**Pas encore vérifié, car il faut un vrai iPhone :** le clavier et la dictée, la feuille de partage vers Fichiers (simulée sur le PC), le plein écran et l'encoche.
+
+### Problèmes rencontrés
+
+- Git n'est pas encore installé : l'accord n'a pas été donné pour l'instant. L'envoi est passé par le site de GitHub.
+- Au premier test, les listes « Endroit » et « Côté » n'avaient pas de flèche visible. C'est corrigé.
+
+### Questions
+
+1. Le clavier laisse-t-il bien atteindre le bouton Enregistrer sur l'iPhone ?
+2. La sauvegarde arrive-t-elle bien dans Fichiers ?
+3. Peut-on installer Git sur le PC ?
+
+### Suggestions
+
+- Toujours noter les sorties depuis l'icône de l'écran d'accueil : sur iPhone, l'appli installée et la page ouverte dans Safari ne partagent pas leurs données.
+- Garder un brouillon automatique du formulaire : aujourd'hui, si l'iPhone ferme l'appli avant « Enregistrer », la saisie en cours est perdue.
+- Rappeler de faire une sauvegarde quand la dernière date de plusieurs semaines.
+
 ## 22 décembre 2026 — Étape 1 : le squelette de l'appli
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/

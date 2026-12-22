@@ -40,7 +40,101 @@
     </section>
     <section class="page" id="page-courir" hidden>
       <h1>Courir</h1>
-      <p>Bientôt disponible</p>
+
+      <div id="courir-liste">
+        <button type="button" id="bouton-jai-couru" class="bouton-principal">J'ai couru</button>
+        <p id="courir-message" class="message" role="status"></p>
+        <p id="courir-vide" hidden>Aucune sortie pour l'instant. Après ta prochaine course, touche « J'ai couru » et raconte-la ici.</p>
+        <ul id="historique" class="historique" aria-label="Historique des sorties"></ul>
+      </div>
+
+      <form id="courir-formulaire" class="formulaire" novalidate autocomplete="off" hidden>
+        <h2 id="formulaire-titre" tabindex="-1">Nouvelle sortie</h2>
+
+        <div class="champ">
+          <label for="champ-date">Date</label>
+          <input type="date" id="champ-date" required>
+        </div>
+
+        <div class="champ">
+          <label for="champ-distance">Distance (km)</label>
+          <input type="text" id="champ-distance" inputmode="decimal" placeholder="Ex. : 8,5">
+        </div>
+
+        <fieldset class="champ">
+          <legend>Durée</legend>
+          <div class="trois-colonnes">
+            <label><input type="text" id="champ-heures" inputmode="numeric" maxlength="2" placeholder="0"><span>heures</span></label>
+            <label><input type="text" id="champ-minutes" inputmode="numeric" maxlength="3" placeholder="0"><span>minutes</span></label>
+            <label><input type="text" id="champ-secondes" inputmode="numeric" maxlength="2" placeholder="0"><span>secondes</span></label>
+          </div>
+        </fieldset>
+
+        <p class="allure">Allure <output id="allure-calculee" for="champ-distance champ-heures champ-minutes champ-secondes">–</output></p>
+
+        <div class="champ">
+          <label for="champ-fc">Fréquence cardiaque moyenne <span class="facultatif">facultatif</span></label>
+          <input type="text" id="champ-fc" inputmode="numeric" maxlength="3" placeholder="Battements par minute">
+        </div>
+
+        <div class="champ">
+          <label for="champ-texte">Raconte ta sortie</label>
+          <textarea id="champ-texte" rows="7" placeholder="Écris, ou dicte avec le micro du clavier."></textarea>
+        </div>
+
+        <div class="champ">
+          <div class="ligne-curseur">
+            <label for="champ-effort">Effort ressenti</label>
+            <output id="effort-valeur" for="champ-effort"></output>
+          </div>
+          <input type="range" id="champ-effort" min="1" max="10" step="1">
+          <button type="button" id="effort-effacer" class="bouton-texte" hidden>Ne pas indiquer l'effort</button>
+        </div>
+
+        <fieldset class="champ">
+          <legend>Une douleur ?</legend>
+          <div class="choix">
+            <label><input type="radio" name="douleur" value="non" checked><span>Non</span></label>
+            <label><input type="radio" name="douleur" value="oui"><span>Oui</span></label>
+          </div>
+        </fieldset>
+
+        <div id="douleur-details" class="sous-champs" hidden>
+          <div class="champ">
+            <label for="champ-endroit">Endroit</label>
+            <select id="champ-endroit"><option value="">Choisir</option></select>
+          </div>
+          <div class="champ">
+            <label for="champ-cote">Côté</label>
+            <select id="champ-cote"><option value="">Choisir</option></select>
+          </div>
+          <div class="champ">
+            <div class="ligne-curseur">
+              <label for="champ-intensite">Intensité</label>
+              <output id="intensite-valeur" for="champ-intensite"></output>
+            </div>
+            <input type="range" id="champ-intensite" min="1" max="10" step="1">
+          </div>
+        </div>
+
+        <p id="formulaire-erreur" class="message erreur" role="alert"></p>
+        <div class="boutons">
+          <button type="button" id="bouton-annuler" class="bouton-secondaire">Annuler</button>
+          <button type="submit" class="bouton-principal">Enregistrer</button>
+        </div>
+      </form>
+
+      <div id="courir-detail" hidden>
+        <button type="button" id="bouton-retour-liste" class="bouton-texte">‹ Toutes les sorties</button>
+        <h2 id="detail-titre" tabindex="-1"></h2>
+        <dl id="detail-chiffres" class="chiffres"></dl>
+        <div id="detail-texte" class="recit"></div>
+        <p id="detail-erreur" class="message erreur" role="alert"></p>
+        <div class="boutons">
+          <button type="button" id="bouton-supprimer" class="bouton-secondaire danger">Supprimer</button>
+          <button type="button" id="bouton-modifier" class="bouton-secondaire">Modifier</button>
+        </div>
+      </div>
     </section>
     <section class="page" id="page-manger" hidden>
       <h1>Manger</h1>
@@ -52,6 +146,15 @@
     </section>
     <section class="page" id="page-reglages" hidden>
       <h1>Réglages</h1>
+
+      <h2>Mes données</h2>
+      <p>Tes sorties sont enregistrées seulement sur ce téléphone. Fais une sauvegarde de temps en temps pour ne pas les perdre.</p>
+      <div class="pile">
+        <button type="button" id="bouton-sauvegarder" class="bouton-secondaire">Sauvegarder mes données</button>
+        <button type="button" id="bouton-restaurer" class="bouton-secondaire">Restaurer une sauvegarde</button>
+        <input type="file" id="fichier-sauvegarde" accept=".json,application/json" aria-label="Fichier de sauvegarde" hidden>
+      </div>
+      <p id="reglages-message" class="message" role="status"></p>
     </section>
   </main>
 
@@ -76,5 +179,7 @@
 
   <script src="storage.js"></script>
   <script src="app.js"></script>
+  <script src="courir.js"></script>
+  <script src="reglages.js"></script>
 </body>
 </html>
