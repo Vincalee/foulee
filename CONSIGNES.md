@@ -2,6 +2,81 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 8 — 22 décembre 2026 — Le plan et le coach du matin
+
+**Statut : à faire**
+
+### Retour sur l'étape 7
+
+- Le relais version 2 est installé chez Vincent et fonctionne. Les pas s'affichent.
+- Les pas dépendent de la synchronisation de la montre avec Garmin Connect. Vincent a cru à une erreur : sous les pas, écris « Lu chez Garmin à 11:05 » et ajoute « Un écart ? Synchronise ta montre dans Garmin Connect, puis touche Actualiser ».
+
+### Pas de plan dans le dépôt
+
+Le plan est personnel. Son assistant le lui enverra dans un fichier JSON, à importer dans Foulée. N'écris dans le dépôt que des plans inventés pour les tests.
+
+### 1. Le plan
+
+1. **Réglages, « Mon plan »** : « Importer un plan », avec vérification complète du fichier, résumé (nom, dates, nombre de séances) et confirmation. Remplacer un plan garde les séances passées et ce qui a été fait. « Supprimer le plan » avec confirmation.
+2. **Format** :
+```
+{ "application": "foulee-plan", "version": 1, "nom": "…",
+  "course": { "nom": "…", "date": "AAAA-MM-JJ", "distanceKm": 10, "dateConfirmee": false },
+  "semaines": [ { "debut": "AAAA-MM-JJ (un lundi)", "phase": "…", "allegee": false,
+    "seances": [ { "id": "s1-mar", "date": "AAAA-MM-JJ", "genre": "footing|qualite|longue|test|course|renfo|gainage",
+      "titre": "…", "detail": "…", "dureeMin": 40, "distanceKm": null, "fcMax": 145, "facultative": false,
+      "legere": "version allégée, en texte" } ] } ] }
+```
+3. **Onglet Courir, choix « Plan »** à côté de « Courses » et « Tout » : la semaine en cours, avec des flèches pour voir les autres. Une séance s'ouvre pour lire le détail.
+4. **Adapter à la main** : déplacer une séance à un autre jour de la semaine, la passer, la marquer faite, ou revenir au plan d'origine. Prévenir si deux séances « qualite », « longue » ou « test » se suivent sur deux jours, sans bloquer.
+5. **Séance faite** : une course Garmin du même jour est proposée comme séance faite. Vincent confirme ou corrige.
+6. Une séance manquée n'est jamais ajoutée aux jours suivants.
+
+### 2. Le coach du matin, dans Aujourd'hui
+
+En haut de l'écran : le compte à rebours de la course (avec « date à confirmer » si besoin), puis **une seule décision**.
+
+**Le point du matin**, deux questions rapides, modifiables dans la journée : « Comment tu te sens ? » (1 à 5) et « Une douleur ? » (non, ou endroit et intensité de 1 à 10, avec « même en marchant ? »).
+
+**Les règles, dans un fichier `coach.js` séparé**, sans IA, toujours les mêmes pour les mêmes données :
+
+| Situation | Décision |
+|---|---|
+| Douleur en marchant, ou intensité de 3 ou plus | Rouge : pas de course ni de renforcement des jambes |
+| Douleur de 1 ou 2 | Orange : version légère au maximum, jamais de qualité ni de sortie longue |
+| Deux signaux de fatigue ou plus | Rouge : repos, ou marche tranquille |
+| Un signal de fatigue | Orange : version légère, et une séance « qualite » ou « test » devient un footing facile |
+| Aucun signal | Vert : la séance prévue |
+| Rien de prévu | « Repos prévu », jamais une séance en plus |
+
+**Signaux de fatigue** : nuit de moins de 6 h ou score sous 60 (un seul signal pour la nuit), variabilité sous la zone habituelle, cœur au repos supérieur de 5 ou plus à la médiane des 14 derniers jours (avec au moins 7 jours connus), Body Battery au réveil sous 40, ressenti de 1 ou 2, activité de plus de 2 h ou effort de 9 ou 10 la veille.
+
+- **Après une douleur notée dans les 14 derniers jours** (point du matin ou récit de sortie) : pas de séance « qualite » ni « test » tant qu'il n'y a pas eu 3 courses sans douleur depuis.
+- **Douleur** notée 3 jours ou plus sur les 7 derniers, ou de 7 et plus : conseiller de consulter un médecin ou un kiné. Aucun diagnostic.
+- **Toujours expliquer** en une phrase les raisons de la décision. Une donnée absente n'est pas un signal : dire « sans tes données de sommeil ».
+- **Le coach allège, il n'ajoute jamais** de charge au plan.
+- Bouton **« Je ne le sens pas »** : propose la version légère ou le repos. Vincent garde le dernier mot, mais une décision rouge pour douleur affiche un avertissement s'il choisit quand même la séance.
+- La décision du matin reste affichée. Elle change seulement si une donnée ou une réponse change, et l'appli dit pourquoi.
+- Aujourd'hui montre aussi la séance de demain.
+
+### Technique
+
+- Données en version 5 si nécessaire, avec les sauvegardes de versions 1 à 4 utilisables. Plan, adaptations et points du matin inclus dans la sauvegarde.
+- `coach.js` : des fonctions pures, faciles à tester, avec tous les seuils en haut du fichier.
+- Prévois qu'un futur chat pourra **proposer** une adaptation du plan sous la même forme que l'adaptation à la main, et que Vincent devra toujours l'accepter. **Ne construis pas le chat** et ne modifie pas le relais dans cette étape.
+
+### À vérifier avant de terminer
+
+- Chaque ligne du tableau, chaque seuil juste en dessous et juste au-dessus, et toutes les données absentes.
+- La règle des 14 jours, avec un récit de sortie et avec un point du matin.
+- Import d'un bon plan, de mauvais fichiers, et d'un nouveau plan par-dessus l'ancien.
+- Déplacer, passer, marquer faite, revenir en arrière. Changement d'heure de mars et passage à la nouvelle année.
+- Données existantes intactes. Affichage en 414 x 896.
+
+### Pour finir
+
+Mets à jour le statut, ajoute le compte rendu en haut de `RETOURS.md`, avec un petit plan inventé dans `exemples/plan-exemple.json`.
+
 ## Consigne 7 — 22 décembre 2026 — Toutes les activités, les pas et la forme
 
 **Statut : faite**
