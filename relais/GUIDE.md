@@ -1,6 +1,8 @@
 # Installer le relais Garmin
 
-Le relais est un petit programme à toi, chez Cloudflare. Il demande tes courses à Garmin, puis les donne à Foulée.
+Le relais est un petit programme à toi, chez Cloudflare. Il demande à Garmin tes activités, tes pas, ton sommeil et ta forme, puis les donne à Foulée.
+
+**Ton relais marche déjà et Foulée demande de le mettre à jour ?** Va directement à l'étape 8.
 
 **Avant de commencer :** attends que ton assistant ait relu `relais/worker.js` et t'ait donné son accord.
 
@@ -14,7 +16,7 @@ Compte environ 30 minutes, sur ton PC. Garde ton iPhone à côté.
 
 ## Ce que je n'ai pas pu voir
 
-Ce guide suit la documentation officielle du 22 décembre 2026. Je n'ai pas de compte Cloudflare ni Garmin, donc les étapes marquées 👁 n'ont pas été vues à l'écran. Un bouton peut avoir un nom un peu différent. Les sites peuvent aussi s'afficher en anglais.
+Ce guide suit la documentation officielle du 22 décembre 2026. Je n'ai pas de compte Cloudflare ni Garmin, donc les étapes marquées 👁 n'ont pas été vues à l'écran. Les journaux (fin de l'étape 2) et les secrets (étape 4) ont été corrigés d'après de vrais écrans. Un bouton peut avoir un nom un peu différent. Les sites peuvent aussi s'afficher en anglais.
 
 Si un écran ne ressemble pas à ce qui est écrit, arrête-toi et décris-le à ton assistant, sans montrer ni clé ni mot de passe.
 
@@ -49,12 +51,13 @@ L'offre gratuite suffit largement et Cloudflare annonce qu'elle ne demande pas d
 
 Si tu ouvres cette adresse dans ton navigateur, tu dois lire « Ce relais ne répond qu'à l'appli Foulée ». C'est normal, et c'est bon signe.
 
-### Couper les journaux 👁
+### Couper les journaux
 
 Le relais n'écrit rien lui-même, mais Cloudflare note par défaut chaque visite, avec les dates demandées.
 
-1. Dans le relais, ouvre **Settings**, puis cherche **Observability**.
-2. Désactive les journaux (**Workers Logs**), puis enregistre.
+1. Dans **Workers & Pages**, ouvre ton relais, puis son onglet **Settings**.
+2. Descends jusqu'à la partie **Observability**. Attention : ce n'est pas la page générale **Observability** du menu de gauche.
+3. Coupe les deux interrupteurs, **Logs** et **Traces**.
 
 ## 3. Créer la clé Garmin 👁
 
@@ -65,16 +68,17 @@ Le relais n'écrit rien lui-même, mais Cloudflare note par défaut chaque visit
 5. Choisis **Create**. **La clé n'est affichée qu'une seule fois.** Laisse cette page ouverte jusqu'à la fin de l'étape 4.
 6. Note la date de fin de la clé. La date n'est pas secrète.
 
-## 4. Ajouter les deux secrets chez Cloudflare 👁
+## 4. Ajouter les deux secrets chez Cloudflare
 
 Choisis d'abord le mot de passe du relais : **au moins 5 mots au hasard**, séparés par des espaces, en minuscules et sans accent. Il faut au moins 20 caractères. Ne prends pas une phrase connue, ni l'exemple d'un site. Garde-le dans l'appli Mots de passe de ton iPhone.
 
 1. Dans **Workers & Pages**, ouvre ton relais, puis **Settings**.
-2. Dans **Variables and Secrets**, choisis **Add**.
-3. Choisis le type **Secret**. C'est important : avec un autre type, la valeur resterait lisible.
-4. Dans **Variable name**, écris `CLE_GARMIN`. Dans **Value**, colle la clé Garmin.
-5. Choisis **Add variable** pour le second, toujours avec le type **Secret** : nom `MOT_DE_PASSE`, valeur ton mot de passe du relais.
-6. Choisis **Deploy**.
+2. Dans **Variables and secrets**, choisis **Add variable**.
+3. Dans **Key**, écris `CLE_GARMIN`. Dans **Value**, colle la clé Garmin.
+4. **Coche la case Secret.** C'est important : sinon, la valeur resterait lisible.
+5. Choisis **+ Add** pour ajouter une deuxième ligne. **Key** : `MOT_DE_PASSE`. **Value** : ton mot de passe du relais. Coche aussi **Secret**.
+6. Laisse **Production** coché.
+7. Choisis **Add variable and deploy**.
 
 Les deux noms doivent être écrits exactement ainsi, en majuscules.
 
@@ -104,7 +108,7 @@ Tes courses des 30 derniers jours arrivent dans l'onglet Courir.
 Foulée te prévient 7 jours avant la date que tu as saisie.
 
 1. Chez Garmin, supprime l'ancienne clé et crée la nouvelle, comme à l'étape 3.
-2. Chez Cloudflare, dans **Settings** puis **Variables and Secrets**, choisis **Edit** et remplace la valeur de `CLE_GARMIN`. Garde le type **Secret**, puis choisis **Deploy**.
+2. Chez Cloudflare, dans **Settings** puis **Variables and secrets**, modifie `CLE_GARMIN` et colle la nouvelle valeur. Garde **Secret** coché, puis valide avec le bouton qui contient **deploy**.
 3. Dans les Réglages de Foulée, change la date de fin.
 
 ## 7. Tout couper en cas de doute 👁
@@ -116,3 +120,20 @@ Par exemple si tu as montré la clé ou le mot de passe par erreur :
 3. Dans Foulée, touche **Déconnecter**.
 
 Tes sorties déjà importées restent dans Foulée.
+
+## 8. Mettre à jour le relais
+
+**Attends d'abord que ton assistant ait relu le nouveau `relais/worker.js`.** Compte 5 minutes, sur ton PC.
+
+1. Fais une sauvegarde dans Foulée (Réglages, « Sauvegarder mes données »).
+2. Ouvre https://github.com/Vincalee/foulee/blob/main/relais/worker.js et utilise le bouton de copie, en haut à droite du code (**Copy raw file**).
+3. Chez Cloudflare, dans **Workers & Pages**, ouvre ton relais, puis choisis **Edit code**.
+4. Clique dans le code, fais **Ctrl + A**, puis **Ctrl + V** : tout l'ancien code doit être remplacé.
+5. Choisis **Deploy**.
+6. Sur l'iPhone, ouvre Foulée, onglet Aujourd'hui, et touche **Actualiser**.
+
+Tes deux secrets restent en place : ne touche ni à la clé, ni au mot de passe, ni à l'adresse. Dans les Réglages de Foulée, le message « Ton relais doit être mis à jour » disparaît.
+
+Tu peux ensuite toucher « Compléter avec mes autres activités » pour importer tout le reste de ton historique.
+
+**Si quelque chose ne va plus :** décris le message à ton assistant. Tes données dans Foulée ne sont pas touchées par le relais.

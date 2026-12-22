@@ -11,16 +11,21 @@
 const SITE_AUTORISE = 'https://vincalee.github.io';
 const GARMIN = 'https://personal.connectapi.garmin.com';
 const LONGUEUR_MINIMALE = 20;
+const VERSION = 2; // à augmenter quand une demande est ajoutée
 const JOURS_MAXIMUM = 31;
+const JOURS_DE_FORME_MAXIMUM = 7; // une demande à Garmin par jour, et l'offre gratuite en permet 50
+const DEMANDES_EN_MEME_TEMPS = 3;
 const PAR_PAGE = 50;
 const PAGES_MAXIMUM = 6;
 const DELAI_MS = 15000;
 
-// Les seules demandes possibles. Pour ajouter plus tard le sommeil ou la variabilité
-// cardiaque : une ligne ici, et une fonction qui choisit précisément ce qu'elle renvoie.
+// Les seules demandes possibles. Pour en ajouter une : une ligne ici, et une fonction
+// qui choisit précisément ce qu'elle renvoie.
 const ROUTES = {
   '/test': testerConnexion,
-  '/courses': listerCourses
+  '/courses': listerCourses,
+  '/activites': listerActivites,
+  '/jours': listerJours
 };
 
 const ERREURS = {
@@ -165,6 +170,7 @@ async function obtenirJeton(env) {
 async function lireGarmin(chemin, env) {
   for (let essai = 1; essai <= 2; essai++) {
     const reponse = await appeler(chemin, { headers: { Authorization: 'Bearer ' + await obtenirJeton(env) } });
+    if (reponse.status === 204) return null; // Garmin n'a rien pour cette période
     if (reponse.ok) {
       try {
         return await reponse.json();
@@ -187,31 +193,96 @@ async function lireActivites(parametres, env) {
 
 async function testerConnexion(parametres, env) {
   await lireActivites({ activityType: 'running', start: 0, limit: 1 }, env);
-  return { ok: true };
+  return { ok: true, version: VERSION };
 }
 
 async function listerCourses(parametres, env) {
-  const { debut, fin } = lirePeriode(parametres);
-  const courses = new Map();
-  for (let page = 0; page < PAGES_MAXIMUM; page++) {
-    const activites = await lireActivites({
-      activityType: 'running', startDate: debut, endDate: fin, start: page * PAR_PAGE, limit: PAR_PAGE
-    }, env);
-    activites.map(garderUtile).filter(Boolean).forEach((course) => courses.set(course.id, course));
-    if (activites.length < PAR_PAGE) return { courses: [...courses.values()] };
-  }
-  // Plutôt une erreur que des courses oubliées en silence.
-  throw new Refus('garmin-en-panne', 'Il y a trop de courses sur cette période.');
+  return { courses: await lireToutesLesPages(parametres, { activityType: 'running' }, garderCourse, env) };
 }
 
-function lirePeriode(parametres) {
+// Toutes les activités, courses comprises.
+async function listerActivites(parametres, env) {
+  return { activites: await lireToutesLesPages(parametres, {}, garderActivite, env) };
+}
+
+async function lireToutesLesPages(parametres, filtre, garder, env) {
+  const { debut, fin } = lirePeriode(parametres, JOURS_MAXIMUM);
+  const gardees = new Map();
+  for (let page = 0; page < PAGES_MAXIMUM; page++) {
+    const activites = await lireActivites({
+      ...filtre, startDate: debut, endDate: fin, start: page * PAR_PAGE, limit: PAR_PAGE
+    }, env);
+    activites.map(garder).filter(Boolean).forEach((activite) => gardees.set(activite.id, activite));
+    if (activites.length < PAR_PAGE) return [...gardees.values()];
+  }
+  // Plutôt une erreur que des activités oubliées en silence.
+  throw new Refus('garmin-en-panne', 'Il y a trop d\'activités sur cette période.');
+}
+
+// Pour chaque jour : les pas, le sommeil et la forme. Une donnée absente vaut null.
+async function listerJours(parametres, env) {
+  const { debut, fin } = lirePeriode(parametres, JOURS_DE_FORME_MAXIMUM);
+  const dates = [];
+  for (let t = Date.parse(debut); t <= Date.parse(fin); t += 86400000) dates.push(new Date(t).toISOString().slice(0, 10));
+
+  await obtenirJeton(env); // une seule fois, avant les demandes simultanées
+  const chemins = [
+    '/sleep-service/sleep/dailySleepSummariesByDate?' + new URLSearchParams({ startDate: debut, endDate: fin }),
+    '/hrv-service/hrv/daily/' + debut + '/' + fin,
+    ...dates.map((date) => '/usersummary-service/usersummary/daily?' + new URLSearchParams({ calendarDate: date }))
+  ];
+  const [nuits, variabilites, ...resumes] = await lireSansToutPerdre(chemins, env);
+
+  const duJour = (liste, date) => (Array.isArray(liste) && liste.find((e) => e?.calendarDate === date)) || {};
+  return {
+    jours: dates.map((date) => {
+      const nuit = duJour(nuits, date);
+      const variabilite = duJour(variabilites?.hrvSummaries, date);
+      const resume = duJour(resumes, date);
+      return {
+        date,
+        pas: entre(resume.totalSteps, 1, 200000),
+        sommeilSec: entre(nuit.sleepTimeSeconds, 1, 86400),
+        // La documentation ne montre pas la forme de sleepScores : à confirmer avec une vraie réponse.
+        sommeilScore: entre(nuit.sleepScores?.overall?.value, 1, 100),
+        vfc: entre(variabilite.lastNightAvg, 1, 400),
+        vfcBas: entre(variabilite.baseline?.balancedLow, 1, 400),
+        vfcHaut: entre(variabilite.baseline?.balancedUpper, 1, 400),
+        fcRepos: entre(resume.restingHeartRate, 20, 200),
+        batterieReveil: entre(resume.bodyBatteryAtWakeTime, 1, 100)
+      };
+    })
+  };
+}
+
+// Si une partie manque chez Garmin, elle vaut null et le reste est renvoyé.
+// Si tout échoue, ou s'il y a trop de demandes, c'est une vraie erreur.
+async function lireSansToutPerdre(chemins, env) {
+  const resultats = [];
+  const echecs = [];
+  for (let i = 0; i < chemins.length; i += DEMANDES_EN_MEME_TEMPS) {
+    resultats.push(...await Promise.all(chemins.slice(i, i + DEMANDES_EN_MEME_TEMPS).map(async (chemin) => {
+      try {
+        return await lireGarmin(chemin, env);
+      } catch (erreur) {
+        if (!(erreur instanceof Refus) || erreur.code === 'trop-de-demandes') throw erreur;
+        echecs.push(erreur);
+        return null;
+      }
+    })));
+  }
+  if (echecs.length === chemins.length) throw echecs[0];
+  return resultats;
+}
+
+function lirePeriode(parametres, maximum) {
   const [debut, fin] = ['debut', 'fin'].map((nom) => {
     const valeurs = parametres.getAll(nom);
     if (valeurs.length !== 1 || !dateValide(valeurs[0])) throw new Refus('dates');
     return valeurs[0];
   });
   const jours = (Date.parse(fin) - Date.parse(debut)) / 86400000 + 1;
-  if (jours < 1 || jours > JOURS_MAXIMUM) throw new Refus('dates');
+  if (jours < 1 || jours > maximum) throw new Refus('dates');
   return { debut, fin };
 }
 
@@ -221,18 +292,33 @@ function dateValide(texte) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === texte;
 }
 
-// Garde seulement les sept informations utiles. Le nom, le lieu et le tracé sont laissés de côté.
-function garderUtile(activite) {
-  const cle = String(activite?.activityType?.typeKey || '');
-  if (!/(^|_)run(ning)?$/.test(cle)) return null;
-  const moment = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(activite.startTimeLocal);
-  if (!Number.isSafeInteger(activite.activityId) || !moment || !dateValide(moment[1])) return null;
+const entre = (valeur, min, max) => (Number.isFinite(valeur) && valeur >= min && valeur <= max ? valeur : null);
 
-  const entre = (valeur, min, max) => (Number.isFinite(valeur) && valeur >= min && valeur <= max ? valeur : null);
+const lireType = (activite) => String(activite?.activityType?.typeKey || '');
+const estCourse = (cle) => /(^|_)run(ning)?$/.test(cle);
+
+function garderCourse(activite) {
+  const cle = lireType(activite);
+  if (!estCourse(cle)) return null;
+  return garderUtile(activite, /treadmill|indoor|virtual/.test(cle) ? 'tapis' : /trail|ultra|obstacle/.test(cle) ? 'trail' : 'route');
+}
+
+// Une course garde son type français. Pour le reste, Foulée traduit le type de Garmin.
+function garderActivite(activite) {
+  const cle = lireType(activite);
+  const utile = estCourse(cle) ? garderCourse(activite) : garderUtile(activite, /^[a-z\d_]{1,60}$/.test(cle) ? cle : 'other');
+  return utile && { ...utile, calories: entre(Math.round(activite.calories), 1, 50000) };
+}
+
+// Garde seulement les informations utiles. Le nom, le lieu et le tracé sont laissés de côté.
+function garderUtile(activite, type) {
+  const moment = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(activite?.startTimeLocal);
+  if (!Number.isSafeInteger(activite?.activityId) || !moment || !dateValide(moment[1])) return null;
+
   const metres = entre(Math.round(activite.distance), 1, 1000000);
   return {
     id: String(activite.activityId),
-    type: /treadmill|indoor|virtual/.test(cle) ? 'tapis' : /trail|ultra|obstacle/.test(cle) ? 'trail' : 'route',
+    type,
     date: moment[1],
     heure: moment[2],
     distanceKm: metres === null ? null : metres / 1000,

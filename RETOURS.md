@@ -2,6 +2,82 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Étape 7 : toutes les activités, les pas et la forme
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+**À faire avant tout le reste : relire le nouveau [`relais/worker.js`](relais/worker.js).** Le propriétaire de l'appli ne met à jour son relais qu'après cette relecture. En attendant, Foulée continue de recevoir les courses avec l'ancien relais.
+
+### Ce qui a été fait
+
+- **Relais, version 2** : `/activites` (31 jours au maximum), `/jours` (7 jours au maximum) et le numéro de version dans `/test`. `/courses` répond comme avant.
+- **Courir** : choix « Courses » ou « Tout ». Dans « Tout », chaque mois affiche le nombre d'activités et la durée totale, sans kilomètres. Une autre activité s'ouvre et peut être supprimée.
+- **Aujourd'hui** : Ma nuit, Ma forme, Mes pas, les activités du jour et « Coach du matin : bientôt ». Aucun conseil.
+- **Historique** : le même bouton importe tout. Si les courses sont déjà importées, il propose « Compléter avec mes autres activités ».
+- **Réglages** : « Ton relais doit être mis à jour » avec l'ancien relais.
+- **Données en version 4** : `activites` et `jours`, inclus dans la sauvegarde. Versions 1 à 3 toujours utilisables.
+- **Guide** : partie 8 « Mettre à jour le relais », secrets et journaux corrigés d'après les vrais écrans.
+
+### Les demandes à Garmin, d'après sa documentation
+
+| Donnée | Demande | Limite de Garmin |
+|---|---|---|
+| Activités | `/activitylist-service/activities/search/activities`, sans type | Non indiquée |
+| Sommeil | `/sleep-service/sleep/dailySleepSummariesByDate` | 31 jours |
+| Variabilité cardiaque | `/hrv-service/hrv/daily/{début}/{fin}` | Non indiquée |
+| Pas, cœur au repos, Body Battery au réveil | `/usersummary-service/usersummary/daily` | Un jour à la fois |
+
+Le Body Battery au réveil n'existe que dans la dernière demande, un jour à la fois. C'est pourquoi `/jours` est limité à 7 jours : 10 appels en temps normal, et moins de 50 dans le pire cas testé.
+
+### À relire en priorité dans le relais
+
+1. **Le score de sommeil** est lu dans `sleepScores.overall.value`. La documentation ne décrit pas cette forme : elle vient de ce que je connais de Garmin. Si elle est différente, le score affichera « Pas de donnée » et le reste fonctionnera.
+2. **Une partie absente ou en erreur vaut `null`**, sans bloquer le reste. Seuls « trop de demandes » et un échec complet donnent une erreur.
+3. **Zéro pas vaut « pas de donnée »**, car Garmin peut envoyer 0 quand la montre n'est pas synchronisée.
+4. Les activités gardent le type de Garmin, limité aux lettres simples, chiffres et `_`. Le reste devient `other`.
+
+### Choix faits, à valider
+
+- Après la mise à jour du relais, les 30 derniers jours sont relus une fois, pour récupérer les autres activités.
+- « Compléter » relit tout depuis le début avec `/activites`, sans doublon.
+- Une donnée absente n'efface jamais une donnée déjà reçue.
+- Les jours de forme s'accumulent à partir de maintenant : 30 jours, puis les 3 derniers jours relus à chaque fois. Pas d'import des années passées.
+- « dans ton habitude », « sous » ou « au-dessus » compare seulement la variabilité à la zone donnée par Garmin.
+- Les noms français couvrent les types que je connais. Garmin ne publie pas sa liste dans la documentation.
+- Un bouton « Actualiser » est aussi dans Aujourd'hui.
+- Une course faite avant l'import garde son ressenti. Si Garmin change ensuite le type d'une activité, Foulée ne le suit pas.
+
+### Ce qui a été vérifié sur le PC, avec des exemples inventés
+
+288 contrôles réussis.
+
+- **Relais, 110 contrôles** : mot de passe, autre site, secret absent, lecture seule, dates et pannes sur toutes les demandes. Données partielles ou absentes. Ni titre, ni lieu, ni note, ni identifiant de compte dans les réponses.
+- **Étapes 5 et 6 refaites** : 48 contrôles avec l'ancien relais, les mêmes 48 avec le nouveau, et 40 pour l'historique des courses.
+- **Nouveautés, 42 contrôles** : passage de l'ancien au nouveau relais, puis retour à l'ancien. Complément avec arrêt, coupure et reprise, sans doublon. Récits et repas intacts, sauvegarde et restauration identiques.
+- À part, serveur coupé : l'appli s'ouvre, avec la photo, la nuit et les activités.
+- Affichage en 414 x 896.
+
+| Mesure sur le PC | Résultat |
+|---|---|
+| Place : 1 199 courses, 3 650 autres activités et 730 jours de forme | 862 000 caractères, sur environ 5 millions dans ce navigateur |
+| Ouvrir Aujourd'hui ou Courir | 0,01 seconde |
+
+### Problème rencontré et corrigé
+
+- Quand Garmin répondait « trop de demandes », « Reprendre » envoyait une demande de trop avec l'ancien relais.
+
+**Pas encore vérifié :** le nouveau relais chez Cloudflare, les vraies réponses de Garmin pour les pas, le sommeil et la forme, les vrais noms de types d'activités, et l'affichage sur l'iPhone.
+
+### Questions
+
+1. Le relais version 2 peut-il être installé tel quel ?
+2. Après la mise à jour : quelles activités s'affichent « Autre activité », et quelles données restent à « Pas de donnée » ?
+
+### Suggestions
+
+- Après la première vraie réponse, compléter les noms d'activités et confirmer le score de sommeil.
+- L'écran Progrès peut maintenant montrer les courses, les pas et la forme dans le temps.
+
 ## 22 décembre 2026 — Étape 6 : importer tout l'historique Garmin
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/

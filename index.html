@@ -36,7 +36,34 @@
   <main>
     <section class="page" id="page-aujourdhui">
       <h1>Aujourd'hui</h1>
-      <p>Bientôt disponible</p>
+      <p id="aujourdhui-date"></p>
+      <div class="garmin">
+        <p id="aujourdhui-etat" class="aide" role="status"></p>
+        <button type="button" id="aujourdhui-actualiser" class="bouton-texte" hidden>Actualiser</button>
+      </div>
+      <p id="aujourdhui-erreur" class="message erreur" role="alert"></p>
+
+      <section class="carte" aria-labelledby="titre-nuit">
+        <h2 id="titre-nuit">Ma nuit</h2>
+        <dl id="ma-nuit" class="chiffres"></dl>
+      </section>
+      <section class="carte" aria-labelledby="titre-forme">
+        <h2 id="titre-forme">Ma forme</h2>
+        <dl id="ma-forme" class="chiffres"></dl>
+      </section>
+      <section class="carte" aria-labelledby="titre-pas">
+        <h2 id="titre-pas">Mes pas</h2>
+        <dl id="mes-pas" class="chiffres"></dl>
+      </section>
+      <section class="carte" aria-labelledby="titre-activites">
+        <h2 id="titre-activites">Mes activités du jour</h2>
+        <p id="activites-vide">Rien pour l'instant.</p>
+        <ul id="activites-du-jour" class="activites-du-jour"></ul>
+      </section>
+      <section class="carte" aria-labelledby="titre-coach">
+        <h2 id="titre-coach">Coach du matin</h2>
+        <p>Bientôt</p>
+      </section>
     </section>
     <section class="page" id="page-courir" hidden>
       <h1>Courir</h1>
@@ -52,6 +79,11 @@
         <div id="garmin-doublons"></div>
         <p id="courir-message" class="message" role="status"></p>
         <p id="courir-vide" hidden>Aucune sortie pour l'instant. Après ta prochaine course, touche « J'ai couru » et raconte-la ici.</p>
+        <fieldset class="choix choix-vue">
+          <legend class="cache">Activités à afficher</legend>
+          <label><input type="radio" name="courir-vue" value="courses" checked><span>Courses</span></label>
+          <label><input type="radio" name="courir-vue" value="tout"><span>Tout</span></label>
+        </fieldset>
         <div id="historique" role="group" aria-label="Historique des sorties"></div>
         <button type="button" id="courir-voir-plus" class="bouton-secondaire voir-plus" hidden>Voir plus</button>
       </div>
@@ -261,7 +293,7 @@
       <p id="reglages-message" class="message" role="status"></p>
 
       <h2>Garmin</h2>
-      <p>Tes courses arrivent toutes seules, en passant par ton relais privé chez Cloudflare.
+      <p>Tes activités, tes pas et ton sommeil arrivent tout seuls, en passant par ton relais privé chez Cloudflare.
         <a href="https://github.com/Vincalee/foulee/blob/main/relais/GUIDE.md" target="_blank" rel="noopener">Comment faire</a></p>
       <p id="garmin-rappel" class="message"></p>
       <form id="garmin-formulaire" class="formulaire garmin-formulaire" novalidate autocomplete="off">
@@ -277,6 +309,8 @@
       </form>
       <div id="garmin-connecte" hidden>
         <p id="garmin-relais" class="message"></p>
+        <p id="garmin-relais-ancien" class="message" hidden>Ton relais doit être mis à jour, pour recevoir aussi tes autres activités, tes pas et ton sommeil. Tes courses continuent d'arriver.
+          <a href="https://github.com/Vincalee/foulee/blob/main/relais/GUIDE.md" target="_blank" rel="noopener">Voir le guide</a></p>
         <h3>Historique</h3>
         <p id="historique-etat"></p>
         <p id="historique-erreur" class="message erreur" role="alert"></p>
@@ -318,11 +352,13 @@
   </nav>
 
   <script src="outils.js"></script>
+  <script src="activites.js"></script>
   <script src="storage.js"></script>
   <script src="photos.js"></script>
   <script src="brouillons.js"></script>
   <script src="app.js"></script>
   <script src="garmin.js"></script>
+  <script src="aujourdhui.js"></script>
   <script src="courir.js"></script>
   <script src="manger.js"></script>
   <script src="sauvegarde.js"></script>

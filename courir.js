@@ -1,12 +1,13 @@
 // Onglet Courir : la liste des sorties, le formulaire et le détail d'une sortie.
+// Dans la vue « Tout », les autres activités Garmin s'y ajoutent.
 (() => {
   const el = (id) => document.getElementById(id);
   const { creer, dateDuJour, formaterDate, lireEntier } = Outils;
+  const { formaterDistance, formaterDuree } = Activites;
 
   const ENDROITS = { pied: 'Pied', cheville: 'Cheville', tibia: 'Tibia', mollet: 'Mollet', genou: 'Genou', cuisse: 'Cuisse', hanche: 'Hanche', dos: 'Dos', autre: 'Autre' };
   const COTES = { gauche: 'Gauche', droite: 'Droite', deux: 'Les deux' };
 
-  const TYPES = { route: null, trail: 'Trail', tapis: 'Tapis' }; // rien à préciser pour la route
 
   const MOIS_AU_DEBUT = 3;
   const MOIS_EN_PLUS = 12;
@@ -26,7 +27,8 @@
     cote: el('champ-cote')
   };
 
-  let sortieOuverte = null;   // la sortie affichée en détail
+  let sortieOuverte = null;   // la sortie ou l'activité affichée en détail
+  let toutAfficher = false;   // vue « Tout » au lieu de « Courses »
   let sortieModifiee = null;  // la sortie en cours de modification, ou null pour une nouvelle
   let moisAffiches = MOIS_AU_DEBUT;
   let positionListe = 0;      // pour revenir au même endroit après avoir lu une sortie
@@ -35,21 +37,9 @@
 
   // --- Mise en forme ---
 
-  const nombreDistance = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
-
-  function formaterDistance(km) {
-    return nombreDistance.format(km) + ' km';
-  }
-
-  function formaterDuree(total) {
-    const h = Math.floor(total / 3600);
-    const m = Math.floor((total % 3600) / 60);
-    const s = total % 60;
-    const morceaux = [];
-    if (h) morceaux.push(h + ' h');
-    if (m || (h && s)) morceaux.push((h ? String(m).padStart(2, '0') : m) + ' min');
-    if (s) morceaux.push((h || m ? String(s).padStart(2, '0') : s) + ' s');
-    return morceaux.join(' ');
+  // Rien à préciser pour une course sur route, sauf au milieu des autres activités.
+  function nomType(sortie, precis) {
+    return precis || (sortie.type && sortie.type !== 'route') ? Activites.nom(sortie.type) : null;
   }
 
   function formaterAllure(km, secondes) {
@@ -98,7 +88,8 @@
 
     try {
       afficherGarmin(); // en premier : elle peut ajouter des sorties
-      const sorties = Stockage.listerSorties();
+      let sorties = Stockage.listerSorties();
+      if (toutAfficher) sorties = [...sorties, ...Stockage.listerActivites()].sort(Activites.plusRecente);
       el('courir-vide').hidden = sorties.length > 0;
       const mois = regrouperParMois(sorties);
       el('historique').append(...mois.slice(0, moisAffiches).map(creerMois));
@@ -121,18 +112,33 @@
     return [...groupes.values()];
   }
 
+  // Dans « Tout », pas de kilomètres : on n'additionne pas le vélo et la course.
+  function resumeMois(sorties) {
+    const total = (nom) => sorties.reduce((somme, s) => somme + (s[nom] || 0), 0);
+    const pluriel = sorties.length > 1 ? 's' : '';
+    if (toutAfficher) {
+      const duree = total('dureeSec');
+      return sorties.length + ' activité' + pluriel + (duree ? ' · ' + Activites.formaterHeures(duree) : '');
+    }
+    const km = total('distanceKm');
+    return sorties.length + ' sortie' + pluriel + (km ? ' · ' + km.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' km' : '');
+  }
+
   function creerMois(sorties) {
-    const km = sorties.reduce((total, s) => total + (s.distanceKm || 0), 0);
-    const infos = (sorties.length === 1 ? '1 sortie' : sorties.length + ' sorties')
-      + (km ? ' · ' + km.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' km' : '');
     const entete = creer('div', 'mois');
-    entete.append(creer('h2', '', Outils.formaterMois(sorties[0].date)), creer('span', 'mois-infos', infos));
+    entete.append(creer('h2', '', Outils.formaterMois(sorties[0].date)), creer('span', 'mois-infos', resumeMois(sorties)));
     const liste = creer('ul', 'historique');
-    liste.append(...sorties.map(creerLigne));
+    liste.append(...sorties.map((s) => (Activites.estCourse(s.type) ? creerLigne(s) : creerLigneActivite(s))));
     const bloc = creer('section');
     bloc.append(entete, liste);
     return bloc;
   }
+
+  document.querySelectorAll('input[name="courir-vue"]').forEach((choix) => choix.addEventListener('change', () => {
+    toutAfficher = choix.value === 'tout';
+    moisAffiches = MOIS_AU_DEBUT;
+    remplirListe();
+  }));
 
   el('courir-voir-plus').addEventListener('click', () => {
     const dejaLa = el('historique').children.length;
@@ -202,7 +208,7 @@
     bouton.append(creer('span', 'sortie-titre', titre));
 
     const infos = [
-      TYPES[sortie.type],
+      nomType(sortie, toutAfficher),
       sortie.distanceKm ? duree : null,
       formaterAllure(sortie.distanceKm, sortie.dureeSec),
       sortie.effort ? 'Effort ' + sortie.effort + '/10' : null
@@ -226,6 +232,22 @@
     return ligne;
   }
 
+  function creerLigneActivite(activite) {
+    const bouton = creer('button');
+    bouton.type = 'button';
+    const infos = [
+      activite.dureeSec ? formaterDuree(activite.dureeSec) : null,
+      activite.distanceKm ? formaterDistance(activite.distanceKm) : null,
+      activite.fcMoyenne ? activite.fcMoyenne + ' bpm' : null
+    ].filter(Boolean);
+    bouton.append(creer('span', 'sortie-date', quand(activite)), creer('span', 'sortie-titre', Activites.nom(activite.type)));
+    if (infos.length) bouton.append(creer('span', 'sortie-infos', infos.join(' · ')));
+    bouton.addEventListener('click', () => afficherDetail(activite));
+    const ligne = creer('li');
+    ligne.append(bouton);
+    return ligne;
+  }
+
   // --- Détail ---
 
   function afficherDetail(sortie) {
@@ -234,21 +256,25 @@
     el('detail-titre').textContent = quand(sortie, true);
     el('detail-erreur').textContent = '';
 
+    const estCourse = Activites.estCourse(sortie.type);
+    el('bouton-modifier').hidden = !estCourse; // rien à raconter pour les autres activités
+
     const lignes = [
-      ['Type', TYPES[sortie.type]],
+      ['Type', nomType(sortie, !estCourse)],
       ['Distance', sortie.distanceKm ? formaterDistance(sortie.distanceKm) : null],
       ['Durée', sortie.dureeSec ? formaterDuree(sortie.dureeSec) : null],
-      ['Allure', formaterAllure(sortie.distanceKm, sortie.dureeSec)],
+      ['Allure', estCourse ? formaterAllure(sortie.distanceKm, sortie.dureeSec) : null],
       ['Fréquence cardiaque', sortie.fcMoyenne ? sortie.fcMoyenne + ' bpm' : null],
+      ['Calories', sortie.calories ? sortie.calories + ' kcal' : null],
       ['Effort', sortie.effort ? sortie.effort + '/10, ' + motEffort(sortie.effort) : null],
-      ['Douleur', sortie.douleur ? resumeDouleur(sortie.douleur) || 'Oui' : 'Non']
+      ['Douleur', !estCourse ? null : sortie.douleur ? resumeDouleur(sortie.douleur) || 'Oui' : 'Non']
     ];
     el('detail-chiffres').replaceChildren(...lignes.filter((ligne) => ligne[1]).map(([nom, valeur]) => {
       const bloc = creer('div');
       bloc.append(creer('dt', '', nom), creer('dd', '', valeur));
       return bloc;
     }));
-    el('detail-texte').textContent = sortie.texte;
+    el('detail-texte').textContent = sortie.texte || '';
     montrerVue('detail');
     el('detail-titre').focus({ preventScroll: true });
   }
@@ -460,14 +486,16 @@
   });
   el('bouton-modifier').addEventListener('click', () => commencer(sortieOuverte));
   el('bouton-supprimer').addEventListener('click', () => {
-    if (!confirm('Supprimer cette sortie ? Elle sera effacée définitivement.')) return;
+    const estCourse = Activites.estCourse(sortieOuverte.type);
+    if (!confirm('Supprimer cette ' + (estCourse ? 'sortie' : 'activité') + ' ? Elle sera effacée définitivement.')) return;
     try {
-      Stockage.supprimerSortie(sortieOuverte.id);
+      if (estCourse) Stockage.supprimerSortie(sortieOuverte.id);
+      else Stockage.supprimerActivite(sortieOuverte.id);
     } catch (erreur) {
       el('detail-erreur').textContent = erreur.message;
       return;
     }
-    afficherListe('Sortie supprimée.');
+    afficherListe(estCourse ? 'Sortie supprimée.' : 'Activité supprimée.');
   });
 
   // Toucher l'onglet Courir depuis une sortie ramène à la liste.

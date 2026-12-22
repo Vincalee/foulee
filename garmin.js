@@ -1,4 +1,4 @@
-// Récupère les courses Garmin en passant par le relais privé (voir relais/GUIDE.md).
+// Récupère les activités, les pas et la forme chez Garmin, en passant par le relais privé (voir relais/GUIDE.md).
 // L'adresse et le mot de passe du relais restent sur ce téléphone, à part des données :
 // ils ne sont donc jamais dans une sauvegarde. La clé Garmin, elle, n'arrive jamais ici.
 const Garmin = (() => {
@@ -7,14 +7,17 @@ const Garmin = (() => {
   const PREMIERE_FOIS_JOURS = 30;
   const MARGE_JOURS = 7;       // on relit un peu en arrière, pour les montres synchronisées en retard
   const RETOUR_MAXIMUM = 365;
-  const JOURS_PAR_DEMANDE = 31; // limite du relais
+  const JOURS_PAR_DEMANDE = 31;       // limite du relais pour les activités
+  const JOURS_DE_FORME_PAR_DEMANDE = 7; // limite du relais pour les pas et la forme
+  const MARGE_JOURS_DE_FORME = 3;       // les jours récents changent encore : on les relit
   const DELAI_MS = 45000;
   const RAPPEL_JOURS = 7;
   const DEBUT_HISTORIQUE = '2008-01-01';
-  const JOURS_SANS_COURSE = 731; // 24 mois
+  const JOURS_SANS_ACTIVITE = 731; // 24 mois
   const PAUSE_MS = 800;
 
   const MESSAGES = {
+    'adresse-inconnue': 'Ton relais doit être mis à jour.',
     'configuration': 'Le relais n\'est pas bien réglé. Vérifie les deux secrets chez Cloudflare.',
     'mot-de-passe': 'Le relais refuse ce mot de passe.',
     'cle-garmin': 'Garmin refuse la clé du relais. Elle a peut-être expiré : crée-en une nouvelle et remplace-la chez Cloudflare.',
@@ -50,6 +53,13 @@ const Garmin = (() => {
   }
 
   const estConnecte = () => lireEtat() !== null;
+
+  // Le premier relais ne connaît que les courses. On le sait après la première mise à jour.
+  function relaisAncien() {
+    const etat = lireEtat();
+    return Boolean(etat) && etat.relaisRecent === false;
+  }
+
   const prevenir = () => document.dispatchEvent(new Event('foulee:garmin'));
 
   let connexion = 0;   // augmente à chaque connexion ou déconnexion
@@ -114,7 +124,7 @@ const Garmin = (() => {
     const reponse = await demander({ adresse, motDePasse }, '/test');
     if (reponse.ok !== true) throw new Error(RELAIS_INCONNU);
     if (numero !== connexion) return;
-    ecrireEtat({ adresse, motDePasse, expiration: expiration || null, jusquau: null, derniereMaj: null, dernierEssai: null, attente: [] });
+    ecrireEtat({ adresse, motDePasse, relaisRecent: reponse.version >= 2, expiration: expiration || null, jusquau: null, derniereMaj: null, dernierEssai: null, attente: [] });
     erreurActuelle = '';
     prevenir();
     await actualiser();
@@ -130,38 +140,78 @@ const Garmin = (() => {
 
   // --- Mise à jour ---
 
+  // Demande les activités sans donner de dates : un relais récent répond que les dates
+  // manquent, un ancien que la demande n'existe pas. Garmin n'est pas appelé.
+  async function verifierRelais(etat) {
+    try {
+      await demander(etat, '/activites');
+    } catch (erreur) {
+      if (erreur.code === 'adresse-inconnue') return false;
+      if (erreur.code !== 'dates') throw erreur;
+    }
+    return true;
+  }
+
   async function mettreAJour(etat, numero) {
     const fin = Outils.dateDuJour();
-    let debut = Outils.decalerDate(fin, -PREMIERE_FOIS_JOURS);
+    const ilYA30Jours = Outils.decalerDate(fin, -PREMIERE_FOIS_JOURS);
+    const recent = etat.relaisRecent || await verifierRelais(etat);
+    let debut = ilYA30Jours;
     if (etat.jusquau) {
       const dernier = etat.jusquau < fin ? etat.jusquau : fin;
       const limite = Outils.decalerDate(fin, -RETOUR_MAXIMUM);
       debut = Outils.decalerDate(dernier, -MARGE_JOURS);
       if (debut < limite) debut = limite;
+      // Le relais vient d'être mis à jour : on relit 30 jours, pour avoir aussi les autres activités.
+      if (recent && !etat.relaisRecent && debut > ilYA30Jours) debut = ilYA30Jours;
     }
 
-    const courses = [];
+    const activites = [];
     while (debut <= fin) {
       const dernierJour = Outils.decalerDate(debut, JOURS_PAR_DEMANDE - 1);
       const jusqua = dernierJour < fin ? dernierJour : fin;
-      courses.push(...await demanderCourses(etat, debut, jusqua));
+      activites.push(...await demanderActivites(etat, recent, debut, jusqua));
       debut = Outils.decalerDate(jusqua, 1);
     }
 
     if (numero !== connexion) return;
-    ranger(courses, { jusquau: fin, derniereMaj: Date.now() });
+    ranger(activites, { jusquau: fin, derniereMaj: Date.now(), relaisRecent: recent });
+    if (recent) await mettreAJourJours(etat, numero);
   }
 
-  async function demanderCourses(etat, debut, fin) {
-    const { courses } = await demander(etat, '/courses?debut=' + debut + '&fin=' + fin);
-    if (!Array.isArray(courses)) throw new Error(RELAIS_INCONNU);
-    return courses;
+  // Les pas, le sommeil et la forme : 30 jours la première fois, puis les jours récents.
+  // Du plus récent au plus ancien, pour remplir l'écran Aujourd'hui en premier.
+  async function mettreAJourJours(etat, numero) {
+    const aujourdhui = Outils.dateDuJour();
+    let premier = Outils.decalerDate(aujourdhui, 1 - PREMIERE_FOIS_JOURS);
+    if (etat.jusquauJours) {
+      const dernier = etat.jusquauJours < aujourdhui ? etat.jusquauJours : aujourdhui;
+      const reprise = Outils.decalerDate(dernier, -MARGE_JOURS_DE_FORME);
+      if (reprise > premier) premier = reprise;
+    }
+    for (let fin = aujourdhui; fin >= premier; fin = Outils.decalerDate(fin, -JOURS_DE_FORME_PAR_DEMANDE)) {
+      let debut = Outils.decalerDate(fin, 1 - JOURS_DE_FORME_PAR_DEMANDE);
+      if (debut < premier) debut = premier;
+      const { jours } = await demander(etat, '/jours?debut=' + debut + '&fin=' + fin);
+      if (numero !== connexion) return;
+      if (!Array.isArray(jours)) throw new Error(RELAIS_INCONNU);
+      Stockage.enregistrerJours(jours, Date.now());
+    }
+    changerEtat({ jusquauJours: aujourdhui });
   }
 
-  // Les courses sont enregistrées avant l'avancement : au pire, une période est relue.
-  function ranger(courses, avancement, garderPlace) {
+  // Avec « tout » : toutes les activités. Sinon, seulement les courses, comme avec l'ancien relais.
+  async function demanderActivites(etat, tout, debut, fin) {
+    const reponse = await demander(etat, (tout ? '/activites' : '/courses') + '?debut=' + debut + '&fin=' + fin);
+    const activites = tout ? reponse.activites : reponse.courses;
+    if (!Array.isArray(activites)) throw new Error(RELAIS_INCONNU);
+    return activites;
+  }
+
+  // Les activités sont enregistrées avant l'avancement : au pire, une période est relue.
+  function ranger(activites, avancement, garderPlace) {
     const etat = lireEtat();
-    const { attente } = Stockage.importerCourses([...(etat.attente || []), ...courses], garderPlace);
+    const { attente } = Stockage.importer([...(etat.attente || []), ...activites], garderPlace);
     changerEtat({ ...avancement, attente: attente.map((p) => p.course) });
   }
 
@@ -184,7 +234,10 @@ const Garmin = (() => {
         await mettreAJour(etat, numero);
         if (numero === connexion) erreurActuelle = '';
       } catch (erreur) {
-        if (numero === connexion) erreurActuelle = erreur.message;
+        if (numero === connexion) {
+          erreurActuelle = erreur.message;
+          if (erreur.code === 'adresse-inconnue') changerEtat({ relaisRecent: false }); // l'ancien relais a été remis
+        }
       }
       if (enCours === travail) enCours = null;
       if (numero === connexion) prevenir();
@@ -205,19 +258,20 @@ const Garmin = (() => {
   // --- Tout l'historique ---
 
   // L'avancement est gardé dans l'état, sous « historique » :
+  //   tout         vrai si toutes les activités sont lues, faux ou absent pour les courses seules
   //   fin          dernier jour de la prochaine période à lire, en remontant le temps
-  //   repere       date de la plus ancienne course trouvée, ou point de départ
-  //   trouvees     nombre de courses trouvées
-  //   plusAncienne date de la plus ancienne course trouvée, ou null
-  //   fini         null, « vide » (24 mois sans course), « debut » (2008) ou « refus » (Garmin ne va pas plus loin)
+  //   repere       date de la plus ancienne activité trouvée, ou point de départ
+  //   trouvees     nombre d'activités trouvées
+  //   plusAncienne date de la plus ancienne activité trouvée, ou null
+  //   fini         null, « vide » (24 mois sans activité), « debut » (2008) ou « refus » (Garmin ne va pas plus loin)
 
   const attendre = (ms) => new Promise((reussir) => setTimeout(reussir, ms));
 
-  // Renvoie les courses, ou null si Garmin refuse cette période alors que le reste fonctionne.
-  async function lirePeriode(etat, debut, fin) {
+  // Renvoie les activités, ou null si Garmin refuse cette période alors que le reste fonctionne.
+  async function lirePeriode(etat, tout, debut, fin) {
     for (let essai = 1; essai <= 2; essai++) {
       try {
-        return await demanderCourses(etat, debut, fin);
+        return await demanderActivites(etat, tout, debut, fin);
       } catch (erreur) {
         if (erreur.code !== 'cle-garmin' && erreur.code !== 'garmin-en-panne') throw erreur;
         await attendre(PAUSE_MS * 2);
@@ -246,9 +300,10 @@ const Garmin = (() => {
     const ecran = await garderEcranAllume();
     try {
       if (enCours) await enCours;
-      if (numero === connexion && !lireEtat().jusquau) {
+      // Sans première mise à jour, on ne sait pas encore ce que le relais sait faire.
+      if (numero === connexion && !(lireEtat().jusquau && lireEtat().relaisRecent)) {
         await lancerMiseAJour();
-        if (numero === connexion && !lireEtat().jusquau) throw new Error(erreurActuelle || SANS_RESEAU);
+        if (numero === connexion && (erreurActuelle || !lireEtat().jusquau)) throw new Error(erreurActuelle || SANS_RESEAU);
       }
       if (numero === connexion) await remonterLeTemps(actuel, numero);
     } catch (erreur) {
@@ -265,33 +320,36 @@ const Garmin = (() => {
     const etat = lireEtat();
     // Les 30 derniers jours sont déjà lus par la mise à jour normale.
     const depart = Outils.decalerDate(Outils.dateDuJour(), -PREMIERE_FOIS_JOURS - 1);
-    let h = etat.historique || { fin: depart, repere: depart, trouvees: 0, plusAncienne: null, fini: null };
-    if (h.fini) h = { ...h, fini: null, repere: h.fin }; // « Chercher encore plus loin »
+    const tout = Boolean(etat.relaisRecent);
+    let h = etat.historique;
+    // Un import des courses seules est refait en entier avec le nouveau relais : ce qui est déjà là n'est pas ajouté deux fois.
+    if (!h || (tout && !h.tout)) h = { tout, fin: depart, repere: depart, trouvees: 0, plusAncienne: null, fini: null };
+    else if (h.fini) h = { ...h, fini: null, repere: h.fin }; // « Chercher encore plus loin »
     changerEtat({ historique: h });
     prevenir();
 
     while (!actuel.arret) {
       let debut = Outils.decalerDate(h.fin, 1 - JOURS_PAR_DEMANDE);
       if (debut < DEBUT_HISTORIQUE) debut = DEBUT_HISTORIQUE;
-      const courses = await lirePeriode(etat, debut, h.fin);
+      const activites = await lirePeriode(etat, h.tout, debut, h.fin);
       if (numero !== connexion) return;
 
-      if (courses === null) {
+      if (activites === null) {
         h = { ...h, fini: 'refus' };
         changerEtat({ historique: h });
         return;
       }
-      const ancienne = courses.map((c) => c.date).sort()[0];
+      const ancienne = activites.map((a) => a.date).sort()[0];
       h = {
         ...h,
         fin: Outils.decalerDate(debut, -1),
-        trouvees: h.trouvees + courses.length,
+        trouvees: h.trouvees + activites.length,
         repere: ancienne || h.repere,
         plusAncienne: ancienne || h.plusAncienne
       };
       if (debut === DEBUT_HISTORIQUE) h.fini = 'debut';
-      else if (h.fin < Outils.decalerDate(h.repere, -JOURS_SANS_COURSE)) h.fini = 'vide';
-      ranger(courses, { historique: h }, true);
+      else if (h.fin < Outils.decalerDate(h.repere, -JOURS_SANS_ACTIVITE)) h.fini = 'vide';
+      ranger(activites, { historique: h }, true);
       if (h.fini) return;
       prevenir();
       await attendre(PAUSE_MS);
@@ -306,7 +364,7 @@ const Garmin = (() => {
   function propositions() {
     const etat = lireEtat();
     if (!etat || !etat.attente || !etat.attente.length) return [];
-    const { attente } = Stockage.importerCourses(etat.attente);
+    const { attente } = Stockage.importer(etat.attente);
     if (attente.length !== etat.attente.length) changerEtat({ attente: attente.map((p) => p.course) });
     return attente;
   }
@@ -355,29 +413,36 @@ const Garmin = (() => {
     zoneMessage.textContent = texte;
   }
 
-  const compter = (n) => (n === 0 ? 'aucune course trouvée' : n === 1 ? '1 course trouvée' : n.toLocaleString('fr-FR') + ' courses trouvées');
+  function compter(h) {
+    const nom = h.tout ? 'activité' : 'course';
+    if (h.trouvees === 0) return 'aucune ' + nom + ' trouvée';
+    return h.trouvees === 1 ? '1 ' + nom + ' trouvée' : h.trouvees.toLocaleString('fr-FR') + ' ' + nom + 's trouvées';
+  }
 
   // Ce que dit la partie « Historique », et le nom de son bouton (null pour le cacher).
-  function decrireHistorique(h) {
+  function decrireHistorique(h, relaisRecent) {
     if (parcours) {
       if (parcours.arret) return ['Arrêt en cours…', null];
-      return [h ? 'Lecture de ' + Outils.formaterMois(h.fin).toLowerCase() + '… ' + compter(h.trouvees) + '.' : 'Préparation…', null];
+      return [h ? 'Lecture de ' + Outils.formaterMois(h.fin).toLowerCase() + '… ' + compter(h) + '.' : 'Préparation…', null];
     }
     if (!h) return ['Fais d\'abord une sauvegarde. L\'import dure quelques minutes : garde l\'appli ouverte.', 'Importer tout mon historique'];
-    if (!h.fini) return ['En pause à ' + Outils.formaterMois(h.fin).toLowerCase() + ', ' + compter(h.trouvees) + '.', 'Reprendre'];
+    if (relaisRecent && !h.tout) {
+      return ['Tu peux maintenant ajouter la marche, le vélo, le renforcement… Tout est relu depuis le début, sans rien ajouter deux fois. Fais d\'abord une sauvegarde.', 'Compléter avec mes autres activités'];
+    }
+    if (!h.fini) return ['En pause à ' + Outils.formaterMois(h.fin).toLowerCase() + ', ' + compter(h) + '.', 'Reprendre'];
 
     const bilan = h.trouvees
-      ? 'Import terminé : ' + compter(h.trouvees) + '. La plus ancienne date du ' + Outils.formaterDate(h.plusAncienne, true).toLowerCase() + '. '
-      : 'Import terminé : aucune course plus ancienne. ';
+      ? 'Import terminé : ' + compter(h) + '. La plus ancienne date du ' + Outils.formaterDate(h.plusAncienne, true).toLowerCase() + '. '
+      : 'Import terminé : aucune ' + (h.tout ? 'activité' : 'course') + ' plus ancienne. ';
     if (h.fini === 'debut') return [bilan + 'Foulée est remontée jusqu\'en 2008.', null];
     const raison = h.fini === 'refus'
       ? 'Garmin ne donne rien avant ' + Outils.formaterMois(h.fin).toLowerCase() + ', sans doute parce que c\'est trop ancien.'
-      : 'Il n\'y a aucune course pendant les 24 mois d\'avant.';
+      : 'Il n\'y a aucune ' + (h.tout ? 'activité' : 'course') + ' pendant les 24 mois d\'avant.';
     return [bilan + raison, 'Chercher encore plus loin'];
   }
 
-  function afficherHistorique(h) {
-    const [texte, nomBouton] = decrireHistorique(h);
+  function afficherHistorique({ historique, relaisRecent }) {
+    const [texte, nomBouton] = decrireHistorique(historique, relaisRecent);
     el('historique-etat').textContent = texte;
     el('historique-erreur').textContent = erreurHistorique;
     el('historique-lancer').hidden = !nomBouton;
@@ -399,7 +464,8 @@ const Garmin = (() => {
     if (!etat) return;
     el('garmin-relais').textContent = 'Connecté à ' + new URL(etat.adresse).hostname;
     if (document.activeElement !== champExpiration) champExpiration.value = etat.expiration || '';
-    afficherHistorique(etat.historique);
+    el('garmin-relais-ancien').hidden = !relaisAncien();
+    afficherHistorique(etat);
     const { texte, estErreur } = resume();
     afficherMessage(texte, estErreur);
   }
@@ -444,7 +510,7 @@ const Garmin = (() => {
     connexion++;
     enCours = parcours = null;
     erreurHistorique = '';
-    changerEtat({ jusquau: null, attente: [], dernierEssai: null, historique: null });
+    changerEtat({ jusquau: null, jusquauJours: null, attente: [], dernierEssai: null, historique: null });
     prevenir();
     actualiserSiBesoin();
   });
@@ -456,5 +522,5 @@ const Garmin = (() => {
   window.addEventListener('load', actualiserSiBesoin);
   afficherReglages();
 
-  return { estConnecte, enMiseAJour: () => Boolean(enCours || parcours), actualiser, propositions, decider, rappelExpiration, resume };
+  return { estConnecte, relaisAncien, enMiseAJour: () => Boolean(enCours || parcours), actualiser, propositions, decider, rappelExpiration, resume };
 })();

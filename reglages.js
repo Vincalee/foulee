@@ -21,6 +21,7 @@
   function compter(donnees) {
     const n = donnees.sorties.length;
     return (n === 0 ? 'aucune sortie' : n === 1 ? '1 sortie' : n + ' sorties')
+      + ', ' + (donnees.activites.length ? donnees.activites.length + ' autre' + (donnees.activites.length > 1 ? 's activités' : ' activité') : 'aucune autre activité')
       + ' et ' + (donnees.repas.length || 'aucun') + ' repas';
   }
 

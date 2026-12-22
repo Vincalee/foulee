@@ -4,7 +4,7 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
 ## Consigne 7 — 22 décembre 2026 — Toutes les activités, les pas et la forme
 
-**Statut : à faire**
+**Statut : faite**
 
 ### Retour sur l'étape 6
 

@@ -5,7 +5,7 @@ const Stockage = (() => {
   const CLE = 'foulee-donnees';
   const CLE_RESERVE = 'foulee-reserve';
   const PLACE_GARDEE = 300000; // en caractères
-  const VERSION = 3; // à augmenter si la forme des données change, avec une étape dans mettreAJour
+  const VERSION = 4; // à augmenter si la forme des données change, avec une étape dans mettreAJour
 
   const ENDROITS = ['pied', 'cheville', 'tibia', 'mollet', 'genou', 'cuisse', 'hanche', 'dos', 'autre'];
   const COTES = ['gauche', 'droite', 'deux'];
@@ -66,6 +66,38 @@ const Stockage = (() => {
       && videOu(r.estimation, estObjet);
   }
 
+  // Une activité Garmin qui n'est pas une course. Son identifiant est celui de Garmin.
+  function activiteValide(a) {
+    return estObjet(a)
+      && estIdentifiant(a.id)
+      && typeof a.type === 'string' && /^[a-z\d_]{1,60}$/.test(a.type) && !TYPES.includes(a.type)
+      && dateValide(a.date)
+      && heureValide(a.heure)
+      && videOu(a.distanceKm, (v) => v > 0 && nombreEntre(0, 1000)(v))
+      && videOu(a.dureeSec, entierEntre(1, 1000000))
+      && videOu(a.fcMoyenne, entierEntre(30, 250))
+      && videOu(a.calories, entierEntre(1, 50000));
+  }
+
+  // Ce que Garmin donne pour un jour. Une donnée absente n'est pas écrite.
+  const DONNEES_DU_JOUR = {
+    pas: entierEntre(1, 200000),
+    sommeilSec: entierEntre(1, 86400),
+    sommeilScore: entierEntre(1, 100),
+    vfc: entierEntre(1, 400),
+    vfcBas: entierEntre(1, 400),
+    vfcHaut: entierEntre(1, 400),
+    fcRepos: entierEntre(20, 200),
+    batterieReveil: entierEntre(1, 100)
+  };
+
+  function jourValide(j) {
+    return estObjet(j)
+      && dateValide(j.date)
+      && videOu(j.pasLusLe, entierEntre(0, 1e14))
+      && Object.entries(DONNEES_DU_JOUR).every(([nom, test]) => videOu(j[nom], test));
+  }
+
   function listeValide(liste, elementValide) {
     return Array.isArray(liste)
       && liste.every(elementValide)
@@ -78,15 +110,20 @@ const Stockage = (() => {
       && listeValide(d.sorties, sortieValide)
       && listeValide(d.repas, repasValide)
       && listeValide(d.favoris, platValide)
-      && Array.isArray(d.garminIgnorees) && d.garminIgnorees.every(estIdentifiant);
+      && Array.isArray(d.garminIgnorees) && d.garminIgnorees.every(estIdentifiant)
+      && listeValide(d.activites, activiteValide)
+      && Array.isArray(d.jours) && d.jours.every(jourValide)
+      && new Set(d.jours.map((j) => j.date)).size === d.jours.length;
   }
 
   // Version 1 : seulement des sorties. Version 2 : les repas et les favoris en plus.
   // Version 3 : les courses Garmin supprimées dans Foulée, pour qu'elles ne reviennent pas.
+  // Version 4 : les autres activités, et les pas, le sommeil et la forme de chaque jour.
   function mettreAJour(donnees) {
     let d = donnees;
     if (estObjet(d) && d.version === 1) d = { ...d, version: 2, repas: [], favoris: [] };
     if (estObjet(d) && d.version === 2) d = { ...d, version: 3, garminIgnorees: [] };
+    if (estObjet(d) && d.version === 3) d = { ...d, version: 4, activites: [], jours: [] };
     return d;
   }
 
@@ -99,7 +136,7 @@ const Stockage = (() => {
     } catch (erreur) {
       throw new Error('Le téléphone refuse l\'accès aux données enregistrées.');
     }
-    if (texte === null) return { version: VERSION, sorties: [], repas: [], favoris: [], garminIgnorees: [] };
+    if (texte === null) return { version: VERSION, sorties: [], repas: [], favoris: [], garminIgnorees: [], activites: [], jours: [] };
 
     let donnees = null;
     try {
@@ -182,14 +219,18 @@ const Stockage = (() => {
       distanceKm: course.distanceKm, dureeSec: course.dureeSec, fcMoyenne: course.fcMoyenne,
       texte: '', creeLe: new Date().toISOString()
     };
-    Object.keys(sortie).forEach((nom) => { if (sortie[nom] === null) delete sortie[nom]; });
-    return sortie;
+    return sansVides(sortie);
+  }
+
+  function sansVides(objet) {
+    return Object.fromEntries(Object.entries(objet).filter(([, valeur]) => valeur !== null && valeur !== undefined));
   }
 
   const courseValide = (c) => estObjet(c) && estIdentifiant(c.id) && sortieValide(enSortie(c));
 
   const dejaConnue = (donnees, course) => donnees.garminIgnorees.includes(course.id)
-    || donnees.sorties.some((s) => s.garminId === course.id);
+    || donnees.sorties.some((s) => s.garminId === course.id)
+    || donnees.activites.some((a) => a.id === course.id);
 
   // La sortie saisie à la main le même jour, avec la distance la plus proche.
   function sortieRessemblante(donnees, course, dejaPrises) {
@@ -201,18 +242,26 @@ const Stockage = (() => {
       .sort((a, b) => ecart(a) - ecart(b))[0] || null;
   }
 
-  // Ajoute les nouvelles courses. Celles qui ressemblent à une sortie saisie à la main
+  // Ajoute les nouvelles courses, et les autres activités à part. Les courses qui ressemblent à une sortie saisie à la main
   // ne sont pas ajoutées : elles sont renvoyées dans « attente », pour demander quoi faire.
   // Une course déjà connue n'est jamais modifiée.
   // Avec « garderPlace », l'import s'arrête avant de remplir complètement le téléphone.
-  function importerCourses(courses, garderPlace) {
+  function importer(elements, garderPlace) {
     const donnees = lire();
-    const connues = new Set([...donnees.garminIgnorees, ...donnees.sorties.map((s) => s.garminId)]);
+    const connues = new Set([
+      ...donnees.garminIgnorees, ...donnees.sorties.map((s) => s.garminId), ...donnees.activites.map((a) => a.id)
+    ]);
     const vues = new Set();
     const dejaPrises = new Set();
     const attente = [];
     let ajoutees = 0;
-    courses.filter(courseValide).forEach((course) => {
+    elements.forEach((element) => {
+      if (!activiteValide(element) || vues.has(element.id) || connues.has(element.id)) return;
+      vues.add(element.id);
+      donnees.activites.push(sansVides(element));
+      ajoutees++;
+    });
+    elements.filter(courseValide).forEach((course) => {
       if (vues.has(course.id) || connues.has(course.id)) return;
       vues.add(course.id);
       const sortie = sortieRessemblante(donnees, course, dejaPrises);
@@ -264,6 +313,41 @@ const Stockage = (() => {
     });
     sortie.modifieLe = new Date().toISOString();
     ecrire(donnees);
+  }
+
+  // --- Autres activités et données du jour ---
+
+  const listerActivites = () => lire().activites;
+
+  function supprimerActivite(id) {
+    const donnees = lire();
+    if (!donnees.garminIgnorees.includes(id)) donnees.garminIgnorees.push(id);
+    donnees.activites = donnees.activites.filter((a) => a.id !== id);
+    ecrire(donnees);
+  }
+
+  // Complète les jours. Une donnée absente n'efface jamais celle qu'on avait déjà.
+  function enregistrerJours(jours, instant) {
+    const donnees = lire();
+    const parDate = new Map(donnees.jours.map((j) => [j.date, j]));
+    jours.filter(jourValide).forEach((recu) => {
+      const jour = parDate.get(recu.date) || { date: recu.date };
+      Object.keys(DONNEES_DU_JOUR).forEach((nom) => {
+        if (recu[nom] !== null && recu[nom] !== undefined) jour[nom] = recu[nom];
+      });
+      if (recu.pas) jour.pasLusLe = instant;
+      if (Object.keys(jour).length > 1) parDate.set(jour.date, jour);
+    });
+    donnees.jours = [...parDate.values()];
+    ecrire(donnees);
+  }
+
+  function lireJournee(date) {
+    const donnees = lire();
+    return {
+      jour: donnees.jours.find((j) => j.date === date) || { date },
+      activites: [...donnees.sorties, ...donnees.activites].filter((a) => a.date === date)
+    };
   }
 
   // --- Repas ---
@@ -319,7 +403,8 @@ const Stockage = (() => {
   return {
     VERSION, lire, nouvelIdentifiant,
     listerSorties, enregistrerSortie, supprimerSortie,
-    importerCourses, ajouterCourse, reunirCourse,
+    importer, ajouterCourse, reunirCourse,
+    listerActivites, supprimerActivite, enregistrerJours, lireJournee,
     listerRepas, trouverRepas, enregistrerRepas, supprimerRepas,
     listerFavoris, ajouterFavori, supprimerFavori,
     photosUtilisees, verifierDonnees, remplacer
