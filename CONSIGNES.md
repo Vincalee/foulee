@@ -2,6 +2,67 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 4 — 22 décembre 2026 — Import automatique depuis Garmin
+
+**Statut : à faire**
+
+### Retour sur l'étape 3
+
+- Testé dans un navigateur en 414 x 896 : reprise des données de version 1, repas avec photo et avec texte seul, total, favoris et annulation, brouillon, sauvegarde et restauration avec photo. Tout fonctionne, tes choix sont validés.
+- Prochaine étape : Garmin. L'estimation des calories est repoussée, Vincent n'a pas encore choisi la solution.
+
+### Le contexte
+
+Garmin propose depuis octobre 2026 une « Personal API » officielle, en lecture seule, pour ses propres données. Lis d'abord la documentation officielle, qui prime sur ce résumé :
+- https://developer.garmin.com/gc-developer-program/personal/personal-faq/
+- La documentation des requêtes (Swagger) liée depuis cette page.
+
+À confirmer dans la documentation : la clé s'échange contre un jeton valable 24 h au maximum, par un POST sur `https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token` avec l'en-tête `Authorization: ApiKey <clé>`.
+
+### Sécurité, règles absolues
+
+- Ne demande jamais sa clé à Vincent. Il la collera lui-même dans les Réglages de Foulée, sur son iPhone.
+- La clé et le jeton restent sur le téléphone : jamais dans le code, le dépôt, les journaux, les messages d'erreur ni la sauvegarde.
+- Ils ne sont envoyés qu'à Garmin. N'utilise aucun relais public (« CORS proxy »).
+
+### Partie A — Vérifier si l'accès direct est possible
+
+Une appli web ne peut appeler Garmin que si Garmin l'autorise (CORS). Vérifie-le **avec une fausse clé**, depuis l'adresse https://vincalee.github.io :
+- la demande de jeton, avec l'en-tête `Authorization` ;
+- une requête d'activités, avec un faux jeton.
+
+Si le navigateur peut lire la réponse d'erreur de Garmin (401 par exemple), l'accès direct est possible. S'il bloque la réponse, il ne l'est pas. Contrôle aussi les en-têtes `Access-Control-Allow-*`, et vérifie que les conditions d'utilisation permettent cet usage personnel.
+
+**Si c'est bloqué ou interdit : arrête-toi ici.** Ne construis pas la partie B. Écris le résultat exact dans `RETOURS.md`, avec les solutions gratuites possibles (petit relais privé, import de fichier) et leurs risques, puis passe le statut à « partie A faite, en attente ». Ne crée aucun compte ni service.
+
+### Partie B — Seulement si l'accès direct est possible
+
+1. **Réglages, « Garmin »** : champ masqué pour la clé, boutons Connecter et Déconnecter (qui efface clé et jeton), date de la dernière mise à jour, et un petit guide pour créer la clé sur Garmin Connect. Noter la date d'expiration, saisie par Vincent, et prévenir 7 jours avant.
+2. **Mise à jour** à l'ouverture de l'appli, au plus une fois toutes les 15 minutes, plus un bouton « Actualiser » dans Courir. La première fois, prendre les 30 derniers jours.
+3. **Seulement les courses à pied** (route, trail, tapis) : date, heure, distance, durée, fréquence cardiaque moyenne. Garder l'identifiant Garmin pour ne jamais importer deux fois la même sortie.
+4. **Ton ressenti** : une sortie importée sans ressenti affiche « Raconte ta sortie » et ouvre le formulaire déjà rempli. Une mise à jour Garmin n'écrase jamais le récit, l'effort ou la douleur.
+5. **Doublons** : si une sortie saisie à la main existe le même jour avec une distance proche (10 % d'écart au plus), proposer de les réunir au lieu d'en créer une deuxième.
+6. **Sortie supprimée dans Foulée** : elle ne revient pas à la mise à jour suivante.
+7. **Sans internet, clé expirée, trop de demandes ou panne** : message simple, et l'appli continue de fonctionner normalement.
+
+Le sommeil et la variabilité cardiaque viendront avec l'écran Aujourd'hui. Note seulement dans `RETOURS.md` les requêtes utiles.
+
+### Technique
+
+- Un fichier `garmin.js` séparé. Ne pas mettre les réponses de Garmin dans le cache du service worker.
+- Si la forme des données change, augmenter leur version. Les données actuelles et les sauvegardes de versions 1 et 2 doivent rester utilisables.
+- Dépôt public : aucune vraie donnée de Vincent. Les tests se font avec de fausses réponses Garmin.
+
+### À vérifier avant de terminer
+
+- Avec de fausses réponses : première connexion, nouvelle sortie, deuxième mise à jour sans doublon, réunion avec une saisie manuelle, sortie supprimée, clé expirée, sans internet.
+- La clé et le jeton n'apparaissent ni dans la sauvegarde, ni dans la console, ni dans l'historique Git.
+- Les sorties, repas et photos existants sont intacts.
+
+### Pour finir
+
+Mets à jour le statut, ajoute le compte rendu en haut de `RETOURS.md`, puis explique à Vincent en quelques phrases simples ce qu'il doit faire.
+
 ## Consigne 3 — 22 décembre 2026 — L'écran Manger
 
 **Statut : faite**
