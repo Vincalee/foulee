@@ -1081,100 +1081,209 @@ input[type="range"].non-indique {
   font-size: 15px;
 }
 
-/* Manger : vignettes */
-.vignette {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 12px;
-  background: var(--fond-champ);
+/* Manger : la journée */
+.jour-total {
+  text-align: center;
 }
 
-.vignette img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
 }
 
-.vignette-texte {
-  display: -webkit-box;
-  max-height: 100%;
-  overflow: hidden;
-  padding: 10px 12px 0;
-  font-size: 17px;
+.macros dt {
+  color: var(--texte-doux);
+  font-size: 13px;
+}
+
+.macros dd {
+  margin: 0;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 6;
 }
 
-.case-titre,
-.case-infos {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.partie-entete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.case-titre {
+.page .partie-total {
+  margin-top: 0;
+  color: var(--texte);
+  font-weight: 700;
+  text-align: right;
+}
+
+.page .partie .aide {
+  margin-top: 8px;
+}
+
+.partie-autres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
   margin-top: 6px;
-  font-weight: 600;
 }
 
-.case-infos {
+.page .source {
+  margin-top: 20px;
+  font-size: 13px;
+}
+
+/* Une liste d'aliments, à toucher. */
+.lignes {
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.lignes li {
+  border-top: 1px solid var(--trait);
+}
+
+.lignes button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 0;
+  text-align: left;
+}
+
+#resultats button {
+  display: block;
+}
+
+.avec-photo > span:nth-child(2) {
+  flex: 1;
+}
+
+.aliment-nom,
+.aliment-infos {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.aliment-nom {
+  line-height: 1.3;
+}
+
+.note {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.aliment-infos {
+  margin-top: 2px;
   color: var(--texte-doux);
   font-size: 15px;
 }
 
-.mosaique {
+.ligne-kcal {
+  flex: none;
+  font-weight: 600;
+}
+
+.mini-photo {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  background: var(--fond-champ);
+  object-fit: cover;
+}
+
+/* « Cru », « Cuit », « Perso » */
+.marque {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 9px;
+  border: 1px solid var(--texte);
+  border-radius: 20px;
+  color: var(--texte);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.marque-cuit {
+  background: var(--texte);
+  color: var(--fond);
+}
+
+.marque-perso {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.page .marques:empty {
+  display: none;
+}
+
+/* Manger : ajouter un aliment */
+.sans-titre h1 {
+  display: none;
+}
+
+.sans-titre .formulaire h2 {
+  margin-top: 4px;
+}
+
+#manger-poids {
+  gap: 14px;
+}
+
+#manger-poids .boutons {
+  margin-top: 0;
+}
+
+.recherche {
+  margin-top: 12px;
+}
+
+#recherche {
+  scroll-margin-top: calc(56px + env(safe-area-inset-top));
+}
+
+.nom-long {
+  overflow-wrap: anywhere;
+}
+
+.grand-champ.grand-champ {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.rapides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.bouton-rapide {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--trait-champ);
+  border-radius: 12px;
+  background: var(--fond-champ);
+}
+
+.deux-champs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 12px;
-  margin-top: 16px;
-  padding: 0;
-  list-style: none;
+  gap: 16px 10px;
 }
 
-.mosaique button,
-.favoris-liste button {
-  display: block;
-  width: 100%;
-  padding: 0;
-  text-align: left;
-}
-
-/* Manger : favoris */
-.favoris-liste {
-  display: flex;
-  gap: 10px;
-  margin: 10px -20px 0;
-  padding: 2px 20px 6px;
-  overflow-x: auto;
-  list-style: none;
-}
-
-.favoris-liste li {
-  flex: 0 0 104px;
-  min-width: 0;
-}
-
-.favoris-liste .vignette-texte {
-  padding: 8px 9px 0;
-  font-size: 14px;
-  -webkit-line-clamp: 5;
-}
-
-.favoris-liste .case-infos {
-  margin-top: 4px;
-  font-size: 13px;
-}
-
-.retrait .vignette {
-  outline: 2px solid var(--alerte);
-  outline-offset: -2px;
+.retrait .lignes .aliment-nom {
+  color: var(--alerte);
 }
 
 /* Manger : changement de jour */
@@ -1190,17 +1299,7 @@ input[type="range"].non-indique {
   text-align: center;
 }
 
-.page .jour-total {
-  margin-top: 0;
-  color: var(--texte);
-  text-align: center;
-}
-
-.page .jour-vide {
-  text-align: center;
-}
-
-/* Manger : « Annuler » après l'ajout d'un favori */
+/* Manger : « Annuler » après un changement */
 .annulation {
   position: fixed;
   right: 12px;

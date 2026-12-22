@@ -42,16 +42,18 @@ const Activites = (() => {
     return Object.hasOwn(NOMS, simple) ? NOMS[simple] : 'Autre activité';
   }
 
-  const nombreDistance = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
+  const nombreDistance = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
   const formaterDistance = (km) => nombreDistance.format(km) + ' km';
 
+  // « 45 min », « 1 h 00 », « 1 h 05 min 20 s ».
   function formaterDuree(total) {
     const h = Math.floor(total / 3600);
     const m = Math.floor((total % 3600) / 60);
     const s = total % 60;
+    if (h && !s) return h + ' h ' + String(m).padStart(2, '0');
     const morceaux = [];
     if (h) morceaux.push(h + ' h');
-    if (m || (h && s)) morceaux.push((h ? String(m).padStart(2, '0') : m) + ' min');
+    if (m || h) morceaux.push((h ? String(m).padStart(2, '0') : m) + ' min');
     if (s) morceaux.push((h || m ? String(s).padStart(2, '0') : s) + ' s');
     return morceaux.join(' ');
   }

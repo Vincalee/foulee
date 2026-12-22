@@ -1,6 +1,7 @@
 // Garde la saisie en cours, au cas où l'iPhone ferme l'appli avant « Enregistrer ».
 const Brouillons = (() => {
-  const NOMS = ['courir', 'manger'];
+  const NOMS = ['courir', 'manger', 'aliment'];
+  const ECRANS = { aliment: 'manger' }; // les autres brouillons portent le nom de leur écran
   const cle = (nom) => 'foulee-brouillon-' + nom;
 
   function lire(nom) {
@@ -30,7 +31,7 @@ const Brouillons = (() => {
   // L'écran où une saisie a été interrompue le plus récemment, ou null.
   function dernierEcran() {
     const presents = NOMS.filter(lire).sort((a, b) => (lire(b).date || 0) - (lire(a).date || 0));
-    return presents[0] || null;
+    return presents.length ? ECRANS[presents[0]] || presents[0] : null;
   }
 
   // Propose de reprendre ou d'effacer la saisie interrompue.

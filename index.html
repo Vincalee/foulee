@@ -285,18 +285,9 @@
       <h1>Manger</h1>
 
       <div id="manger-liste">
-        <button type="button" id="bouton-ajouter-repas" class="bouton-principal bouton-vedette">Ajouter un repas</button>
         <div id="manger-brouillon" class="brouillon" hidden></div>
+        <div id="aliment-brouillon" class="brouillon" hidden></div>
         <p id="manger-message" class="message" role="status"></p>
-
-        <section id="favoris" class="favoris" aria-labelledby="favoris-titre" hidden>
-          <div class="ligne-titre">
-            <h2 id="favoris-titre">Repas favoris</h2>
-            <button type="button" id="favoris-gerer" class="bouton-texte">Retirer</button>
-          </div>
-          <p id="favoris-aide" class="aide"></p>
-          <ul id="favoris-liste" class="favoris-liste"></ul>
-        </section>
 
         <div class="jour">
           <button type="button" id="jour-precedent" class="bouton-icone" aria-label="Jour précédent">
@@ -307,18 +298,156 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
           </button>
         </div>
-        <p id="jour-total" class="jour-total"></p>
-        <p id="jour-vide" class="jour-vide" hidden>Aucun repas noté ce jour-là.</p>
-        <ul id="mosaique" class="mosaique" aria-label="Repas du jour"></ul>
+        <div id="jour-total" class="jour-total"></div>
+        <div id="jour-parties"></div>
+        <p class="aide source">Valeurs moyennes. Source : Anses. 2025. Table de composition nutritionnelle des aliments Ciqual, version du 3 novembre 2025. Détails dans les Réglages.</p>
+      </div>
 
-        <div id="annulation" class="annulation" role="status" hidden>
-          <span id="annulation-texte"></span>
-          <button type="button" id="annulation-bouton" class="bouton-texte">Annuler</button>
+      <div id="manger-ajout" hidden>
+        <button type="button" id="ajout-retour" class="bouton-texte">‹ Ma journée</button>
+        <h2 id="ajout-titre" tabindex="-1"></h2>
+        <p id="ajout-date" class="aide"></p>
+        <p id="ajout-total" class="aide"></p>
+        <p id="ajout-message" class="message" role="status"></p>
+        <form id="recherche-formulaire" class="recherche" novalidate autocomplete="off">
+          <label for="recherche" class="cache">Chercher un aliment</label>
+          <input type="text" id="recherche" enterkeyhint="search" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="100" placeholder="Chercher un aliment">
+        </form>
+        <p id="ajout-table" class="aide" role="status"></p>
+        <section id="ajout-favoris" aria-labelledby="favoris-titre" hidden>
+          <div class="ligne-titre">
+            <h3 id="favoris-titre">Repas favoris</h3>
+            <button type="button" id="favoris-gerer" class="bouton-texte">Retirer</button>
+          </div>
+          <p id="favoris-aide" class="aide"></p>
+          <ul id="favoris-liste" class="lignes"></ul>
+        </section>
+        <h3 id="resultats-titre" aria-live="polite"></h3>
+        <p id="resultats-aide" class="aide">Essaie un mot plus simple, ou crée ton aliment.</p>
+        <ul id="resultats" class="lignes"></ul>
+        <div class="pile">
+          <button type="button" id="ajout-creer" class="bouton-secondaire">Créer mon aliment</button>
+          <button type="button" id="ajout-calories" class="bouton-secondaire">Calories seulement</button>
         </div>
       </div>
 
+      <form id="manger-poids" class="formulaire" novalidate autocomplete="off" hidden>
+        <div>
+          <h2 id="poids-nom" class="nom-long" tabindex="-1"></h2>
+          <p id="poids-marques" class="marques"></p>
+          <p id="poids-pour100" class="aide"></p>
+        </div>
+        <div class="champ">
+          <label for="poids-grammes">Poids, en grammes</label>
+          <input type="text" id="poids-grammes" class="grand-champ" inputmode="decimal" maxlength="7" placeholder="0">
+          <p id="poids-boisson" class="aide">Pour cette boisson, 100 ml ≈ 100 g.</p>
+          <div id="poids-rapides" class="rapides"></div>
+        </div>
+        <div role="status">
+          <p id="poids-kcal" class="grand-chiffre"></p>
+          <p id="poids-valeurs" class="aide"></p>
+        </div>
+        <div class="champ" id="poids-deplacer">
+          <label for="poids-moment">Repas</label>
+          <select id="poids-moment"></select>
+        </div>
+        <p id="poids-erreur" class="message erreur" role="alert"></p>
+        <div class="boutons">
+          <button type="button" id="poids-annuler" class="bouton-secondaire">Annuler</button>
+          <button type="submit" id="poids-valider" class="bouton-principal">Ajouter</button>
+        </div>
+        <button type="button" id="poids-perso" class="bouton-texte">Modifier mon aliment</button>
+        <button type="button" id="poids-supprimer" class="bouton-texte danger">Supprimer de ce repas</button>
+      </form>
+
+      <form id="manger-perso" class="formulaire" novalidate autocomplete="off" hidden>
+        <div>
+          <h2 id="perso-titre" tabindex="-1"></h2>
+          <p>Recopie les valeurs pour 100 g lues sur l'emballage. Seules les calories sont obligatoires.</p>
+          <p id="perso-aide">Les repas déjà notés gardent leurs anciennes valeurs.</p>
+        </div>
+        <div class="champ">
+          <label for="perso-nom">Nom</label>
+          <input type="text" id="perso-nom" maxlength="200" placeholder="Ex. : Barre aux céréales">
+        </div>
+        <div class="champ">
+          <label for="perso-kcal">Calories pour 100 g (kcal)</label>
+          <input type="text" id="perso-kcal" inputmode="decimal" maxlength="7">
+        </div>
+        <div class="deux-champs">
+          <div class="champ">
+            <label for="perso-lipides">Lipides (g)</label>
+            <input type="text" id="perso-lipides" inputmode="decimal" maxlength="6" placeholder="Inconnu">
+          </div>
+          <div class="champ">
+            <label for="perso-glucides">Glucides (g)</label>
+            <input type="text" id="perso-glucides" inputmode="decimal" maxlength="6" placeholder="Inconnu">
+          </div>
+          <div class="champ">
+            <label for="perso-fibres">Fibres (g)</label>
+            <input type="text" id="perso-fibres" inputmode="decimal" maxlength="6" placeholder="Inconnu">
+          </div>
+          <div class="champ">
+            <label for="perso-proteines">Protéines (g)</label>
+            <input type="text" id="perso-proteines" inputmode="decimal" maxlength="6" placeholder="Inconnu">
+          </div>
+        </div>
+        <p id="perso-erreur" class="message erreur" role="alert"></p>
+        <div class="boutons">
+          <button type="button" id="perso-annuler" class="bouton-secondaire">Annuler</button>
+          <button type="submit" class="bouton-principal">Enregistrer</button>
+        </div>
+        <button type="button" id="perso-supprimer" class="bouton-texte danger">Supprimer mon aliment</button>
+      </form>
+
+      <form id="manger-calories" class="formulaire" novalidate autocomplete="off" hidden>
+        <div>
+          <h2 id="calories-titre" tabindex="-1">Calories seulement</h2>
+          <p>Pour un restaurant ou un plat inconnu.</p>
+        </div>
+        <div class="champ">
+          <label for="calories-nom">Nom</label>
+          <input type="text" id="calories-nom" maxlength="200" placeholder="Ex. : Pizza au restaurant">
+        </div>
+        <div class="champ">
+          <label for="calories-kcal">Calories en tout (kcal)</label>
+          <input type="text" id="calories-kcal" inputmode="numeric" maxlength="5" placeholder="Ex. : 850">
+        </div>
+        <div class="champ" id="calories-deplacer">
+          <label for="calories-moment">Repas</label>
+          <select id="calories-moment"></select>
+        </div>
+        <p id="calories-erreur" class="message erreur" role="alert"></p>
+        <div class="boutons">
+          <button type="button" id="calories-annuler" class="bouton-secondaire">Annuler</button>
+          <button type="submit" id="calories-valider" class="bouton-principal">Ajouter</button>
+        </div>
+        <button type="button" id="calories-supprimer" class="bouton-texte danger">Supprimer de ce repas</button>
+      </form>
+
+      <form id="manger-favori" class="formulaire" novalidate autocomplete="off" hidden>
+        <div>
+          <h2 id="favori-titre" tabindex="-1">Garder ce repas en favori</h2>
+          <ul id="favori-lignes" class="explication"></ul>
+        </div>
+        <div class="champ">
+          <label for="favori-nom">Nom du favori</label>
+          <input type="text" id="favori-nom" maxlength="100" placeholder="Ex. : Mon petit-déjeuner">
+        </div>
+        <p id="favori-erreur" class="message erreur" role="alert"></p>
+        <div class="boutons">
+          <button type="button" id="favori-annuler" class="bouton-secondaire">Annuler</button>
+          <button type="submit" class="bouton-principal">Enregistrer</button>
+        </div>
+      </form>
+
+      <div id="annulation" class="annulation" role="status" hidden>
+        <span id="annulation-texte"></span>
+        <button type="button" id="annulation-bouton" class="bouton-texte">Annuler</button>
+      </div>
+
       <form id="manger-formulaire" class="formulaire" novalidate autocomplete="off" hidden>
-        <h2 id="repas-formulaire-titre" tabindex="-1">Nouveau repas</h2>
+        <h2 id="repas-formulaire-titre" tabindex="-1"></h2>
 
         <div class="champ" role="group" aria-labelledby="photo-etiquette">
           <p id="photo-etiquette" class="etiquette">Photo <span class="facultatif">facultatif</span></p>
@@ -332,7 +461,7 @@
         </div>
 
         <div class="champ">
-          <label for="repas-texte">C'est quoi ?</label>
+          <label for="repas-texte">C'est quoi ? <span class="facultatif">ne sert pas au calcul</span></label>
           <textarea id="repas-texte" rows="4" placeholder="Ex. : Grosse assiette de pâtes, cuites au beurre"></textarea>
         </div>
 
@@ -352,7 +481,7 @@
           </div>
         </div>
 
-        <div class="champ">
+        <div class="champ" id="repas-calories-champ">
           <label for="repas-calories">Calories (kcal) <span class="facultatif">facultatif</span></label>
           <input type="text" id="repas-calories" inputmode="numeric" maxlength="5" placeholder="Ex. : 650">
         </div>
@@ -365,7 +494,7 @@
       </form>
 
       <div id="manger-detail" hidden>
-        <button type="button" id="repas-retour" class="bouton-texte">‹ Tous les repas</button>
+        <button type="button" id="repas-retour" class="bouton-texte">‹ Ma journée</button>
         <img id="repas-photo" class="photo-entiere" alt="" hidden>
         <div class="ligne-titre">
           <h2 id="repas-titre" tabindex="-1"></h2>
@@ -538,6 +667,10 @@
         <button type="button" id="reglages-objectifs" class="bouton-secondaire">Voir mes objectifs</button>
       </div>
 
+      <h2>Table des aliments</h2>
+      <p>Source : « Anses. 2025. Table de composition nutritionnelle des aliments Ciqual », <a href="https://doi.org/10.57745/RDMHWY" target="_blank" rel="noopener">doi.org/10.57745/RDMHWY</a>. Fichier du 3 novembre 2025, sous Licence Ouverte.</p>
+      <p>Foulée garde 3 395 aliments sur 3 484. Les calories suivent le règlement européen, comme sur les emballages. Une valeur notée « traces » compte pour 0, et « moins de x » pour la moitié de x. Pour 54 aliments, les calories manquaient et sont calculées. Une valeur absente reste inconnue.</p>
+
       <h2>Mon plan</h2>
       <p id="plan-etat"></p>
       <div class="pile">
@@ -628,6 +761,8 @@
   <script src="coach.js"></script>
   <script src="objectifs.js"></script>
   <script src="progres.js"></script>
+  <script src="aliments.js"></script>
+  <script src="repas.js"></script>
   <script src="storage.js"></script>
   <script src="photos.js"></script>
   <script src="brouillons.js"></script>
@@ -642,6 +777,7 @@
   <script src="assistant.js"></script>
   <script src="aujourdhui.js"></script>
   <script src="courir.js"></script>
+  <script src="aliment-ecran.js"></script>
   <script src="manger.js"></script>
   <script src="sauvegarde.js"></script>
   <script src="reglages.js"></script>

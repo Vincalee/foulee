@@ -1,9 +1,11 @@
-// Onglet Manger : la journée, les favoris, le formulaire et le détail d'un repas.
+// Onglet Manger : la journée en quatre parties, et les photos ou notes d'un repas.
+// Chercher et peser les aliments : voir aliment-ecran.js. Les calculs : voir aliments.js.
 (() => {
   const el = (id) => document.getElementById(id);
   const { creer } = Outils;
-
-  const MOMENTS = { 'petit-dejeuner': 'Petit-déjeuner', dejeuner: 'Déjeuner', diner: 'Dîner', collation: 'Collation' };
+  const { MOMENTS, ecrireKcal } = Aliments;
+  const { montrerVue } = AlimentEcran;
+  const MACROS = ['proteines', 'glucides', 'lipides'];
 
   const vues = { liste: el('manger-liste'), formulaire: el('manger-formulaire'), detail: el('manger-detail') };
   const formulaire = vues.formulaire;
@@ -17,21 +19,11 @@
   let preparation = 0;         // change à chaque photo choisie, pour ignorer les anciennes
   let photoEnPreparation = false;
   let etatInitial = '';
-  let retraitFavoris = false;
 
   // --- Mise en forme ---
 
   const jour = () => jourAffiche || Outils.dateDuJour();
-  const formaterCalories = (n) => n.toLocaleString('fr-FR') + ' kcal';
   const aDesCalories = (repas) => repas.calories !== null && repas.calories !== undefined;
-
-  function momentSelonHeure(heure) {
-    const h = Number(heure.slice(0, 2));
-    if (h >= 5 && h < 11) return 'petit-dejeuner';
-    if (h >= 11 && h < 15) return 'dejeuner';
-    if (h >= 18 && h < 23) return 'diner';
-    return 'collation';
-  }
 
   function nomDuJour(date) {
     if (date === Outils.dateDuJour()) return 'Aujourd\'hui';
@@ -39,23 +31,11 @@
     return Outils.formaterDate(date);
   }
 
-  // Une photo, ou le texte si le plat n'a pas de photo.
-  function creerVignette(plat) {
-    const vignette = creer('span', 'vignette');
-    if (plat.photoId) {
-      const image = creer('img');
-      image.alt = plat.texte || 'Photo du repas';
-      vignette.append(image);
-      Photos.afficher(image, plat.photoId);
-    } else {
-      vignette.append(creer('span', 'vignette-texte', plat.texte));
-    }
-    return vignette;
-  }
-
-  function montrerVue(nom) {
-    Object.keys(vues).forEach((cle) => { vues[cle].hidden = cle !== nom; });
-    window.scrollTo(0, 0);
+  function creerBouton(classe, nom, action) {
+    const bouton = creer('button', classe, nom);
+    bouton.type = 'button';
+    bouton.addEventListener('click', action);
+    return bouton;
   }
 
   // --- La journée ---
@@ -66,6 +46,7 @@
     zoneMessage.textContent = message || '';
     Brouillons.proposer('manger', el('manger-brouillon'), reprendreBrouillon,
       (brouillon) => Photos.nettoyer([brouillon && brouillon.photoId]));
+    Brouillons.proposer('aliment', el('aliment-brouillon'), AlimentEcran.reprendreBrouillon);
     afficherJour();
     montrerVue('liste');
   }
@@ -76,38 +57,105 @@
   }
 
   function afficherJour() {
-    const mosaique = el('mosaique');
-    const total = el('jour-total');
-    mosaique.replaceChildren();
-    total.textContent = '';
-    el('jour-titre').textContent = nomDuJour(jour());
-    el('jour-suivant').disabled = jour() >= Outils.dateDuJour();
-
+    const date = jour();
+    el('jour-titre').textContent = nomDuJour(date);
+    el('jour-suivant').disabled = date >= Outils.dateDuJour();
     try {
-      const repas = Stockage.listerRepas(jour());
-      el('jour-vide').hidden = repas.length > 0;
-      repas.forEach((r) => mosaique.append(creerCase(r)));
-
-      const comptes = repas.filter(aDesCalories);
-      if (comptes.length) {
-        const somme = comptes.reduce((s, r) => s + r.calories, 0);
-        total.textContent = formaterCalories(somme) + ', ' + comptes.length + ' repas sur ' + repas.length;
-      }
-      afficherFavoris();
+      const repas = Stockage.listerRepas(date);
+      const veille = Stockage.listerRepas(Outils.decalerDate(date, -1));
+      afficherTotal(Aliments.totaliser(repas));
+      el('jour-parties').replaceChildren(...Object.keys(MOMENTS).map((moment) => creerPartie(date, moment,
+        Repas.dansPartie(repas, date, moment), Repas.dansPartie(veille, Outils.decalerDate(date, -1), moment))));
     } catch (erreur) {
-      el('jour-vide').hidden = true;
-      el('favoris').hidden = true;
+      el('jour-total').replaceChildren();
+      el('jour-parties').replaceChildren();
       signalerDansListe(erreur);
     }
   }
 
-  function creerCase(repas) {
-    const bouton = creer('button');
-    bouton.type = 'button';
-    bouton.append(creerVignette(repas));
-    bouton.append(creer('span', 'case-titre', MOMENTS[repas.moment]));
-    bouton.append(creer('span', 'case-infos', repas.heure + (aDesCalories(repas) ? ' · ' + formaterCalories(repas.calories) : '')));
-    bouton.addEventListener('click', () => afficherDetail(repas));
+  function creerMacros(total) {
+    const ligne = creer('dl', 'macros');
+    ligne.append(...MACROS.map((n) => {
+      const bloc = creer('div');
+      const nom = Aliments.NOMS[n];
+      bloc.append(creer('dt', '', nom.charAt(0).toUpperCase() + nom.slice(1)), creer('dd', '', Aliments.ecrireTotal(total[n], n)));
+      return bloc;
+    }));
+    return ligne;
+  }
+
+  function afficherTotal(total) {
+    const contenu = [creer('p', 'grand-chiffre', total.vide ? 'Rien de compté' : Aliments.ecrireTotal(total.kcal, 'kcal'))];
+    if (!total.vide) contenu.push(creerMacros(total));
+    if (total.nonComptes) {
+      contenu.push(creer('p', 'aide', total.nonComptes === 1 ? 'Un repas noté sans calories n\'est pas compté.' : total.nonComptes + ' repas notés sans calories ne sont pas comptés.'));
+    }
+    el('jour-total').replaceChildren(...contenu);
+  }
+
+  // « Pizza au restaurant : protéines, glucides, lipides inconnus. »
+  function decrireInconnus(total) {
+    const parAliment = new Map();
+    MACROS.forEach((n) => total[n].inconnus.forEach((nom) => parAliment.set(nom, [...(parAliment.get(nom) || []), Aliments.NOMS[n]])));
+    return [...parAliment].map(([nom, valeurs]) => nom + ' : ' + valeurs.join(', ') + (valeurs.length === 1 && valeurs[0] === 'protéines' ? ' inconnues.' : ' inconnus.'));
+  }
+
+  function creerPartie(date, moment, repas, veille) {
+    const carte = creer('section', 'carte partie');
+    const total = Aliments.totaliser(repas);
+    const entete = creer('div', 'partie-entete');
+    const titre = creer('h2', '', MOMENTS[moment]);
+    titre.id = 'partie-' + moment;
+    carte.setAttribute('aria-labelledby', titre.id);
+    entete.append(titre);
+    if (!total.vide) entete.append(creer('p', 'partie-total', Aliments.ecrireTotal(total.kcal, 'kcal')));
+    carte.append(entete);
+
+    const lignes = repas.flatMap((r) => (r.aliments || []).map((l) => creerLigne(r, l)));
+    const notes = repas.filter((r) => r.texte || r.photoId || aDesCalories(r)).map(creerNote);
+    if (!total.vide) carte.append(creerMacros(total));
+    if (lignes.length || notes.length) {
+      const liste = creer('ul', 'lignes');
+      liste.append(...lignes, ...notes);
+      carte.append(liste);
+    }
+    carte.append(...decrireInconnus(total).map((t) => creer('p', 'aide', t)));
+
+    carte.append(creerBouton('bouton-secondaire bouton-carte', 'Ajouter un aliment', () => AlimentEcran.ouvrir(date, moment)));
+    const autres = creer('div', 'partie-autres');
+    autres.append(creerBouton('bouton-texte', 'Photo ou note', () => commencer(null, { date, moment })));
+    if (!total.vide) autres.append(creerBouton('bouton-texte', 'Garder en favori', () => AlimentEcran.garderEnFavori(date, moment)));
+    if (veille.some((r) => (r.aliments && r.aliments.length) || r.calories)) {
+      autres.append(creerBouton('bouton-texte', 'Copier depuis ' + (date === Outils.dateDuJour() ? 'hier' : 'la veille'), () => AlimentEcran.copierDepuisHier(date, moment)));
+    }
+    carte.append(autres);
+    return carte;
+  }
+
+  function creerLigne(repas, ligne) {
+    const bouton = creerBouton('', '', () => AlimentEcran.corriger(repas, ligne));
+    const infos = [ligne.source === 'calories' ? 'Calories seulement' : Aliments.ecrirePoids(ligne.grammes), ligne.source === 'calories' ? '' : Aliments.trouverCuisson(ligne.nom)];
+    const textes = creer('span');
+    textes.append(creer('span', 'aliment-nom', ligne.nom), creer('span', 'aliment-infos', infos.filter(Boolean).join(' · ')));
+    bouton.append(textes, creer('span', 'ligne-kcal', ecrireKcal(Aliments.calculer(ligne)[0])));
+    const element = creer('li');
+    element.append(bouton);
+    return element;
+  }
+
+  // Une photo ou un texte. Les calories écrites à la main avant la table restent comptées.
+  function creerNote(repas) {
+    const bouton = creerBouton(repas.photoId ? 'avec-photo' : '', '', () => afficherDetail(repas));
+    if (repas.photoId) {
+      const image = creer('img', 'mini-photo');
+      image.alt = repas.texte ? '' : 'Photo du repas';
+      bouton.append(image);
+      Photos.afficher(image, repas.photoId);
+    }
+    const textes = creer('span');
+    textes.append(creer('span', 'aliment-nom note', repas.texte || 'Photo'), creer('span', 'aliment-infos', repas.heure));
+    bouton.append(textes);
+    if (aDesCalories(repas)) bouton.append(creer('span', 'ligne-kcal', ecrireKcal(repas.calories)));
     const element = creer('li');
     element.append(bouton);
     return element;
@@ -116,110 +164,19 @@
   function changerJour(decalage) {
     const nouveau = Outils.decalerDate(jour(), decalage);
     jourAffiche = nouveau >= Outils.dateDuJour() ? null : nouveau;
+    AlimentEcran.fermerAnnulation();
     el('manger-message').textContent = '';
     afficherJour();
   }
-
-  // --- Favoris ---
-
-  function afficherFavoris() {
-    const favoris = Stockage.listerFavoris();
-    if (!favoris.length) retraitFavoris = false;
-    el('favoris').hidden = !favoris.length;
-    el('favoris').classList.toggle('retrait', retraitFavoris);
-    el('favoris-aide').textContent = retraitFavoris ? 'Touche le favori à retirer.' : 'Touche un favori pour l\'ajouter à maintenant.';
-    el('favoris-gerer').textContent = retraitFavoris ? 'Terminé' : 'Retirer';
-    el('favoris-liste').replaceChildren(...favoris.map((favori) => {
-      const nom = favori.texte || 'Repas en photo';
-      const bouton = creer('button');
-      bouton.type = 'button';
-      bouton.setAttribute('aria-label', (retraitFavoris ? 'Retirer des favoris : ' : 'Ajouter : ') + nom);
-      bouton.append(creerVignette(favori));
-      if (favori.photoId && favori.texte) bouton.append(creer('span', 'case-infos', favori.texte));
-      bouton.addEventListener('click', () => (retraitFavoris ? retirerFavori(favori) : ajouterDepuisFavori(favori)));
-      const element = creer('li');
-      element.append(bouton);
-      return element;
-    }));
-  }
-
-  function ajouterDepuisFavori(favori) {
-    const heure = Outils.heureActuelle();
-    let repas;
-    try {
-      repas = Stockage.enregistrerRepas({
-        date: Outils.dateDuJour(),
-        heure,
-        moment: momentSelonHeure(heure),
-        texte: favori.texte,
-        photoId: favori.photoId || null,
-        calories: aDesCalories(favori) ? favori.calories : null,
-        favoriId: favori.id
-      });
-    } catch (erreur) {
-      signalerDansListe(erreur);
-      return;
-    }
-    Outils.demanderConservation();
-    jourAffiche = null;
-    el('manger-message').textContent = '';
-    afficherJour();
-    proposerAnnulation(repas);
-  }
-
-  function retirerFavori(favori) {
-    if (!confirm('Retirer ce repas des favoris ? Les repas déjà notés restent.')) return;
-    try {
-      Stockage.supprimerFavori(favori.id);
-    } catch (erreur) {
-      signalerDansListe(erreur);
-      return;
-    }
-    Photos.nettoyer([favori.photoId]);
-    afficherFavoris();
-  }
-
-  // --- « Annuler » visible quelques secondes ---
-
-  let minuterieAnnulation;
-  let repasAnnulable = null;
-
-  function fermerAnnulation() {
-    clearTimeout(minuterieAnnulation);
-    repasAnnulable = null;
-    el('annulation').hidden = true;
-  }
-
-  function proposerAnnulation(repas) {
-    fermerAnnulation();
-    repasAnnulable = repas;
-    el('annulation-texte').textContent = 'Repas ajouté.';
-    el('annulation').hidden = false;
-    minuterieAnnulation = setTimeout(fermerAnnulation, 7000);
-  }
-
-  el('annulation-bouton').addEventListener('click', () => {
-    const repas = repasAnnulable;
-    fermerAnnulation();
-    if (!repas) return;
-    try {
-      Stockage.supprimerRepas(repas.id);
-    } catch (erreur) {
-      signalerDansListe(erreur);
-      return;
-    }
-    Photos.nettoyer([repas.photoId]);
-    afficherListe('Ajout annulé.');
-  });
 
   // --- Détail ---
 
   function afficherDetail(repas) {
-    fermerAnnulation();
+    AlimentEcran.fermerAnnulation();
     repasOuvert = repas;
     el('repas-titre').textContent = MOMENTS[repas.moment];
     el('repas-quand').textContent = Outils.formaterDate(repas.date, true) + ', ' + repas.heure;
-    el('repas-detail-calories').textContent = aDesCalories(repas) ? formaterCalories(repas.calories) : '';
+    el('repas-detail-calories').textContent = aDesCalories(repas) ? ecrireKcal(repas.calories) : '';
     el('repas-detail-texte').textContent = repas.texte;
     el('repas-detail-erreur').textContent = '';
 
@@ -360,25 +317,30 @@
     formulaire.elements.moment.value = MOMENTS[valeurs.moment] ? valeurs.moment : 'collation';
   }
 
+  // Seuls les repas d'avant la table gardent leurs calories écrites à la main.
+  const montrerCalories = () => { el('repas-calories-champ').hidden = !champs.calories.value; };
+
   function garderBrouillon() {
     if (formulaire.hidden) return;
     if (etatFormulaire() === etatInitial) Brouillons.effacer('manger');
     else Brouillons.ecrire('manger', { id: repasModifie ? repasModifie.id : null, champs: lireFormulaire(), photoId, momentChoisi });
   }
 
-  function ouvrirFormulaire(repas) {
-    fermerAnnulation();
+  // « lieu » : le jour et la partie de la journée d'où vient l'ajout.
+  function ouvrirFormulaire(repas, lieu) {
+    AlimentEcran.fermerAnnulation();
     repasModifie = repas;
-    momentChoisi = Boolean(repas);
-    const heure = Outils.heureActuelle();
-    el('repas-formulaire-titre').textContent = repas ? 'Modifier le repas' : 'Nouveau repas';
+    momentChoisi = true;
+    const { date, moment } = lieu || { date: jour(), moment: 'dejeuner' };
+    el('repas-formulaire-titre').textContent = repas ? 'Modifier le repas' : 'Photo ou note';
     el('repas-erreur').textContent = '';
     signalerPhoto('');
     preparation++;
     finirPreparation();
     remplirFormulaire(repas
       ? { ...repas, calories: aDesCalories(repas) ? repas.calories : '' }
-      : { date: Outils.dateDuJour(), heure, moment: momentSelonHeure(heure) });
+      : { date, heure: Repas.heurePour(date, moment), moment });
+    montrerCalories();
     definirPhoto(repas ? repas.photoId || null : null);
     etatInitial = etatFormulaire();
     montrerVue('formulaire');
@@ -396,6 +358,7 @@
     }
     ouvrirFormulaire(repas);
     remplirFormulaire(brouillon.champs);
+    montrerCalories();
     momentChoisi = Boolean(brouillon.momentChoisi);
     definirPhoto(brouillon.photoId || null);
   }
@@ -449,19 +412,17 @@
     Outils.demanderConservation();
     document.activeElement.blur();
     jourAffiche = valeurs.date === Outils.dateDuJour() ? null : valeurs.date;
-    afficherListe(repasModifie ? 'Repas modifié.' : 'Repas enregistré.');
+    afficherListe(repasModifie ? 'Repas modifié.' : 'Enregistré.');
   }
 
   // --- Boutons ---
 
-  el('bouton-ajouter-repas').addEventListener('click', () => commencer(null));
-
-  function commencer(repas) {
+  function commencer(repas, lieu) {
     const ancien = Brouillons.lire('manger');
     if (!Brouillons.peutCommencer('manger')) return;
     Brouillons.effacer('manger');
     if (ancien) Photos.nettoyer([ancien.photoId]);
-    ouvrirFormulaire(repas);
+    ouvrirFormulaire(repas, lieu);
   }
 
   formulaire.addEventListener('submit', (event) => {
@@ -471,7 +432,7 @@
   formulaire.addEventListener('change', (event) => {
     if (event.target.name === 'moment') momentChoisi = true;
     if (event.target === champs.heure && champs.heure.value && !momentChoisi) {
-      formulaire.elements.moment.value = momentSelonHeure(champs.heure.value);
+      formulaire.elements.moment.value = Repas.momentSelonHeure(champs.heure.value);
     }
   });
   ['input', 'change'].forEach((type) => formulaire.addEventListener(type, garderBrouillon));
@@ -499,18 +460,19 @@
 
   el('jour-precedent').addEventListener('click', () => changerJour(-1));
   el('jour-suivant').addEventListener('click', () => changerJour(1));
-  el('favoris-gerer').addEventListener('click', () => {
-    retraitFavoris = !retraitFavoris;
-    afficherFavoris();
-  });
 
-  // Toucher l'onglet ramène à la liste. Un formulaire commencé, lui, reste ouvert.
+  // Toucher l'onglet ramène à la journée. Un formulaire commencé, lui, reste ouvert.
   document.querySelector('.onglets [data-page="manger"]').addEventListener('click', () => {
-    if (formulaire.hidden) afficherListe();
+    if (formulaire.hidden && !AlimentEcran.saisieEnCours()) afficherListe();
   });
+  document.addEventListener('foulee:page', () => {
+    if (!el('page-manger').hidden) AlimentEcran.chargerTable();
+  });
+  // aliment-ecran.js a fini : retour à la journée.
+  document.addEventListener('foulee:manger-jour', (event) => afficherListe(event.detail));
 
   document.addEventListener('foulee:donnees-restaurees', () => {
-    fermerAnnulation();
+    AlimentEcran.fermerAnnulation();
     if (formulaire.hidden) afficherListe();
   });
 
@@ -521,5 +483,6 @@
 
   Outils.cacherOngletsPendantSaisie(formulaire);
   afficherListe();
+  if (!el('page-manger').hidden) AlimentEcran.chargerTable();
   Photos.nettoyer();
 })();

@@ -2,7 +2,7 @@
   "application": "foulee-recent",
   "version": 1,
   "envoyeLe": "2026-12-22T11:20:00.000Z",
-  "appli": "étape 10",
+  "appli": "étape 11",
   "periode": { "debut": "2026-09-24", "fin": "2026-12-22" },
   "sorties": [
     { "id": "exemple-2", "date": "2026-12-18", "heure": "18:10", "type": "route", "distanceKm": 6, "dureeSec": 2160, "fcMoyenne": 148, "effort": 5, "texte": "Un peu raide au début.", "douleur": { "endroit": "mollet", "cote": "gauche", "intensite": 2 } },
@@ -19,7 +19,13 @@
   ],
   "repas": [
     { "date": "2026-12-21", "heure": "12:30", "moment": "dejeuner", "texte": "Riz, poulet et légumes", "calories": 650 },
-    { "date": "2026-12-22", "heure": "08:00", "moment": "petit-dejeuner", "texte": "Pain et confiture" }
+    { "date": "2026-12-22", "heure": "08:00", "moment": "petit-dejeuner",
+      "aliments": [
+        { "nom": "Banane, chair sans peau, crue", "grammes": 120, "calories": 105.1, "proteines": 1.3, "glucides": 23.6, "lipides": 0.3 },
+        { "nom": "Barre inventée", "grammes": 40, "calories": 160, "glucides": 24 },
+        { "nom": "Boisson au café", "calories": 90 }
+      ],
+      "totaux": { "calories": 355.1, "proteines": 1.3, "glucides": 47.6, "lipides": 0.3, "auMoins": ["proteines", "glucides", "lipides"] } }
   ],
   "plan": {
     "nom": "Plan inventé, pour les essais",

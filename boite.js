@@ -3,6 +3,8 @@
 const Boite = (() => {
   const JOURS_RECENTS = 90;
   const TAILLE_MAXIMUM = 900000; // en octets, comme dans le relais
+  const TAILLE_PRUDENTE = 880000; // garde un peu de place pour l'heure d'envoi
+  const JOURS_ALIMENTS = 30; // si l'envoi est trop gros, les aliments plus anciens laissent la place aux totaux
   const ACTIONS_PERMISES = ['deplacer', 'passer', 'remettre'];
   const PROPOSITIONS_MAXIMUM = 50;
   const CHANGEMENTS_MAXIMUM = 50;
@@ -39,11 +41,37 @@ const Boite = (() => {
     return matin;
   }
 
+  // Les totaux d'un repas. « auMoins » : les valeurs où il manque un aliment.
+  function decrireTotaux(repas) {
+    const total = Aliments.totaliser([repas]);
+    if (total.vide) return {};
+    const noms = { kcal: 'calories', proteines: 'proteines', glucides: 'glucides', lipides: 'lipides' };
+    const totaux = {};
+    const auMoins = [];
+    Object.entries(noms).forEach(([n, nom]) => {
+      if (total[n].connus) totaux[nom] = Aliments.arrondir(total[n].valeur);
+      if (total[n].inconnus.length) auMoins.push(nom);
+    });
+    return { totaux: { ...totaux, ...(auMoins.length ? { auMoins } : {}) } };
+  }
+
+  function decrireAliment(ligne) {
+    const [calories, proteines, glucides, lipides] = Aliments.calculer(ligne).map(Aliments.arrondir);
+    return garder({ nom: ligne.nom, grammes: ligne.grammes, calories, proteines, glucides, lipides },
+      ['nom', 'grammes', 'calories', 'proteines', 'glucides', 'lipides']);
+  }
+
+  const decrireRepas = (repas, avecAliments) => ({
+    ...garder(repas, ['date', 'heure', 'moment', 'texte', 'calories']),
+    ...(avecAliments && repas.aliments ? { aliments: repas.aliments.map(decrireAliment) } : {}),
+    ...decrireTotaux(repas)
+  });
+
   // Tout, sauf l'heure de l'envoi : elle est ajoutée au dernier moment, pour savoir si le reste a changé.
   function preparerRecent(donnees, aujourdhui, propositions, avertissements) {
     const debut = Outils.decalerDate(aujourdhui, 1 - JOURS_RECENTS);
     const recents = (liste) => liste.filter((e) => e.date >= debut).sort(parDate);
-    return {
+    const recent = {
       application: 'foulee-recent',
       version: 1,
       appli: Outils.VERSION,
@@ -57,7 +85,7 @@ const Boite = (() => {
       activites: recents(donnees.activites).map((a) => garder(a, ['date', 'heure', 'type', 'distanceKm', 'dureeSec', 'fcMoyenne', 'calories'])),
       jours: recents(donnees.jours).map((j) => garder(j, ['date', 'pas', 'sommeilSec', 'sommeilScore', 'vfc', 'vfcBas', 'vfcHaut', 'fcRepos', 'batterieReveil'])),
       matins: recents(donnees.points).map(decrireMatin),
-      repas: recents(donnees.repas).map((r) => garder(r, ['date', 'heure', 'moment', 'texte', 'calories'])),
+      repas: recents(donnees.repas).map((r) => decrireRepas(r, true)),
       plan: donnees.plan,
       changementsDuPlan: donnees.changements,
       objectifs: donnees.objectifs.map((o) => ({
@@ -67,6 +95,9 @@ const Boite = (() => {
       propositions,
       avertissements
     };
+    if (new TextEncoder().encode(JSON.stringify(recent)).length <= TAILLE_PRUDENTE) return recent;
+    const debutAliments = Outils.decalerDate(aujourdhui, 1 - JOURS_ALIMENTS);
+    return { ...recent, alimentsDepuis: debutAliments, repas: recents(donnees.repas).map((r) => decrireRepas(r, r.date >= debutAliments)) };
   }
 
   // Les sorties plus anciennes, en lignes de chiffres. Sans récit.

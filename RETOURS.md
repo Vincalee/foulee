@@ -2,6 +2,85 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Étape 11 : composer ses repas avec des aliments
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+Le relais n'a pas changé : rien à refaire chez Cloudflare.
+
+### La table des aliments
+
+| | |
+|---|---|
+| Source | Anses. 2025. Table de composition nutritionnelle des aliments Ciqual, https://doi.org/10.57745/RDMHWY |
+| Version | Ciqual 2025, fichier du 3 novembre 2025 |
+| Licence | Licence Ouverte : réutilisation permise, avec la source et la version, sans dénaturer les données |
+| Aliments gardés | **3 395** sur 3 484 |
+| Calories calculées | 54 |
+| Aliments exclus | 89, faute de calories |
+| Poids | 266 Ko, environ 77 Ko une fois compressé pour le téléchargement |
+
+- [`aliments.json`](aliments.json) est la table, [`table-aliments/creer-aliments.ps1`](table-aliments/creer-aliments.ps1) le programme qui la fabrique.
+- La source et la version sont affichées dans Manger et dans les Réglages, avec les valeurs adaptées (traces, « < x », calories calculées).
+- **La formule 4/4/9/2 oublie l'alcool.** Elle donnait 0 kcal à un calvados. Sans calories dans la source, un aliment n'est donc gardé que si l'Anses y note 0 g d'alcool. Trois sont exclus pour cela : « Eau de vie type calvados », « Pastis, prêt à boire (1+ 5) » et « Baba au rhum, artisanal ».
+
+### Ce qui a été fait
+
+- **Manger** : quatre parties, recherche, poids, correction avec « Annuler », « Créer mon aliment », « Calories seulement », repas favoris, « Copier depuis hier », photo ou note à part.
+- **Affichage** : « 10,3 km » et « 1 h 00 » partout.
+- **Données en version 7** : `repas[].aliments`, `favoris[].aliments` et `alimentsPerso`. Chaque aliment garde une copie de son nom et de ses valeurs pour 100 g.
+- **`recent.json`** : `repas[].aliments` et `repas[].totaux`. `auMoins` nomme les totaux où il manque une valeur. L'[exemple](exemples/recent-exemple.json) est à jour.
+
+| Fichier | Rôle |
+|---|---|
+| [`aliments.js`](aliments.js) | Les calculs et la recherche |
+| [`repas.js`](repas.js) | Ajouter, corriger, déplacer, copier |
+| [`aliment-ecran.js`](aliment-ecran.js) | Recherche, poids, aliment créé, favori |
+| [`manger.js`](manger.js) | La journée, les photos et les notes |
+
+### Les trois premiers résultats de chaque recherche
+
+| Recherche | 1 | 2 | 3 |
+|---|---|---|---|
+| pates | Pâtes sèches, standard, cuites, sans sel ajouté | Pâté (aliment moyen) | Pâté ou terrine de campagne |
+| pâtes | Pâtes sèches, standard, cuites, sans sel ajouté | Pâtes sèches, aux oeufs, cuites, sans sel ajouté | Pâtes fraîches, aux oeufs, cuites, sans sel ajouté |
+| poulet roti | Poulet, viande et peau rôties/cuites au four | Poulet, cuisse, viande rôtie/cuite au four | Poulet, aile, viande et peau rôties/cuites au four |
+| oeuf | Oeuf dur | Oeuf poché | Oeuf à la coque |
+| œuf | Oeuf dur | Oeuf poché | Oeuf à la coque |
+| riz | Riz blanc, cuit, sans sel ajouté | Riz thaï, cuit, sans sel ajouté | Riz rouge, cuit, sans sel ajouté |
+| banane | Banane, chair sans peau, crue | Banane plantain, crue | Banane plantain, cuite |
+| yaourt | Yaourt ou lait fermenté, nature | Yaourt ou lait fermenté, nature, 0% MG | Yaourt ou lait fermenté, nature ou aux fruits (aliment moyen) |
+| pain | Pain (aliment moyen) | Pain blanc, sans sel ajouté | Pain blanc (par ex. : baguette, boule…) |
+
+### À relire en priorité : là où la consigne laissait un choix
+
+1. **Protéines** : la table donne deux calculs. Foulée prend celui du règlement européen (azote x 6,25), comme pour les calories et les emballages.
+2. **Le cuit passe avant le cru** pour les céréales, les viandes, les poissons, les œufs et certains légumes, comme les pommes de terre.
+3. **La table est téléchargée avec l'appli**, pour marcher sans connexion même si Manger n'a jamais été ouvert. Elle n'est lue qu'à l'ouverture de Manger.
+4. **« 100 ml ≈ 100 g »** apparaît aussi pour les jus, sodas, boissons végétales, bières et vins. Pas pour les sirops, les huiles ni les alcools forts.
+5. **Poids** : plus de 0, jusqu'à 5 000 g. « Calories seulement » : jusqu'à 10 000 kcal.
+6. **Mon aliment** : refusé au-dessus de 900 kcal pour 100 g, pour repérer les kJ recopiés par erreur. Le modifier ne change pas les repas déjà notés.
+7. **Anciens repas et favoris** : leurs calories comptent, leurs protéines, glucides et lipides sont « inconnus ». Un ancien repas sans calories est signalé sous le total.
+8. **Photo ou note** : plus de champ « calories », sauf sur un ancien repas qui en avait.
+9. **`recent.json` trop gros** : les aliments des 30 derniers jours restent, les totaux restent partout, et `alimentsDepuis` donne la date.
+10. **Après minuit**, un ajout déjà commencé va dans le jour choisi au départ.
+
+### Ce qui a été vérifié sur le PC, avec des repas inventés
+
+938 contrôles réussis : 137 nouveaux, et les 801 des étapes 5 à 10.
+
+- **Table** : 27 aliments courants relevés à la main sur le site de l'Anses, tous identiques.
+- **Calculs** : arrondis, inconnus, traces, poids à virgule, poids nul ou absurde.
+- **Recherche** : environ 2 ms par recherche dans la table entière.
+- **Taille de `recent.json`** : 338 Ko pour 90 jours à 24 aliments par jour. Avec 120 aliments par jour, le détail se réduit à 30 jours et le fichier fait 525 Ko.
+- **Anciennes données** : version 6, favoris et photos visibles et comptés, sauvegarde aller-retour. À part : une sauvegarde de chaque version, de 2 à 6, est relue avec ses repas et ses favoris. La version 1 date d'avant les repas.
+- **Écrans** : ajout à la suite, correction, déplacement, annulation, brouillon, minuit, un an de repas. Affichage en 414 x 896, et avec 560 de haut pour imiter le clavier ouvert.
+- À part, serveur coupé : la recherche marche avec les 3 395 aliments.
+
+**Pas vérifié :** l'iPhone, son vrai clavier et VoiceOver.
+
+**À savoir :** un an à 12 aliments par jour prend environ 0,8 million de caractères sur le téléphone. La place totale dépend de Safari, souvent autour de 5 millions, partagée avec les courses. Ce n'est pas un problème aujourd'hui, mais il faudra y penser dans quelques années.
+
 ## 22 décembre 2026 — Étape 10 : l'écran Progrès et mes objectifs
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/

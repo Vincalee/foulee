@@ -5,7 +5,7 @@ const Stockage = (() => {
   const CLE = 'foulee-donnees';
   const CLE_RESERVE = 'foulee-reserve';
   const PLACE_GARDEE = 300000; // en caractères
-  const VERSION = 6; // à augmenter si la forme des données change, avec une étape dans mettreAJour
+  const VERSION = 7; // à augmenter si la forme des données change, avec une étape dans mettreAJour
 
   const ENDROITS = Object.keys(Outils.ENDROITS);
   const COTES = ['gauche', 'droite', 'deux'];
@@ -58,7 +58,8 @@ const Stockage = (() => {
       && estIdentifiant(p.id)
       && typeof p.texte === 'string'
       && videOu(p.photoId, estIdentifiant)
-      && videOu(p.calories, entierEntre(0, 10000));
+      && videOu(p.calories, entierEntre(0, 10000))
+      && videOu(p.aliments, Aliments.lignesValides);
   }
 
   function repasValide(r) {
@@ -136,7 +137,8 @@ const Stockage = (() => {
       && (d.plan === null || Plan.estValide(d.plan))
       && listeValide(d.changements, Plan.changementValide)
       && Array.isArray(d.points) && d.points.every(pointValide) && datesUniques(d.points)
-      && Objectifs.listeValide(d.objectifs);
+      && Objectifs.listeValide(d.objectifs)
+      && listeValide(d.alimentsPerso, Aliments.persoValide);
   }
 
   // Version 1 : seulement des sorties. Version 2 : les repas et les favoris en plus.
@@ -144,6 +146,7 @@ const Stockage = (() => {
   // Version 4 : les autres activités, et les pas, le sommeil et la forme de chaque jour.
   // Version 5 : le plan d'entraînement, ses changements, et les points du matin.
   // Version 6 : les objectifs, et le test seul dans une sortie.
+  // Version 7 : les aliments d'un repas ou d'un favori, et les aliments créés à la main. Les anciens repas ne changent pas.
   function mettreAJour(donnees) {
     let d = donnees;
     if (estObjet(d) && d.version === 1) d = { ...d, version: 2, repas: [], favoris: [] };
@@ -151,6 +154,7 @@ const Stockage = (() => {
     if (estObjet(d) && d.version === 3) d = { ...d, version: 4, activites: [], jours: [] };
     if (estObjet(d) && d.version === 4) d = { ...d, version: 5, plan: null, changements: [], points: [] };
     if (estObjet(d) && d.version === 5) d = { ...d, version: 6, objectifs: [] };
+    if (estObjet(d) && d.version === 6) d = { ...d, version: 7, alimentsPerso: [] };
     return d;
   }
 
@@ -432,8 +436,34 @@ const Stockage = (() => {
   const enregistrerRepas = (repas) => enregistrerDans('repas', { estimation: null, ...repas }, repasValide);
   const supprimerRepas = (id) => supprimerDans('repas', id);
 
+  // « changer » reçoit la liste des repas et renvoie la nouvelle, sans modifier l'ancienne. Voir repas.js.
+  // Renvoie de quoi annuler : seuls les repas touchés reviennent, les autres gardent leurs changements plus récents.
+  function changerRepas(changer) {
+    const donnees = lire();
+    const avant = donnees.repas;
+    const apres = changer(avant);
+    if (!listeValide(apres, repasValide)) throw new Error('Une des valeurs n\'est pas valide.');
+    ecrire({ ...donnees, repas: apres });
+    const anciens = avant.filter((r) => !apres.includes(r));
+    const nouveaux = new Set(apres.filter((r) => !avant.includes(r)).map((r) => r.id));
+    return () => {
+      const actuelles = lire();
+      const remis = new Set(anciens.map((r) => r.id));
+      actuelles.repas = [...actuelles.repas.filter((r) => !nouveaux.has(r.id) && !remis.has(r.id)), ...anciens];
+      ecrire(actuelles);
+    };
+  }
+
+  function changerAlimentsPerso(changer) {
+    const donnees = lire();
+    donnees.alimentsPerso = changer(donnees.alimentsPerso);
+    if (!listeValide(donnees.alimentsPerso, Aliments.persoValide)) throw new Error('Une des valeurs n\'est pas valide.');
+    ecrire(donnees);
+  }
+
   // --- Favoris ---
 
+  const enregistrerFavori = (favori) => enregistrerDans('favoris', favori, platValide);
   const listerFavoris = () => lire().favoris.sort(parCreation);
   const supprimerFavori = (id) => supprimerDans('favoris', id);
 
@@ -478,8 +508,8 @@ const Stockage = (() => {
     importer, ajouterCourse, reunirCourse,
     listerActivites, supprimerActivite, enregistrerJours,
     remplacerPlan, supprimerPlan, adapterPlan, enregistrerPoint, changerObjectifs, enregistrerTest,
-    listerRepas, trouverRepas, enregistrerRepas, supprimerRepas,
-    listerFavoris, ajouterFavori, supprimerFavori,
+    listerRepas, trouverRepas, enregistrerRepas, supprimerRepas, changerRepas, changerAlimentsPerso,
+    listerFavoris, ajouterFavori, enregistrerFavori, supprimerFavori,
     photosUtilisees, verifierDonnees, remplacer
   };
 })();

@@ -22,7 +22,7 @@ const Plan = (() => {
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === texte;
   }
 
-  const formaterKm = (km) => km.toLocaleString('fr-FR', { maximumFractionDigits: 3 }) + ' km';
+  const formaterKm = (km) => km.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' km';
 
   // --- Vérifier un fichier ---
 

@@ -4,7 +4,7 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
 ## Consigne 11 — 22 décembre 2026 — Composer ses repas avec des aliments
 
-**Statut : à faire**
+**Statut : faite**
 
 ### Retour sur l'étape 10
 
