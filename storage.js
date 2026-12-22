@@ -441,18 +441,22 @@ const Stockage = (() => {
 
   // « changer » reçoit la liste des repas et renvoie la nouvelle, sans modifier l'ancienne. Voir repas.js.
   // Renvoie de quoi annuler : seuls les repas touchés reviennent, les autres gardent leurs changements plus récents.
-  function changerRepas(changer) {
+  // « nouveauxPerso » : des aliments à ajouter à « Mes aliments » dans la même écriture. Tout est enregistré, ou rien.
+  function changerRepas(changer, nouveauxPerso = []) {
     const donnees = lire();
     const avant = donnees.repas;
     const apres = changer(avant);
     if (!listeValide(apres, repasValide)) throw new Error('Une des valeurs n\'est pas valide.');
-    ecrire({ ...donnees, repas: apres });
+    const alimentsPerso = [...donnees.alimentsPerso, ...nouveauxPerso];
+    if (!listeValide(alimentsPerso, Aliments.persoValide)) throw new Error('Une des valeurs n\'est pas valide.');
+    ecrire({ ...donnees, repas: apres, alimentsPerso });
     const anciens = avant.filter((r) => !apres.includes(r));
     const nouveaux = new Set(apres.filter((r) => !avant.includes(r)).map((r) => r.id));
     return () => {
       const actuelles = lire();
       const remis = new Set(anciens.map((r) => r.id));
       actuelles.repas = [...actuelles.repas.filter((r) => !nouveaux.has(r.id) && !remis.has(r.id)), ...anciens];
+      actuelles.alimentsPerso = actuelles.alimentsPerso.filter((a) => !nouveauxPerso.some((n) => n.id === a.id));
       ecrire(actuelles);
     };
   }

@@ -2,6 +2,65 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Étape 13 : l'assistant prépare les repas
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+Le relais n'a pas changé : rien à refaire chez Cloudflare.
+
+### Ce qui a été fait
+
+- **La carte du repas**, en haut d'Aujourd'hui et de Manger : titre, message, jour, aliments avec poids et calories, total, **Ajouter à mon dîner** et **Refuser**.
+- **Avant d'accepter** : toucher un aliment pour changer son poids ou le retirer. Un aliment retiré peut être remis.
+- **Déjà noté** : l'aliment est signalé sur la carte. « Ajouter » demande alors : seulement le reste, ou tout quand même.
+- **« Annuler »** pendant 7 secondes : le repas et « Mes aliments » reviennent comme avant, et la carte réapparaît.
+- **Une proposition mal formée ou d'un genre inconnu est ignorée seule.** Les autres restent affichées.
+- **La boîte est lue** à chaque ouverture et à chaque retour, au plus une fois par minute. **« Chercher un message »** lit tout de suite. L'envoi garde ses 10 minutes.
+- **« ½ »** donne ½ quand le nombre est à 1 et n'a pas été touché.
+- **Données** : toujours en version 8. Les sauvegardes ne changent pas.
+
+| Fichier | Rôle |
+|---|---|
+| [`repas-propose.js`](repas-propose.js) | Nouveau : la carte, les changements et l'ajout |
+| [`boite.js`](boite.js) | Vérifie le repas reçu |
+| [`assistant.js`](assistant.js) | Lecture plus fréquente, réponses, « Chercher un message » |
+
+### Pour l'assistant : écrire un repas
+
+- Exemple complet : [`propositions-exemple.json`](exemples/propositions-exemple.json). Réponses et `mesAliments` : [`recent-exemple.json`](exemples/recent-exemple.json).
+- `propositions[].reponse` pour un repas : `ajoutee`, `modifiee` (avec `modifications`, en clair), `refusee`, `plus-valable` ou `en-attente`.
+- `mesAliments[]` a la même forme que dans une proposition : `nom` et `pour100`. Renvoyé tel quel, l'aliment est reconnu.
+- `unite` et `nombre` vont ensemble. Si l'unité existe dans `portions.json`, celle de Foulée est utilisée.
+- `grammes` et `calories` sont des nombres, pas des textes. Pour 100 g : 900 kcal au plus, 100 g par valeur, 105 g en tout.
+- `repas` et `changements` ne vont pas dans la même proposition.
+
+### À relire en priorité : là où la consigne laissait un choix
+
+1. **Code absent de la table** : la ligne est signalée et n'est pas ajoutée, mais le reste du repas peut l'être. La réponse est alors `modifiee`. Si aucun code n'est connu, la carte est « plus valable ».
+2. **Une seule valeur absurde** fait ignorer tout le repas : un total faux serait pire.
+3. **Date future ou de plus de 30 jours** : carte « Plus valable », avec la raison, pour que l'assistant le sache.
+4. **Poids changé sur la carte** : l'aliment passe en grammes et perd son nombre d'unités. Sur l'écran du poids, rien ne change.
+5. **Aliment envoyé en grammes, sans unité** : il ne change pas le choix habituel de Vincent entre grammes et unités.
+6. **Aliment d'emballage sans `garder`** : il est dans le repas et dans les récents, mais pas dans « Mes aliments ».
+7. **Même nom, autres valeurs** : c'est un nouvel aliment dans « Mes aliments ». Les majuscules ne comptent pas.
+8. **Genre inconnu** : une proposition sans `repas` ni `changements`, mais avec un `genre`, un `type` ou un autre bloc de données.
+9. **Les cartes de repas passent avant** les autres messages dans Aujourd'hui.
+10. **La barre « Annuler »** est maintenant visible sur tous les écrans, pas seulement dans Manger.
+
+### Ce qui a été vérifié, avec un faux relais et des repas inventés
+
+121 contrôles réussis, dans un navigateur Chromium.
+
+- **Format** : chaque sorte d'aliment, 29 propositions mal formées, chacune à côté d'une bonne, code inconnu, dates limites, HTML affiché comme du texte.
+- **Gestes** : ajout, modification, retrait, refus, annulation, doublons, double appui, minuit, sans internet, téléphone plein, table illisible.
+- **Échanges** : une lecture par minute, bouton, envoi à 10 minutes, envoi demandé pendant une lecture, arrêt. Ni mot de passe ni adresse du relais dans les envois.
+- **Plan et repas dans le même fichier** : messages, changement de plan et nouveau plan marchent comme avant.
+- **Sauvegarde** relue, ouverture sans connexion et affichage en 414 x 896.
+
+**Pas refait : les 1 010 contrôles des étapes 5 à 12.** Ils ne sont pas dans le dépôt et je n'y avais pas accès.
+
+**Pas encore vérifié : l'iPhone, le vrai relais et le vrai GitHub.**
+
 ## 22 décembre 2026 — Étape 12 : compter en unités
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/

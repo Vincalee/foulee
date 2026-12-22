@@ -52,7 +52,8 @@ const Portions = (() => {
   // Le bouton « plus » compte en entiers. Le bouton « moins » descend jusqu'à une demie.
   const ajouterUn = (n) => (n < 1 ? 1 : Math.min(NOMBRE_MAXIMUM, n + 1));
   const enleverUn = (n) => (n > 1 ? Math.max(0.5, n - 1) : 0.5);
-  const changerDemi = (n) => (n % 1 === 0.5 ? (n === 0.5 ? 1 : n - 0.5) : Math.floor(n) + 0.5);
+  // Tant que le « 1 » affiché au départ n'a pas été touché, « ½ » veut dire une moitié.
+  const changerDemi = (n, touche) => (n === 1 && !touche ? 0.5 : n % 1 === 0.5 ? (n === 0.5 ? 1 : n - 0.5) : Math.floor(n) + 0.5);
 
   const calculerGrammes = (unite, nombre) => Math.round(unite.grammes * nombre * 100) / 100;
 

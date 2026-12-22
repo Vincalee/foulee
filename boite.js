@@ -8,6 +8,9 @@ const Boite = (() => {
   const ACTIONS_PERMISES = ['deplacer', 'passer', 'remettre'];
   const PROPOSITIONS_MAXIMUM = 50;
   const CHANGEMENTS_MAXIMUM = 50;
+  const ALIMENTS_MAXIMUM = 40;
+  const JOURS_REPAS = 30; // un repas proposé peut dater de 30 jours au plus
+  const CLES_CONNUES = ['id', 'creeLe', 'titre', 'message', 'changements', 'repas'];
 
   const estObjet = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
   const estTexte = (v, maximum) => typeof v === 'string' && v.trim() !== '' && v.length <= maximum;
@@ -94,6 +97,8 @@ const Boite = (() => {
         ...garder(o, ['id', 'genre', 'nom', 'distanceKm', 'date', 'dateConfirmee', 'tempsViseSec', 'tempsIdealSec', 'allureSec', 'fc', 'principal']),
         ...(o.termine ? { termine: garder(o.termine, ['le', 'issue', 'tempsSec', 'sortieId']) } : {})
       })),
+      // Avec la même forme que dans une proposition de repas, pour les réutiliser. « null » : valeur inconnue.
+      mesAliments: donnees.alimentsPerso.map((a) => ({ nom: a.nom, pour100: Object.fromEntries(Aliments.NUTRIMENTS.map((n, i) => [n, a.pour100[i]])) })),
       propositions,
       avertissements
     };
@@ -131,18 +136,82 @@ const Boite = (() => {
 
   // --- Ce qui arrive ---
 
+  const deuxDecimales = (v) => Math.round(v * 100) / 100;
+  const nombreEntre = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
+
+  // Les valeurs pour 100 g d'un emballage, avec les mêmes limites que « Créer mon aliment ». null si elles sont absurdes.
+  function lirePour100(p) {
+    if (!estObjet(p) || !nombreEntre(p.kcal, 0, 900)) return null;
+    const valeurs = Aliments.NUTRIMENTS.map((n) => (p[n] === undefined ? null : p[n]));
+    if (!valeurs.slice(1).every((v) => v === null || nombreEntre(v, 0, 100))) return null;
+    if (valeurs.slice(1).reduce((s, v) => s + (v || 0), 0) > 105) return null;
+    return valeurs.map((v) => (v === null ? null : deuxDecimales(v)));
+  }
+
+  // Renvoie { code ou nom, grammes ou calories… }, ou null si l'aliment est mal formé.
+  // Avec un code, le nom et les valeurs du message ne sont même pas gardés.
+  function lireAliment(a) {
+    if (!estObjet(a)) return null;
+    const avecCode = a.code !== undefined;
+    if (avecCode ? !(Number.isInteger(a.code) && a.code > 0) : !estTexte(a.nom, 200)) return null;
+    const nom = avecCode ? null : a.nom.trim().replace(/\s+/g, ' ');
+    if (!avecCode && a.calories !== undefined) {
+      const calories = Number.isFinite(a.calories) ? Math.round(a.calories) : 0;
+      return a.pour100 === undefined && nombreEntre(calories, 1, Aliments.KCAL_MAXIMUM) ? { nom, calories } : null;
+    }
+    const grammes = Number.isFinite(a.grammes) ? deuxDecimales(a.grammes) : 0;
+    if (!Aliments.grammesValides(grammes)) return null;
+    const lu = { grammes };
+    if (a.unite !== undefined || a.nombre !== undefined) {
+      if (!estTexte(a.unite, 60) || !Portions.nombreValide(a.nombre)) return null;
+      Object.assign(lu, { unite: a.unite.trim(), nombre: a.nombre });
+    }
+    if (avecCode) return { code: a.code, ...lu };
+    const pour100 = lirePour100(a.pour100);
+    if (!pour100 || (a.garder !== undefined && typeof a.garder !== 'boolean')) return null;
+    return { nom, ...lu, garder: a.garder === true, pour100 };
+  }
+
+  function dateExiste(date) {
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    const d = new Date(date + 'T00:00:00Z');
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === date;
+  }
+
+  function lireRepas(r) {
+    if (!estObjet(r) || !dateExiste(r.date) || !Object.hasOwn(Aliments.MOMENTS, r.moment)
+      || !Array.isArray(r.aliments) || !r.aliments.length || r.aliments.length > ALIMENTS_MAXIMUM) return null;
+    const aliments = r.aliments.map(lireAliment);
+    return aliments.every(Boolean) ? { date: r.date, moment: r.moment, aliments } : null;
+  }
+
+  // Un repas correct peut devenir trop vieux en attendant une réponse. Vide s'il est encore valable.
+  function trouverRaison(repas, aujourdhui) {
+    if (repas.date > aujourdhui) return 'ce repas est daté du ' + Outils.formaterJour(repas.date) + ', dans le futur.';
+    if (repas.date < Outils.decalerDate(aujourdhui, -JOURS_REPAS)) return 'ce repas a plus de ' + JOURS_REPAS + ' jours.';
+    return '';
+  }
+
+  // Une proposition d'un genre que cette version ne connaît pas : l'afficher comme un simple message serait trompeur.
+  const genreInconnu = (p) => p.changements === undefined && p.repas === undefined
+    && Object.keys(p).some((nom) => !CLES_CONNUES.includes(nom) && (['genre', 'type'].includes(nom) || (typeof p[nom] === 'object' && p[nom] !== null)));
+
   function lireProposition(p) {
     if (!estObjet(p) || !estTexte(p.id, 100) || !estTexte(p.titre, 200)
       || typeof p.creeLe !== 'string' || Number.isNaN(Date.parse(p.creeLe))
-      || (p.message !== undefined && (typeof p.message !== 'string' || p.message.length > 5000))) return null;
+      || (p.message !== undefined && (typeof p.message !== 'string' || p.message.length > 5000))
+      || genreInconnu(p)) return null;
     const changements = p.changements === undefined ? [] : p.changements;
     if (!Array.isArray(changements) || changements.length > CHANGEMENTS_MAXIMUM) return null;
     const corrects = changements.every((c) => estObjet(c) && estTexte(c.seanceId, 200) && ACTIONS_PERMISES.includes(c.action)
       && (c.action === 'deplacer' ? /^\d{4}-\d{2}-\d{2}$/.test(c.date) : c.date === undefined));
     if (!corrects) return null;
+    const repas = p.repas === undefined ? null : lireRepas(p.repas);
+    if (p.repas !== undefined && (!repas || changements.length)) return null; // l'un ou l'autre, pas les deux
     return {
       id: p.id, creeLe: p.creeLe, titre: p.titre.trim(), message: (p.message || '').trim(),
-      changements: changements.map((c) => garder(c, ['seanceId', 'action', 'date']))
+      changements: changements.map((c) => garder(c, ['seanceId', 'action', 'date'])),
+      ...(repas ? { repas } : {})
     };
   }
 
@@ -167,6 +236,7 @@ const Boite = (() => {
   // Essaie une proposition sur le plan actuel, sans rien enregistrer.
   // Renvoie { lignes, alertes, raison } : « raison » est vide si elle est encore valable.
   function essayer(proposition, plan, changements, aujourdhui) {
+    if (proposition.repas) return { lignes: [], alertes: [], raison: trouverRaison(proposition.repas, aujourdhui) };
     const jour = (date) => Outils.formaterJour(date, true).split(' ')[0];
     const lignes = [];
     let actuels = changements;
@@ -201,5 +271,5 @@ const Boite = (() => {
     return { lignes, alertes, raison: '' };
   }
 
-  return { JOURS_RECENTS, preparerRecent, preparerHistorique, encoder, calculerEmpreinte, verifierPropositions, essayer };
+  return { JOURS_RECENTS, preparerRecent, preparerHistorique, encoder, calculerEmpreinte, verifierPropositions, trouverRaison, essayer };
 })();

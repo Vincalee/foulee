@@ -1394,3 +1394,48 @@ input[type="range"].non-indique {
 #repas-detail-texte {
   margin-top: 16px;
 }
+
+/* Un repas préparé par l'assistant */
+.page .repas-propose .repas-quand {
+  font-weight: 600;
+}
+
+.page .repas-propose .aide {
+  margin-top: 8px;
+}
+
+.page .repas-propose .grand-chiffre {
+  margin-top: 12px;
+}
+
+.repas-propose .aliment-infos.attention {
+  color: var(--attention);
+}
+
+.repas-propose .retire .aliment-nom {
+  color: var(--texte-doux);
+  text-decoration: line-through;
+}
+
+.repas-propose .boutons .bouton-principal {
+  flex-grow: 1.6;
+  font-size: 17px;
+}
+
+.reglage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.reglage label {
+  grid-column: 1 / -1;
+  color: var(--texte-doux);
+  font-size: 15px;
+}
+
+.lignes .reglage button {
+  width: auto;
+  padding: 0 14px;
+}

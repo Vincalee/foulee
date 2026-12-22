@@ -471,6 +471,11 @@
   // aliment-ecran.js a fini : retour à la journée.
   document.addEventListener('foulee:manger-jour', (event) => afficherListe(event.detail));
 
+  // Un repas de l'assistant vient d'être ajouté ou annulé.
+  document.addEventListener('foulee:repas', () => {
+    if (!vues.liste.hidden) afficherJour();
+  });
+
   document.addEventListener('foulee:donnees-restaurees', () => {
     AlimentEcran.fermerAnnulation();
     if (formulaire.hidden) afficherListe();

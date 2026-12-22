@@ -1,0 +1,20 @@
+{
+  "application": "foulee-propositions",
+  "version": 1,
+  "propositions": [
+    { "id": "2026-12-21-a", "creeLe": "2026-12-21T18:00:00+01:00", "titre": "Bonne reprise", "message": "Un simple message, sans rien à accepter." },
+    { "id": "2026-12-22-a", "creeLe": "2026-12-22T09:00:00+01:00", "titre": "Décaler la sortie longue", "message": "Samedi sera plus calme.",
+      "changements": [ { "seanceId": "s1-dim", "action": "deplacer", "date": "2026-12-26" } ] },
+    { "id": "2026-12-22-b", "creeLe": "2026-12-22T20:00:00+01:00", "titre": "Ton dîner", "message": "Repas inventé, avec chaque sorte d'aliment.",
+      "repas": { "date": "2026-12-22", "moment": "diner", "aliments": [
+        { "code": 12325, "grammes": 80 },
+        { "code": 17270, "unite": "cuillère à soupe", "nombre": 1, "grammes": 13.5 },
+        { "code": 22010, "unite": "œuf", "nombre": 2, "grammes": 100 },
+        { "nom": "Tarte inventée", "grammes": 120, "garder": true,
+          "pour100": { "kcal": 210, "proteines": 6.5, "glucides": 24, "lipides": 9.8, "fibres": null } },
+        { "nom": "Biscuit inventé", "unite": "biscuit", "nombre": 3, "grammes": 24,
+          "pour100": { "kcal": 450, "proteines": 7, "glucides": 68, "lipides": 16, "fibres": 3 } },
+        { "nom": "Dessert au restaurant inventé", "calories": 350 }
+      ] } }
+  ]
+}

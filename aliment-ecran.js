@@ -16,6 +16,7 @@ const AlimentEcran = (() => {
   let corrige = null;       // { repasId, ligne } si on corrige un aliment déjà ajouté
   let unites = [];          // les unités possibles pour cet aliment
   let unite = null;         // celle qui est choisie
+  let compteTouche = false; // vrai dès que Vincent change le nombre d'unités
   let uniteModifiee = null; // celle dont on règle le poids, null pour une nouvelle
   let persoModifie = null;
   let lignesFavori = [];
@@ -50,6 +51,7 @@ const AlimentEcran = (() => {
 
   let minuterie;
   let annuler = null;
+  let annulerSurPlace = false; // vrai pour un repas de l'assistant : l'écran ouvert ne change pas
 
   function fermerAnnulation() {
     clearTimeout(minuterie);
@@ -57,8 +59,9 @@ const AlimentEcran = (() => {
     el('annulation').hidden = true;
   }
 
-  function proposerAnnulation(texte, action) {
+  function proposerAnnulation(texte, action, surPlace) {
     fermerAnnulation();
+    annulerSurPlace = Boolean(surPlace);
     annuler = action;
     el('annulation-texte').textContent = texte;
     el('annulation').hidden = false;
@@ -72,9 +75,11 @@ const AlimentEcran = (() => {
     try {
       action();
     } catch (erreur) {
-      dire(erreur.message, true);
+      if (annulerSurPlace) proposerAnnulation(erreur.message, action, true); // visible sur tous les écrans, et on peut réessayer
+      else dire(erreur.message, true);
       return;
     }
+    if (annulerSurPlace) return;
     if (visible('ajout')) afficherAjout('Annulé.');
     else revenirAuJour('Annulé.');
   });
@@ -211,6 +216,7 @@ const AlimentEcran = (() => {
     el('poids-boisson').hidden = !Aliments.estBoisson(aliment);
     el('poids-nombre').value = correction && correction.ligne.unite ? enTexte(correction.ligne.unite.nombre) : '1';
     el('poids-grammes').value = correction ? enTexte(correction.ligne.grammes) : '';
+    compteTouche = false;
     choisirMode(parUnites);
     if (parUnites && !correction) compter(1);
     afficherRapides(correction ? null : derniere);
@@ -281,10 +287,16 @@ const AlimentEcran = (() => {
     calculerPoids();
   }
 
-  el('poids-moins').addEventListener('click', () => compter(Portions.enleverUn(lireCompte() || 1)));
-  el('poids-plus').addEventListener('click', () => compter(Portions.ajouterUn(lireCompte() || 0)));
-  el('poids-demi').addEventListener('click', () => compter(Portions.changerDemi(lireCompte() || 0)));
+  function toucherCompte(nombre) {
+    compteTouche = true;
+    compter(nombre);
+  }
+
+  el('poids-moins').addEventListener('click', () => toucherCompte(Portions.enleverUn(lireCompte() || 1)));
+  el('poids-plus').addEventListener('click', () => toucherCompte(Portions.ajouterUn(lireCompte() || 0)));
+  el('poids-demi').addEventListener('click', () => toucherCompte(Portions.changerDemi(lireCompte() || 0, compteTouche)));
   el('poids-nombre').addEventListener('input', () => {
+    compteTouche = true;
     const nombre = lireCompte();
     el('poids-grammes').value = nombre ? enTexte(Portions.calculerGrammes(unite, nombre)) : '';
     calculerPoids();

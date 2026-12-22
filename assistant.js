@@ -4,6 +4,7 @@
 const Assistant = (() => {
   const CLE = 'foulee-assistant';
   const MINUTES_ENTRE_ENVOIS = 10;
+  const MS_ENTRE_LECTURES = 60000;    // la boîte se lit plus souvent qu'elle ne s'écrit
   const ATTENTE_MS = 3000;            // laisse finir la saisie avant d'envoyer
   const PAUSE_APRES_ECHEC_MS = 60000;
   const REPONSES_GARDEES = 200;
@@ -13,8 +14,8 @@ const Assistant = (() => {
 
   // --- État ---
 
-  // actif, dernierPassage, dernierEnvoi, empreinteRecent, empreinteHistorique, jourHistorique,
-  // propositions (reçues), avertissement, reponses [{ id, titre, reponse, le, raison }],
+  // actif, derniereLecture (essayée), dernierPassage, dernierEnvoi, empreinteRecent, empreinteHistorique, jourHistorique,
+  // propositions (reçues), avertissement, reponses [{ id, titre, reponse, le, raison, modifications }],
   // plan (reçu), empreintePlan, planTraite (empreinte du dernier plan accepté ou refusé)
   function lireEtat() {
     let etat = null;
@@ -34,6 +35,8 @@ const Assistant = (() => {
 
   let session = 0;       // augmente à chaque activation ou arrêt
   let enCours = null;
+  let enLecture = false; // vrai si l'échange en cours ne fait que lire
+  let lueLe = 0;         // la dernière lecture réussie
   let minuterie = null;
   let dernierEchec = 0;
   let erreurActuelle = null; // { message, code }
@@ -52,15 +55,24 @@ const Assistant = (() => {
     }
   }
 
-  // D'abord lire, ensuite écrire : un ancien relais se reconnaît ainsi avant tout envoi.
-  async function echanger(numero, force) {
+  const depuisPeu = (instant) => Boolean(instant) && Date.now() >= instant && Date.now() - instant < MS_ENTRE_LECTURES;
+
+  async function lireBoite(numero) {
+    changerEtat({ derniereLecture: Date.now() });
     const propositions = await recevoir('/boite/propositions');
     if (numero !== session) return;
     const plan = await recevoir('/boite/plan');
     if (numero !== session) return;
     await ranger(propositions, plan);
     if (numero !== session) return;
+    lueLe = Date.now();
     prevenir();
+  }
+
+  // D'abord lire, ensuite écrire : un ancien relais se reconnaît ainsi avant tout envoi.
+  async function echanger(numero, force) {
+    if (force || !depuisPeu(lueLe)) await lireBoite(numero);
+    if (numero !== session) return;
 
     const aujourdhui = Outils.dateDuJour();
     const donnees = Stockage.lire();
@@ -113,16 +125,31 @@ const Assistant = (() => {
     changerEtat({ propositions, avertissement: messages.join(' '), plan, empreintePlan });
   }
 
-  // Ne lance jamais deux échanges à la fois. Un échec n'empêche rien d'autre.
+  const estPret = () => lireEtat().actif && Garmin.estConnecte();
+
+  // Lit et envoie. Si une lecture est en cours, l'envoi la suit.
   function synchroniser(force) {
     clearTimeout(minuterie);
     minuterie = null;
+    if (enCours && enLecture) return enCours.then(() => synchroniser(force));
     if (enCours) return enCours;
-    if (!lireEtat().actif || !Garmin.estConnecte()) return Promise.resolve();
+    return estPret() ? lancer((numero) => echanger(numero, force), false) : Promise.resolve();
+  }
+
+  // Lit seulement, au plus une fois par minute. Le bouton « Chercher un message » n'attend pas.
+  function verifier(bouton) {
+    if (enCours) return enCours;
+    if (!estPret() || (!bouton && (navigator.onLine === false || depuisPeu(lireEtat().derniereLecture)))) return Promise.resolve();
+    return lancer(lireBoite, true);
+  }
+
+  // Ne lance jamais deux échanges à la fois. Un échec n'empêche rien d'autre.
+  function lancer(echange, lectureSeule) {
     const numero = session;
+    enLecture = lectureSeule;
     const travail = (async () => {
       try {
-        await echanger(numero, force);
+        await echange(numero);
         if (numero === session) erreurActuelle = null;
       } catch (erreur) {
         if (numero === session) {
@@ -161,6 +188,7 @@ const Assistant = (() => {
   async function activer() {
     if (!Garmin.estConnecte()) throw new Error('Connecte d\'abord ton relais, dans la partie Garmin.');
     const numero = ++session;
+    lueLe = 0;
     await recevoir('/boite/propositions');
     if (numero !== session) return;
     changerEtat({ actif: true, dernierPassage: null, empreinteRecent: null, empreinteHistorique: null, jourHistorique: null });
@@ -191,24 +219,50 @@ const Assistant = (() => {
     ];
   }
 
-  // La réponse est notée avant de changer le plan : une proposition ne peut pas s'appliquer deux fois.
-  function repondre(proposition, reponse, raison) {
+  // La réponse est notée avant de changer le plan ou le repas : une proposition ne peut pas s'appliquer deux fois.
+  // « details » : { raison, modifications }. « appliquer » fait le changement. Renvoie false s'il y avait déjà une réponse.
+  function repondre(proposition, reponse, details, appliquer) {
     const etat = lireEtat();
-    if (etat.reponses.some((r) => r.id === proposition.id)) return;
+    if (!etat.actif || etat.reponses.some((r) => r.id === proposition.id)) return false;
+    const { raison, modifications } = details || {};
     // Les réponses aux propositions encore dans la boîte sont toujours gardées, sinon elles reviendraient.
     const presentes = new Set(etat.propositions.map((p) => p.id));
     const anciennes = etat.reponses.filter((r, i) => presentes.has(r.id) || i >= etat.reponses.length - REPONSES_GARDEES);
     changerEtat({
-      reponses: [...anciennes, { id: proposition.id, titre: proposition.titre, reponse, le: new Date().toISOString(), ...(raison ? { raison } : {}) }]
+      reponses: [...anciennes, { id: proposition.id, titre: proposition.titre, reponse, le: new Date().toISOString(), ...(raison ? { raison } : {}), ...(modifications && modifications.length ? { modifications } : {}) }]
     });
-    if (reponse !== 'acceptee' || !proposition.changements.length) return;
+    if (!appliquer) return true;
     try {
-      Stockage.adapterPlan(proposition.changements);
+      appliquer();
     } catch (erreur) {
       changerEtat({ reponses: etat.reponses });
       throw erreur;
     }
-    document.dispatchEvent(new Event('foulee:plan'));
+    return true;
+  }
+
+  function appliquerAuPlan(proposition) {
+    if (!proposition.changements.length) return;
+    Stockage.adapterPlan(proposition.changements);
+  }
+
+  // Les repas : la carte est dans repas-propose.js.
+  const actionsRepas = {
+    repondre: (...reponse) => {
+      const fait = repondre(...reponse);
+      planifier();
+      return fait;
+    },
+    // Après « Annuler », la proposition attend de nouveau.
+    oublier: (id) => {
+      changerEtat({ reponses: lireEtat().reponses.filter((r) => r.id !== id) });
+      planifier();
+    }
+  };
+
+  function afficherRepas(place, donnees) {
+    const etat = lireEtat();
+    RepasPropose.afficher(place, etat.actif ? enAttente(etat).filter((p) => p.repas) : [], donnees, actionsRepas);
   }
 
   function repondreAuPlan(etat, accepte) {
@@ -243,7 +297,7 @@ const Assistant = (() => {
   function creerProposition(p, donnees, aujourdhui) {
     const { lignes, alertes, raison } = Boite.essayer(p, donnees.plan, donnees.changements, aujourdhui);
     const contenu = p.message ? [creer('p', 'message-assistant', p.message)] : [];
-    const fermer = (reponse, texte) => () => { repondre(p, reponse, texte); planifier(); };
+    const fermer = (reponse, texte) => () => { repondre(p, reponse, { raison: texte }); planifier(); };
     if (raison) {
       contenu.push(creer('p', 'attention', 'Plus valable : ' + raison));
       return creerCarte(p.titre, contenu, [['D\'accord', fermer('plus-valable', raison)]]);
@@ -259,12 +313,14 @@ const Assistant = (() => {
         const { plan, changements } = Stockage.lire();
         const maintenant = Boite.essayer(p, plan, changements, Outils.dateDuJour());
         if (maintenant.raison || maintenant.lignes.join() !== lignes.join()) return;
-        fermer('acceptee')();
+        if (repondre(p, 'acceptee', {}, () => appliquerAuPlan(p))) document.dispatchEvent(new Event('foulee:plan'));
+        planifier();
       }]
     ]);
   }
 
   function afficherCartes(donnees, aujourdhui) {
+    afficherRepas('aujourdhui-repas', donnees);
     const etat = lireEtat();
     const cartes = [];
     if (etat.actif) {
@@ -274,13 +330,66 @@ const Assistant = (() => {
           [donnees.plan ? 'Remplacer' : 'Importer', () => repondreAuPlan(etat, true)]
         ]));
       }
-      cartes.push(...enAttente(etat).map((p) => creerProposition(p, donnees, aujourdhui)));
+      enAttente(etat).filter((p) => !p.repas).forEach((p) => {
+        try {
+          cartes.push(creerProposition(p, donnees, aujourdhui));
+        } catch (erreur) { // une carte en erreur n'empêche pas les autres
+          cartes.push(creer('p', 'aide attention', 'Une proposition de ton assistant n\'a pas pu être affichée.'));
+        }
+      });
       // Le reste des soucis se lit dans les Réglages. Ces deux-là demandent d'agir.
       const aRegler = erreurActuelle && ['cle-github', 'boite-publique'].includes(erreurActuelle.code) ? erreurActuelle.message : '';
       [etat.avertissement, aRegler].filter(Boolean).forEach((texte) => cartes.push(creer('p', 'aide attention', texte)));
     }
     el('assistant-cartes').replaceChildren(...cartes);
   }
+
+  // --- « Chercher un message », dans Aujourd'hui et Manger ---
+
+  const recherches = [...document.querySelectorAll('.boite-recherche')].map((zone) => ({
+    zone, texte: zone.querySelector('p'), bouton: zone.querySelector('button'), dansManger: Boolean(zone.closest('#page-manger'))
+  }));
+
+  function afficherRecherches() {
+    recherches.forEach(({ zone, bouton }) => {
+      zone.hidden = !estPret();
+      bouton.disabled = Boolean(enCours);
+    });
+  }
+
+  // Ce qui attend une réponse : les propositions, et le nouveau plan.
+  function listerAttente() {
+    const etat = lireEtat();
+    return [...enAttente(etat).map((p) => ({ cle: p.id, repas: Boolean(p.repas) })),
+      ...(etat.plan && etat.empreintePlan !== etat.planTraite ? [{ cle: 'plan ' + etat.empreintePlan, repas: false }] : [])];
+  }
+
+  function decrireRecherche(avant, dansManger) {
+    if (erreurActuelle) return erreurActuelle.message;
+    const nouveaux = listerAttente().filter((m) => !avant.some((a) => a.cle === m.cle));
+    const ailleurs = dansManger && nouveaux.some((m) => !m.repas) ? ' À lire dans Aujourd\'hui.' : '';
+    const texte = !nouveaux.length ? 'Rien de nouveau.' : (nouveaux.length === 1 ? 'Un nouveau message.' : nouveaux.length + ' nouveaux messages.') + ailleurs;
+    return [texte, dansManger ? lireEtat().avertissement : ''].filter(Boolean).join(' ');
+  }
+
+  recherches.forEach(({ texte, bouton, dansManger }) => bouton.addEventListener('click', async () => {
+    const avant = listerAttente();
+    texte.classList.remove('erreur');
+    texte.textContent = 'Recherche…';
+    await verifier(true);
+    texte.classList.toggle('erreur', Boolean(erreurActuelle));
+    texte.textContent = decrireRecherche(avant, dansManger);
+  }));
+
+  function afficherDansManger() {
+    afficherRecherches();
+    if (el('page-manger').hidden) return;
+    try {
+      afficherRepas('manger-repas', Stockage.lire());
+    } catch (erreur) { /* Manger affiche déjà que les données sont illisibles */ }
+  }
+  ['foulee:assistant', 'foulee:garmin', 'foulee:page', 'foulee:repas', 'foulee:manger-jour', 'foulee:donnees-restaurees'].forEach((nom) => document.addEventListener(nom, afficherDansManger));
+  document.addEventListener('foulee:page', () => recherches.forEach(({ texte }) => { texte.textContent = ''; }));
 
   // --- Réglages ---
 
@@ -332,9 +441,16 @@ const Assistant = (() => {
   });
   ['foulee:saisie', 'foulee:coach', 'foulee:plan', 'foulee:donnees-restaurees'].forEach((nom) => document.addEventListener(nom, planifier));
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') planifier();
+    if (document.visibilityState !== 'visible') return;
+    afficherDansManger(); // minuit a pu passer
+    verifier();
+    planifier();
   });
-  window.addEventListener('load', planifier);
+  window.addEventListener('load', () => {
+    afficherDansManger();
+    verifier();
+    planifier();
+  });
   afficherReglages();
 
   return { afficherCartes };

@@ -40,7 +40,12 @@
       <p id="compte-a-rebours" class="compte-a-rebours" hidden></p>
 
       <div id="aujourdhui-objectifs"></div>
+      <div id="aujourdhui-repas"></div>
       <div id="assistant-cartes"></div>
+      <div class="garmin boite-recherche" hidden>
+        <p class="aide" role="status"></p>
+        <button type="button" class="bouton-texte">Chercher un message</button>
+      </div>
 
       <section id="carte-coach" class="carte" aria-labelledby="titre-coach" hidden>
         <div class="coach-entete">
@@ -285,6 +290,11 @@
       <h1>Manger</h1>
 
       <div id="manger-liste">
+        <div id="manger-repas"></div>
+        <div class="garmin boite-recherche" hidden>
+          <p class="aide" role="status"></p>
+          <button type="button" class="bouton-texte">Chercher un message</button>
+        </div>
         <div id="manger-brouillon" class="brouillon" hidden></div>
         <div id="aliment-brouillon" class="brouillon" hidden></div>
         <p id="manger-message" class="message" role="status"></p>
@@ -480,11 +490,6 @@
           <button type="submit" class="bouton-principal">Enregistrer</button>
         </div>
       </form>
-
-      <div id="annulation" class="annulation" role="status" hidden>
-        <span id="annulation-texte"></span>
-        <button type="button" id="annulation-bouton" class="bouton-texte">Annuler</button>
-      </div>
 
       <form id="manger-formulaire" class="formulaire" novalidate autocomplete="off" hidden>
         <h2 id="repas-formulaire-titre" tabindex="-1"></h2>
@@ -760,10 +765,10 @@
       </div>
 
       <h2>Mon assistant</h2>
-      <p>Ton assistant peut lire l'état de Foulée et te proposer des changements. Si tu l'actives, Foulée envoie dans ton dépôt privé chez GitHub, en passant par ton relais :</p>
+      <p>Ton assistant peut lire l'état de Foulée et te proposer des changements ou des repas. Si tu l'actives, Foulée envoie dans ton dépôt privé chez GitHub, en passant par ton relais :</p>
       <ul class="explication">
         <li>les 90 derniers jours : sorties avec récit, effort et douleur, activités, pas, sommeil, forme, réponses du matin, décisions du coach et repas ;</li>
-        <li>tes objectifs, ton plan, ses changements et tes réponses aux propositions ;</li>
+        <li>tes objectifs, ton plan, ses changements, « Mes aliments » et tes réponses aux propositions ;</li>
         <li>la liste de tes activités plus anciennes, en chiffres seulement.</li>
       </ul>
       <p>Jamais tes photos, ni un mot de passe, ni une clé, ni l'adresse du relais. GitHub garde aussi les anciens envois. Tu peux arrêter quand tu veux.
@@ -775,6 +780,11 @@
       </div>
       <p id="assistant-message" class="message" role="status"></p>
     </section>
+
+    <div id="annulation" class="annulation" role="status" hidden>
+      <span id="annulation-texte"></span>
+      <button type="button" id="annulation-bouton" class="bouton-texte">Annuler</button>
+    </div>
   </main>
 
   <nav class="onglets" aria-label="Navigation principale">
@@ -816,6 +826,7 @@
   <script src="graphiques.js"></script>
   <script src="progres-ecran.js"></script>
   <script src="boite.js"></script>
+  <script src="repas-propose.js"></script>
   <script src="assistant.js"></script>
   <script src="aujourdhui.js"></script>
   <script src="courir.js"></script>
