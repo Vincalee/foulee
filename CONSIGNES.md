@@ -2,9 +2,73 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 5 — 22 décembre 2026 — Le relais Garmin
+
+**Statut : à faire**
+
+### La décision de Vincent
+
+Très bonne vérification à l'étape 4. Vincent a choisi le **relais privé**, en sachant que ses courses, puis son sommeil et sa fréquence cardiaque, passeront par l'hébergeur. Cette consigne remplace la règle « envoyés qu'à Garmin » et la partie B de la consigne 4.
+
+Hébergeur prévu : Cloudflare Workers, offre gratuite. Vérifie dans la documentation actuelle que l'offre gratuite suffit et ne demande pas de carte bancaire. Sinon, arrête-toi et explique-le dans `RETOURS.md`.
+
+### Sécurité, règles absolues
+
+- Ne demande jamais à Vincent sa clé Garmin, son mot de passe du relais ni ses identifiants. Il les saisit lui-même, chez Cloudflare et dans Foulée.
+- **La clé Garmin reste chez Cloudflare**, dans un secret du relais. Elle n'arrive jamais sur le téléphone, et le relais ne la renvoie jamais, ni le jeton.
+- Rien de secret dans le dépôt, les journaux, la console, les messages d'erreur ou la sauvegarde de Foulée.
+- Ne crée pas de compte et ne mets rien en ligne chez Cloudflare à la place de Vincent.
+
+### 1. Le relais, dans `relais/worker.js`
+
+- Un seul fichier, sans dépendance, à copier-coller dans l'éditeur de Cloudflare.
+- Deux secrets : `CLE_GARMIN` et `MOT_DE_PASSE`. S'il en manque un, ou si le mot de passe fait moins de 20 caractères, le relais refuse tout avec un message clair.
+- Mot de passe envoyé dans l'en-tête `Authorization`, jamais dans l'adresse, et comparé en temps constant.
+- Lecture seule, avec des routes fixes : un test de connexion et les courses entre deux dates (31 jours au maximum par demande). Pas de route générale vers Garmin. Dates strictement vérifiées.
+- Il renvoie seulement : identifiant, type, date et heure locales, distance, durée, fréquence cardiaque moyenne. Jamais de tracé GPS ni de lieu.
+- CORS limité à `https://vincalee.github.io`.
+- Aucune donnée conservée et aucun journal de contenu. Réponses en `Cache-Control: no-store`. Le jeton peut rester en mémoire jusqu'à son expiration.
+- Erreurs distinctes : mauvais mot de passe, clé Garmin expirée ou refusée, trop de demandes, Garmin en panne.
+- Prévoir une structure simple pour ajouter plus tard le sommeil et la variabilité cardiaque, sans les activer.
+
+### 2. Dans Foulée, un fichier `garmin.js`
+
+1. **Réglages, « Garmin »** : adresse du relais (https obligatoire), mot de passe masqué, boutons Connecter (qui teste la connexion) et Déconnecter, date de la dernière mise à jour. Date d'expiration de la clé, facultative, avec un rappel 7 jours avant.
+2. **Mise à jour** à l'ouverture, au plus une fois toutes les 15 minutes, plus un bouton « Actualiser » dans Courir. Première fois : les 30 derniers jours. Ensuite : reprendre avec quelques jours de marge.
+3. **Seulement les courses à pied** (route, trail, tapis), avec l'identifiant Garmin pour ne jamais importer deux fois.
+4. **Ton ressenti** : une sortie importée sans ressenti affiche « Raconte ta sortie » et ouvre le formulaire déjà rempli. Une mise à jour n'écrase jamais le récit, l'effort ou la douleur.
+5. **Doublons** : si une sortie saisie à la main existe le même jour avec une distance proche (10 % d'écart au plus), proposer de les réunir.
+6. **Sortie supprimée dans Foulée** : elle ne revient pas.
+7. **Sans internet ou en cas d'erreur** : message simple, et tout le reste fonctionne normalement.
+8. Le mot de passe du relais reste sur le téléphone et n'est pas dans la sauvegarde. Les réponses du relais ne vont pas dans le cache du service worker.
+9. Données actuelles et sauvegardes de versions 1 et 2 toujours utilisables.
+
+### 3. Le guide, dans `relais/GUIDE.md`
+
+Clic par clic, pour quelqu'un qui n'a jamais codé, d'après les écrans actuels, sur PC :
+1. Créer le compte Cloudflare gratuit, avec la double authentification.
+2. Créer le relais et y coller le code.
+3. Créer la clé Garmin (https://connect.garmin.com/app/settings/personalApiToken), lire les conditions affichées, choisir la durée.
+4. Ajouter les deux secrets chez Cloudflare, en type « Secret ». Conseiller une suite d'au moins 5 mots au hasard, facile à recopier sur l'iPhone.
+5. Dans Foulée sur l'iPhone : coller l'adresse, saisir le mot de passe, toucher Connecter.
+6. Comment renouveler la clé, et comment tout couper en cas de doute (supprimer la clé chez Garmin, puis le relais).
+
+Signaler clairement les étapes que tu n'as pas pu voir toi-même à l'écran.
+
+### À vérifier avant de terminer
+
+- Relais testé en local avec un faux serveur Garmin : bon et mauvais mot de passe, secret manquant, autre site refusé, dates invalides, clé expirée, trop de demandes, panne.
+- Foulée avec un faux relais : première connexion, nouvelle sortie, deuxième mise à jour sans doublon, réunion, sortie supprimée, sans internet.
+- Aucun secret dans la sauvegarde, la console, les réponses du relais ou l'historique Git.
+- Les sorties, repas et photos existants sont intacts.
+
+### Pour finir
+
+Mets à jour le statut, ajoute le compte rendu en haut de `RETOURS.md`, puis dis à Vincent que son assistant relit le relais **avant** qu'il y mette sa clé.
+
 ## Consigne 4 — 22 décembre 2026 — Import automatique depuis Garmin
 
-**Statut : partie A faite, en attente**
+**Statut : terminée (partie A faite, partie B remplacée par la consigne 5)**
 
 ### Retour sur l'étape 3
 
