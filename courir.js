@@ -465,6 +465,7 @@
     }
     Brouillons.effacer('courir');
     Outils.demanderConservation();
+    document.dispatchEvent(new Event('foulee:saisie'));
     document.activeElement.blur();
     afficherListe(sortieModifiee ? 'Sortie modifiée.' : 'Sortie enregistrée.');
   }

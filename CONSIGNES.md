@@ -4,7 +4,7 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
 ## Consigne 9 — 22 décembre 2026 — La boîte aux lettres de l'assistant
 
-**Statut : à faire**
+**Statut : faite**
 
 ### Retour sur l'étape 8
 

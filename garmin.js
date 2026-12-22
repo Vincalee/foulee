@@ -22,7 +22,16 @@ const Garmin = (() => {
     'mot-de-passe': 'Le relais refuse ce mot de passe.',
     'cle-garmin': 'Garmin refuse la clé du relais. Elle a peut-être expiré : crée-en une nouvelle et remplace-la chez Cloudflare.',
     'trop-de-demandes': 'Garmin a reçu trop de demandes. Réessaie plus tard.',
-    'garmin-en-panne': 'Garmin ne répond pas correctement. Réessaie plus tard.'
+    'garmin-en-panne': 'Garmin ne répond pas correctement. Réessaie plus tard.',
+    'boite-fermee': 'La boîte aux lettres n\'est pas ouverte : il manque la clé GitHub chez Cloudflare.',
+    'boite-publique': 'Le dépôt de la boîte aux lettres n\'est pas privé. Rien n\'a été envoyé.',
+    'boite-introuvable': 'Le relais ne trouve pas ton dépôt privé. Vérifie que la clé GitHub est bien pour lui.',
+    'boite-occupee': 'Un autre envoi était en cours. Réessaie dans un instant.',
+    'cle-github': 'GitHub refuse la clé de la boîte aux lettres. Elle a peut-être expiré : crée-en une nouvelle et remplace-la chez Cloudflare.',
+    'limite-github': 'GitHub a reçu trop de demandes. Réessaie plus tard.',
+    'github-en-panne': 'GitHub ne répond pas correctement. Réessaie plus tard.',
+    'trop-gros': 'Un fichier de la boîte aux lettres est trop gros.',
+    'contenu': 'Un fichier de la boîte aux lettres est illisible.'
   };
   const RELAIS_INCONNU = 'Le relais ne répond pas comme prévu. Vérifie son adresse.';
   const SANS_RESEAU = 'Impossible de joindre le relais. Vérifie ta connexion internet.';
@@ -83,14 +92,16 @@ const Garmin = (() => {
     return adresse.origin;
   }
 
-  async function demander({ adresse, motDePasse }, chemin) {
+  // « options » : { method, body } pour un envoi, rien pour une lecture.
+  async function demander({ adresse, motDePasse }, chemin, options = {}) {
     const arret = new AbortController();
     const minuterie = setTimeout(() => arret.abort(), DELAI_MS);
     let statutCorrect;
     let contenu = null;
     try {
       const reponse = await fetch(adresse + chemin, {
-        headers: { Authorization: 'Bearer ' + encodeURIComponent(motDePasse) },
+        ...options,
+        headers: { Authorization: 'Bearer ' + encodeURIComponent(motDePasse), ...(options.body ? { 'Content-Type': 'text/plain' } : {}) },
         cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal: arret.signal
       });
       statutCorrect = reponse.ok;
@@ -111,6 +122,14 @@ const Garmin = (() => {
       throw erreur;
     }
     return contenu;
+  }
+
+  // Pour la boîte aux lettres, qui passe par le même relais.
+  async function demanderAuRelais(chemin, options) {
+    const etat = lireEtat();
+    if (!etat) throw new Error('Le relais n\'est pas connecté.');
+    if (navigator.onLine === false) throw new Error(SANS_RESEAU);
+    return demander(etat, chemin, options);
   }
 
   // --- Connexion ---
@@ -522,5 +541,5 @@ const Garmin = (() => {
   window.addEventListener('load', actualiserSiBesoin);
   afficherReglages();
 
-  return { estConnecte, relaisAncien, enMiseAJour: () => Boolean(enCours || parcours), actualiser, propositions, decider, rappelExpiration, resume };
+  return { estConnecte, demanderAuRelais, relaisAncien, enMiseAJour: () => Boolean(enCours || parcours), actualiser, propositions, decider, rappelExpiration, resume };
 })();

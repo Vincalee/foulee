@@ -213,6 +213,20 @@ const PlanEcran = (() => {
     el('plan-message').textContent = message || '';
   }
 
+  // Pour un fichier choisi ici, ou un plan envoyé par l'assistant. Renvoie faux si on préfère ne rien changer.
+  function confirmerPlan(nouveau) {
+    const { plan } = Stockage.lire();
+    const question = (plan ? 'Remplacer le plan actuel par ' : 'Importer ') + decrirePlan(nouveau) + ' ?'
+      + (plan ? ' Les séances passées et celles déjà faites sont gardées.' : '');
+    if (!confirm(question)) return false;
+    Stockage.remplacerPlan(nouveau);
+    Outils.demanderConservation();
+    semaineAffichee = null;
+    afficherReglages(plan ? 'Plan remplacé.' : 'Plan importé.');
+    prevenir();
+    return true;
+  }
+
   el('plan-importer').addEventListener('click', () => el('plan-fichier').click());
   el('plan-fichier').addEventListener('change', async () => {
     const fichier = el('plan-fichier').files[0];
@@ -220,15 +234,7 @@ const PlanEcran = (() => {
     try {
       if (fichier.size > TAILLE_MAXIMUM) throw new Error('Ce fichier est trop gros pour être un plan.');
       const nouveau = Plan.verifierFichier(await fichier.text());
-      const { plan } = Stockage.lire();
-      const question = (plan ? 'Remplacer le plan actuel par ' : 'Importer ') + decrirePlan(nouveau) + ' ?'
-        + (plan ? ' Les séances passées et celles déjà faites sont gardées.' : '');
-      if (!confirm(question)) return afficherReglages('Import annulé. Rien n\'a changé.');
-      Stockage.remplacerPlan(nouveau);
-      Outils.demanderConservation();
-      semaineAffichee = null;
-      afficherReglages(plan ? 'Plan remplacé.' : 'Plan importé.');
-      prevenir();
+      if (!confirmerPlan(nouveau)) afficherReglages('Import annulé. Rien n\'a changé.');
     } catch (erreur) {
       afficherReglages(erreur.message + ' Rien n\'a changé.', true);
     } finally {
@@ -255,5 +261,5 @@ const PlanEcran = (() => {
   });
   document.querySelector('.onglets [data-page="courir"]').addEventListener('click', () => { semaineAffichee = null; });
 
-  return { afficherSemaine, creerProposition };
+  return { afficherSemaine, creerProposition, decrirePlan, confirmerPlan };
 })();

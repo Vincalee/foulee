@@ -39,6 +39,8 @@
       <p id="aujourdhui-date"></p>
       <p id="compte-a-rebours" class="compte-a-rebours" hidden></p>
 
+      <div id="assistant-cartes"></div>
+
       <section id="carte-coach" class="carte" aria-labelledby="titre-coach" hidden>
         <div class="coach-entete">
           <h2 id="titre-coach">Coach du matin</h2>
@@ -440,6 +442,22 @@
         <input type="date" id="garmin-expiration">
         <p class="aide">Tu seras prévenu 7 jours avant.</p>
       </div>
+
+      <h2>Mon assistant</h2>
+      <p>Ton assistant peut lire l'état de Foulée et te proposer des changements. Si tu l'actives, Foulée envoie dans ton dépôt privé chez GitHub, en passant par ton relais :</p>
+      <ul class="explication">
+        <li>les 90 derniers jours : sorties avec récit, effort et douleur, activités, pas, sommeil, forme, réponses du matin, décisions du coach et repas ;</li>
+        <li>ton plan, ses changements et tes réponses aux propositions ;</li>
+        <li>la liste de tes activités plus anciennes, en chiffres seulement.</li>
+      </ul>
+      <p>Jamais tes photos, ni un mot de passe, ni une clé, ni l'adresse du relais. GitHub garde aussi les anciens envois. Tu peux arrêter quand tu veux.
+        <a href="https://github.com/Vincalee/foulee/blob/main/relais/GUIDE.md" target="_blank" rel="noopener">Comment faire</a></p>
+      <div class="pile">
+        <button type="button" id="assistant-activer" class="bouton-secondaire">Activer</button>
+        <button type="button" id="assistant-envoyer" class="bouton-secondaire" hidden>Envoyer maintenant</button>
+        <button type="button" id="assistant-arreter" class="bouton-secondaire danger" hidden>Arrêter</button>
+      </div>
+      <p id="assistant-message" class="message" role="status"></p>
     </section>
   </main>
 
@@ -473,6 +491,8 @@
   <script src="garmin.js"></script>
   <script src="plan-ecran.js"></script>
   <script src="coach-ecran.js"></script>
+  <script src="boite.js"></script>
+  <script src="assistant.js"></script>
   <script src="aujourdhui.js"></script>
   <script src="courir.js"></script>
   <script src="manger.js"></script>

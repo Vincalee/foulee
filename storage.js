@@ -374,10 +374,13 @@ const Stockage = (() => {
     ecrire({ ...lire(), plan: null, changements: [] });
   }
 
-  // Le seul chemin pour changer le plan, à la main ou, plus tard, après une proposition acceptée.
-  function adapterPlan(adaptation) {
+  // Le seul chemin pour changer le plan, à la main ou après une proposition acceptée.
+  // Avec une liste d'adaptations, tout s'applique ou rien.
+  function adapterPlan(adaptations) {
     const donnees = lire();
-    donnees.changements = Plan.adapter(donnees.plan, donnees.changements, adaptation);
+    [].concat(adaptations).forEach((adaptation) => {
+      donnees.changements = Plan.adapter(donnees.plan, donnees.changements, adaptation);
+    });
     ecrire(donnees);
   }
 

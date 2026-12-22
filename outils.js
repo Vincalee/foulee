@@ -1,5 +1,7 @@
 // Petites fonctions utilisées par plusieurs écrans.
 const Outils = (() => {
+  const VERSION = 'étape 9'; // écrite dans les envois à l'assistant
+
   const deuxChiffres = (n) => String(n).padStart(2, '0');
 
   function enDate(d) {
@@ -90,7 +92,7 @@ const Outils = (() => {
   }
 
   return {
-    ENDROITS, dateDuJour, heureActuelle, decalerDate, ecartJours, lundiDe, formaterDate, formaterJour, formaterMois, creer, lireEntier,
+    VERSION, ENDROITS, dateDuJour, heureActuelle, decalerDate, ecartJours, lundiDe, formaterDate, formaterJour, formaterMois, creer, lireEntier,
     cacherOngletsPendantSaisie, demanderConservation
   };
 })();

@@ -73,6 +73,7 @@
       const donnees = Stockage.lire();
       afficherCartes(donnees.jours.find((j) => j.date === date) || { date });
       afficherActivites([...donnees.sorties, ...donnees.activites].filter((a) => a.date === date).sort(Activites.plusRecente).reverse());
+      Assistant.afficherCartes(donnees, date);
       CoachEcran.afficher(donnees, date);
       el('carte-coach').hidden = false;
       el('aujourdhui-erreur').textContent = '';
@@ -85,7 +86,7 @@
   el('aujourdhui-actualiser').addEventListener('click', () => Garmin.actualiser());
   document.querySelector('.onglets [data-page="aujourdhui"]').addEventListener('click', afficher);
   el('bouton-retour').addEventListener('click', afficher);
-  ['foulee:garmin', 'foulee:donnees-restaurees', 'foulee:plan', 'foulee:coach'].forEach((nom) => document.addEventListener(nom, () => {
+  ['foulee:garmin', 'foulee:donnees-restaurees', 'foulee:plan', 'foulee:coach', 'foulee:assistant'].forEach((nom) => document.addEventListener(nom, () => {
     if (!el('page-aujourdhui').hidden) afficher();
   }));
   // L'appli peut rester ouverte en arrière-plan jusqu'au lendemain.

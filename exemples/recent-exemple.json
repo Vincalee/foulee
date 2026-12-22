@@ -1,0 +1,43 @@
+{
+  "application": "foulee-recent",
+  "version": 1,
+  "envoyeLe": "2026-12-22T11:20:00.000Z",
+  "appli": "étape 9",
+  "periode": { "debut": "2026-09-24", "fin": "2026-12-22" },
+  "sorties": [
+    { "id": "exemple-2", "date": "2026-12-18", "heure": "18:10", "type": "route", "distanceKm": 6, "dureeSec": 2160, "fcMoyenne": 148, "effort": 5, "texte": "Un peu raide au début.", "douleur": { "endroit": "mollet", "cote": "gauche", "intensite": 2 } },
+    { "id": "exemple-1", "date": "2026-12-20", "heure": "10:00", "type": "route", "distanceKm": 8, "dureeSec": 2880, "fcMoyenne": 142, "effort": 4, "texte": "Sortie tranquille, jambes légères.", "douleur": null }
+  ],
+  "activites": [
+    { "date": "2026-12-21", "heure": "17:00", "type": "walking", "distanceKm": 3, "dureeSec": 2400, "fcMoyenne": 95, "calories": 150 }
+  ],
+  "jours": [
+    { "date": "2026-12-22", "pas": 3500, "sommeilSec": 27000, "sommeilScore": 80, "vfc": 55, "vfcBas": 45, "vfcHaut": 65, "fcRepos": 52, "batterieReveil": 75 }
+  ],
+  "matins": [
+    { "date": "2026-12-22", "ressenti": 4, "douleur": false, "decision": { "couleur": "vert", "titre": "Ta séance prévue", "seances": ["Footing tranquille"], "raisons": [], "changement": null } }
+  ],
+  "repas": [
+    { "date": "2026-12-21", "heure": "12:30", "moment": "dejeuner", "texte": "Riz, poulet et légumes", "calories": 650 },
+    { "date": "2026-12-22", "heure": "08:00", "moment": "petit-dejeuner", "texte": "Pain et confiture" }
+  ],
+  "plan": {
+    "nom": "Plan inventé, pour les essais",
+    "course": { "nom": "Course inventée", "date": "2027-01-10", "distanceKm": 10, "dateConfirmee": false },
+    "semaines": [
+      {
+        "debut": "2026-12-21", "phase": "Reprise", "allegee": false,
+        "seances": [
+          { "id": "s1-mar", "date": "2026-12-22", "genre": "footing", "titre": "Footing tranquille", "detail": "Tu dois pouvoir parler tout du long.", "dureeMin": 40, "distanceKm": null, "fcMax": 145, "facultative": false, "legere": "25 min, avec de la marche si besoin." },
+          { "id": "s1-dim", "date": "2026-12-27", "genre": "longue", "titre": "Sortie longue", "detail": "Tranquille, sans regarder l'allure.", "dureeMin": 70, "distanceKm": null, "fcMax": 150, "facultative": false, "legere": "45 min." }
+        ]
+      }
+    ]
+  },
+  "changementsDuPlan": [],
+  "propositions": [
+    { "id": "2026-12-21-a", "titre": "Bonne reprise", "reponse": "lue", "le": "2026-12-21T18:00:00.000Z" },
+    { "id": "2026-12-22-a", "titre": "Décaler la sortie longue", "reponse": "en-attente" }
+  ],
+  "avertissements": []
+}

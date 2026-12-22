@@ -4,6 +4,7 @@ const CoachEcran = (() => {
   const el = (id) => document.getElementById(id);
   const { creer } = Outils;
   const NOMS = { vert: 'Vert', orange: 'Orange', rouge: 'Rouge', repos: 'Repos' };
+  const { choixActif } = Coach;
   const existe = (v) => v !== null && v !== undefined;
 
   let jourAffiche = null;
@@ -61,10 +62,6 @@ const CoachEcran = (() => {
     return Stockage.enregistrerPoint({ date: point.date, decision: { ...nouvelle, changement } });
   }
 
-  // Un choix ne vaut que pour la décision qu'on avait sous les yeux. Le repos, lui, reste toujours possible.
-  function choixActif({ choix, decision }) {
-    return choix && (choix.quoi === 'repos' || choix.cle === decision.cle) ? choix.quoi : null;
-  }
 
   function creerSeance({ titre, infos, texte }) {
     const bloc = creer('div', 'coach-seance');

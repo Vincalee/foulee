@@ -2,6 +2,67 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Étape 9 : la boîte aux lettres de l'assistant
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+**Vincent attend la relecture de [`relais/worker.js`](relais/worker.js) avant de créer la clé GitHub et de mettre à jour le relais.** D'ici là, Foulée marche comme avant avec le relais version 2.
+
+### Ce qui a été fait
+
+- **Relais version 3** : quatre demandes fixes pour la boîte, secret facultatif `CLE_GITHUB`. Les demandes Garmin n'ont pas changé.
+- **Réglages, « Mon assistant »** : désactivé par défaut, avec l'explication, Activer, Envoyer maintenant, Arrêter et l'heure du dernier envoi.
+- **Aujourd'hui** : propositions et nouveau plan en haut de l'écran.
+- **Guide** : [étape 9](relais/GUIDE.md), « Ouvrir la boîte aux lettres ».
+- **Exemples inventés** : [`recent-exemple.json`](exemples/recent-exemple.json) et [`historique-exemple.json`](exemples/historique-exemple.json).
+
+| Fichier | Rôle |
+|---|---|
+| [`boite.js`](boite.js) | Prépare ce qui part et vérifie ce qui arrive |
+| [`assistant.js`](assistant.js) | Quand envoyer, réponses, affichage |
+
+### Pour l'assistant : lire la boîte
+
+- `sorties[].douleur` : absent = pas racontée, `null` = racontée sans douleur.
+- `propositions[].reponse` : `en-attente`, `acceptee`, `refusee`, `lue` ou `plus-valable`, avec `raison` si besoin.
+- `avertissements` : ce que Foulée n'a pas pu lire dans tes fichiers.
+- Un message est limité à 5 000 caractères, un titre à 200, un fichier à 50 propositions de 50 changements.
+- Garde le même `id` tant qu'une proposition est la même. Un `id` déjà répondu n'est jamais réaffiché.
+- `deplacer` reste dans la même semaine, comme à la main.
+
+### À relire en priorité
+
+1. **Dépôt privé** : vérifié juste avant chaque écriture, et aussi avant chaque lecture. Il faut `private: true`, `visibility: "private"` et le bon nom. Il reste un très court instant entre la vérification et l'écriture : GitHub ne permet pas de faire les deux ensemble.
+2. **Encodage** : le téléphone envoie du base64. Le relais vérifie sa forme, le JSON et l'étiquette `application`, puis le transmet.
+3. **Deux envois simultanés** : le relais relit la version du fichier et réessaie une fois. Le dernier envoi gagne.
+4. **Seules les informations nommées une par une sont copiées.** Une nouvelle donnée ne partira jamais par accident. Les identifiants Garmin et ceux des photos ne partent pas.
+5. **10 minutes** : le délai compte les échanges, pas seulement les envois. Foulée relit donc la boîte au plus toutes les 10 minutes.
+6. **Proposition affichée puis dépassée** : Accepter revérifie tout. Si le plan a changé, rien ne s'applique et la carte se met à jour.
+7. **Déconnecter le relais arrête aussi « Mon assistant ».** Il faut le réactiver ensuite.
+8. **Plan envoyé puis supprimé par Vincent** : il n'est pas reproposé tant que le fichier ne change pas.
+
+### Ce qui a été vérifié sur le PC, avec un faux GitHub et des exemples inventés
+
+672 contrôles réussis. Le dépôt `foulee-prive` n'a pas été ouvert.
+
+- **Relais, 137 contrôles** : mot de passe, site et méthode sur chaque demande, dépôt public ou douteux, clé absente, refusée ou expirée, limite, panne, taille, contenu, envois simultanés. Aucun secret dans les réponses ni les journaux.
+- **Appli, 92 contrôles** : relais version 2, sans clé, sans internet, délais, propositions acceptées, refusées, dépassées et mal formées, tout ou rien, nouveau plan, arrêt pendant un échange. Les fichiers envoyés ne contiennent ni secret, ni photo, ni adresse du relais.
+- **Étapes 5 à 8 refaites, 443 contrôles.**
+- À part, serveur coupé : l'appli s'ouvre, avec la carte de l'assistant. Affichage en 414 x 896.
+- **Calcul du relais** : environ 6 ms sur ce PC pour vérifier 880 Ko. Un envoi normal est bien plus petit. **Le temps réel chez Cloudflare reste à mesurer.**
+
+### Ce qui n'a pas pu être vérifié
+
+- Le vrai GitHub, le vrai Cloudflare et l'iPhone.
+- La documentation lue ne dit pas quel code GitHub renvoie pour une clé expirée. Le relais attend 401, l'usage courant.
+- Elle ne dit pas non plus si une version dépassée donne 409 ou 422. Le relais traite les deux de la même façon.
+- Le droit « Metadata » en lecture n'y est pas expliqué. Le guide dit qu'il peut s'ajouter seul.
+- Les écrans de création de la clé, marqués 👁 dans le guide.
+
+### À savoir
+
+GitHub garde chaque envoi, donc le dépôt privé grossit avec le temps. Seule la suppression du dépôt efface tout.
+
 ## 22 décembre 2026 — Étape 8 : le plan et le coach du matin
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/

@@ -1,0 +1,14 @@
+{
+  "application": "foulee-historique",
+  "version": 1,
+  "envoyeLe": "2026-12-22T11:20:00.000Z",
+  "avant": "2026-09-24",
+  "colonnes": ["date", "type", "distanceKm", "dureeSec", "fcMoyenne"],
+  "courses": [
+    ["2025-11-02", "route", 5, 1950, null],
+    ["2026-06-14", "route", 10, 3600, 150]
+  ],
+  "activites": [
+    ["2026-07-01", "cycling", 20, 3600, 120]
+  ]
+}

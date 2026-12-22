@@ -219,5 +219,10 @@ const Coach = (() => {
     return morceaux.join(' ; ') || 'une donnée a été corrigée';
   }
 
-  return { SEUILS, decider, alleger, expliquerChangement };
+  // Un choix ne vaut que pour la décision qu'on avait sous les yeux. Le repos, lui, reste toujours possible.
+  function choixActif({ choix, decision }) {
+    return choix && (choix.quoi === 'repos' || choix.cle === decision.cle) ? choix.quoi : null;
+  }
+
+  return { SEUILS, decider, alleger, expliquerChangement, choixActif };
 })();

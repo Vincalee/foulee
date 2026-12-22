@@ -274,8 +274,17 @@ const Plan = (() => {
     };
   }
 
+  // Vrai si importer ce plan ne changerait rien.
+  function estDejaLa(ancien, changements, nouveau, aujourdhui) {
+    if (!ancien) return false;
+    const enTexte = (plan) => JSON.stringify([plan.nom, plan.course, plan.semaines.map((s) => [
+      s.debut, s.phase, s.allegee, [...s.seances].sort((a, b) => (a.id < b.id ? -1 : 1))
+    ])]);
+    return enTexte(remplacer(ancien, changements, nouveau, aujourdhui).plan) === enTexte(ancien);
+  }
+
   return {
-    GENRES, verifierFichier, estValide, changementValide, listerSeances, resumer, formaterKm,
+    GENRES, verifierFichier, estDejaLa, estValide, changementValide, listerSeances, resumer, formaterKm,
     trouverEnchainements, proposerSorties, adapter, remplacer
   };
 })();

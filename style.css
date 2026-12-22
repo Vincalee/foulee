@@ -372,6 +372,45 @@ button:disabled {
   color: var(--attention);
 }
 
+/* Aujourd'hui : assistant */
+.carte-assistant h2 {
+  margin-top: 2px;
+}
+
+.page .carte-assistant p {
+  margin-top: 8px;
+}
+
+.page .carte-assistant .aide {
+  margin-top: 0;
+  color: var(--texte-doux);
+}
+
+.page .carte-assistant .attention {
+  color: var(--attention);
+}
+
+.message-assistant {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.changements {
+  margin-top: 10px;
+  padding-left: 20px;
+  font-weight: 600;
+}
+
+/* Réglages : assistant */
+.explication {
+  padding-left: 20px;
+  color: var(--texte-doux);
+}
+
+.explication li {
+  margin-top: 6px;
+}
+
 /* Courir : plan */
 #plan-vide {
   margin-top: 24px;

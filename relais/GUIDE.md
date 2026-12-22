@@ -4,13 +4,15 @@ Le relais est un petit programme à toi, chez Cloudflare. Il demande à Garmin t
 
 **Ton relais marche déjà et Foulée demande de le mettre à jour ?** Va directement à l'étape 8.
 
+**Tu veux que ton assistant lise l'état de Foulée ?** Va à l'étape 9. C'est facultatif.
+
 **Avant de commencer :** attends que ton assistant ait relu `relais/worker.js` et t'ait donné son accord.
 
 Compte environ 30 minutes, sur ton PC. Garde ton iPhone à côté.
 
 ## Les règles à ne jamais oublier
 
-- Ne donne à personne ta clé Garmin ni le mot de passe du relais, même à un assistant.
+- Ne donne à personne ta clé Garmin, ta clé GitHub ni le mot de passe du relais, même à un assistant.
 - Ne les écris jamais sur GitHub, ni dans le code du relais.
 - N'en fais pas de capture d'écran.
 
@@ -132,8 +134,58 @@ Tes sorties déjà importées restent dans Foulée.
 5. Choisis **Deploy**.
 6. Sur l'iPhone, ouvre Foulée, onglet Aujourd'hui, et touche **Actualiser**.
 
-Tes deux secrets restent en place : ne touche ni à la clé, ni au mot de passe, ni à l'adresse. Dans les Réglages de Foulée, le message « Ton relais doit être mis à jour » disparaît.
+Tes secrets restent en place : ne touche ni aux clés, ni au mot de passe, ni à l'adresse. Dans les Réglages de Foulée, le message « Ton relais doit être mis à jour » disparaît.
 
 Tu peux ensuite toucher « Compléter avec mes autres activités » pour importer tout le reste de ton historique.
 
 **Si quelque chose ne va plus :** décris le message à ton assistant. Tes données dans Foulée ne sont pas touchées par le relais.
+
+## 9. Ouvrir la boîte aux lettres 👁
+
+C'est facultatif. Foulée dépose l'état de ton entraînement dans ton dépôt **privé** `foulee-prive`, chez GitHub. Ton assistant peut le lire et te proposer des changements.
+
+**Attends d'abord que ton assistant ait relu le nouveau `relais/worker.js`.** Compte 15 minutes, sur ton PC.
+
+### 9.1 Créer la clé GitHub
+
+1. Ouvre https://github.com/settings/personal-access-tokens/new et connecte-toi si on te le demande.
+2. Dans **Token name**, écris `relais-foulee`.
+3. Dans **Expiration**, choisis la durée. Note la date de fin : Foulée ne te préviendra pas avant.
+4. Dans **Repository access**, choisis **Only select repositories**, puis coche `foulee-prive`, et **lui seul**.
+5. Dans les permissions du dépôt, trouve **Contents** et choisis **Read and write**. Ne change rien d'autre. GitHub peut ajouter seul **Metadata** en lecture : c'est normal.
+6. Vérifie : un seul dépôt, `foulee-prive`, et **Contents** en écriture. Puis choisis **Generate token**.
+7. **La clé n'est affichée qu'une seule fois.** Laisse cette page ouverte jusqu'à la fin de l'étape 9.2.
+
+### 9.2 Ajouter la clé chez Cloudflare
+
+1. Dans un autre onglet, ouvre https://dash.cloudflare.com, puis **Workers & Pages**, ton relais et **Settings**.
+2. Dans **Variables and secrets**, choisis **Add variable**.
+3. Dans **Key**, écris `CLE_GITHUB`. Dans **Value**, colle la clé GitHub.
+4. **Coche la case Secret.** Laisse **Production** coché.
+5. Valide avec le bouton qui contient **deploy**.
+
+### 9.3 Mettre le nouveau code
+
+Suis l'étape 8 : copier le code, tout remplacer dans **Edit code**, puis **Deploy**.
+
+### 9.4 Activer dans Foulée, sur l'iPhone
+
+1. Ouvre Foulée, avec internet. Touche la roue dentée et descends jusqu'à **Mon assistant**.
+2. Lis ce qui sera envoyé, puis touche **Activer**.
+3. « Dernier envoi le… » s'affiche : c'est fait. Dis à ton assistant qu'il peut lire la boîte.
+
+| Message | Que faire |
+|---|---|
+| « Ton relais doit être mis à jour » | Le nouveau code n'est pas en place. Refais l'étape 9.3. |
+| « Il manque la clé GitHub » | Vérifie le nom `CLE_GITHUB`, en majuscules, dans **Variables and secrets**. |
+| « Le relais ne trouve pas ton dépôt privé » | La clé n'est pas pour `foulee-prive`. Refais l'étape 9.1. |
+| « GitHub refuse la clé » | Elle a expiré, ou **Contents** n'est pas en **Read and write**. Crée une nouvelle clé et remplace la valeur de `CLE_GITHUB`. |
+| « Le dépôt n'est pas privé » | Rien n'est envoyé tant que `foulee-prive` n'est pas redevenu privé. Préviens ton assistant. |
+
+### 9.5 Tout couper
+
+1. **Dans Foulée**, « Mon assistant », touche **Arrêter**. Plus rien ne part.
+2. **Chez GitHub**, ouvre https://github.com/settings/personal-access-tokens, choisis `relais-foulee` et supprime la clé (**Delete**). Si tu as montré la clé par erreur, commence par là.
+3. **Pour effacer aussi tout ce qui a été envoyé**, ouvre le dépôt `foulee-prive`, puis **Settings**, et tout en bas **Delete this repository**. C'est définitif. Vérifie bien le nom : ne supprime pas `foulee`, qui contient l'appli.
+
+Supprimer seulement les fichiers ne suffit pas : GitHub garde les anciens envois. Tes données dans Foulée ne bougent pas.

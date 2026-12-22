@@ -1,17 +1,20 @@
-// Relais privé entre Foulée et Garmin, à coller dans l'éditeur de Cloudflare Workers.
+// Relais privé entre Foulée, Garmin et la boîte aux lettres de l'assistant, à coller dans l'éditeur de Cloudflare Workers.
 // Mode d'emploi : relais/GUIDE.md
 //
 // Aucun secret ne doit être écrit ici : ce fichier est public.
-// Les deux secrets s'ajoutent dans les réglages du relais, chez Cloudflare :
+// Les secrets s'ajoutent dans les réglages du relais, chez Cloudflare :
 //   CLE_GARMIN    la clé créée sur Garmin Connect
 //   MOT_DE_PASSE  au moins 20 caractères, le même que dans Foulée
+//   CLE_GITHUB    facultatif : la clé GitHub limitée au dépôt privé de la boîte aux lettres
 //
-// Le relais ne fait que lire, ne conserve aucune donnée et n'écrit rien dans les journaux.
+// Chez Garmin, le relais ne fait que lire. Chez GitHub, il ne peut écrire que deux fichiers,
+// dans un seul dépôt, après avoir vérifié qu'il est privé.
+// Il ne conserve aucune donnée et n'écrit rien dans les journaux.
 
 const SITE_AUTORISE = 'https://vincalee.github.io';
 const GARMIN = 'https://personal.connectapi.garmin.com';
 const LONGUEUR_MINIMALE = 20;
-const VERSION = 2; // à augmenter quand une demande est ajoutée
+const VERSION = 3; // à augmenter quand une demande est ajoutée
 const JOURS_MAXIMUM = 31;
 const JOURS_DE_FORME_MAXIMUM = 7; // une demande à Garmin par jour, et l'offre gratuite en permet 50
 const DEMANDES_EN_MEME_TEMPS = 3;
@@ -19,25 +22,44 @@ const PAR_PAGE = 50;
 const PAGES_MAXIMUM = 6;
 const DELAI_MS = 15000;
 
-// Les seules demandes possibles. Pour en ajouter une : une ligne ici, et une fonction
+// La boîte aux lettres. Le dépôt et les fichiers sont écrits ici : une demande ne peut pas en choisir d'autres.
+const GITHUB = 'https://api.github.com';
+const DEPOT = 'Vincalee/foulee-prive';
+const DOSSIER = 'donnees';
+const TAILLE_MAXIMUM = 900000; // en octets
+
+// Les seules demandes possibles, chacune avec sa méthode. Pour en ajouter une : une ligne ici, et une fonction
 // qui choisit précisément ce qu'elle renvoie.
 const ROUTES = {
-  '/test': testerConnexion,
-  '/courses': listerCourses,
-  '/activites': listerActivites,
-  '/jours': listerJours
+  '/test': ['GET', testerConnexion],
+  '/courses': ['GET', listerCourses],
+  '/activites': ['GET', listerActivites],
+  '/jours': ['GET', listerJours],
+  '/boite/recent': ['PUT', (parametres, env, demande) => ecrireBoite('recent.json', 'foulee-recent', env, demande)],
+  '/boite/historique': ['PUT', (parametres, env, demande) => ecrireBoite('historique.json', 'foulee-historique', env, demande)],
+  '/boite/plan': ['GET', (parametres, env) => lireBoite('plan.json', env)],
+  '/boite/propositions': ['GET', (parametres, env) => lireBoite('propositions.json', env)]
 };
 
 const ERREURS = {
   'configuration': [500, 'Le relais n\'est pas bien réglé.'],
   'site-refuse': [403, 'Ce relais ne répond qu\'à l\'appli Foulée.'],
   'adresse-inconnue': [404, 'Cette demande n\'existe pas.'],
-  'lecture-seule': [405, 'Ce relais permet seulement de lire.'],
+  'lecture-seule': [405, 'Le relais ne permet pas de faire ça.'],
   'mot-de-passe': [401, 'Mot de passe du relais incorrect.'],
   'dates': [400, 'Les dates demandées ne sont pas valides.'],
   'cle-garmin': [502, 'Garmin refuse la clé. Elle a peut-être expiré.'],
   'trop-de-demandes': [429, 'Trop de demandes à Garmin. Réessaie plus tard.'],
   'garmin-en-panne': [502, 'Garmin ne répond pas correctement.'],
+  'boite-fermee': [503, 'La boîte aux lettres n\'est pas ouverte : il manque le secret CLE_GITHUB dans le relais.'],
+  'boite-publique': [403, 'Le dépôt de la boîte aux lettres n\'est pas privé. Rien n\'a été envoyé.'],
+  'boite-introuvable': [502, 'Le relais ne trouve pas le dépôt privé. Vérifie que la clé GitHub est bien pour lui.'],
+  'boite-occupee': [409, 'Un autre envoi est en cours. Réessaie dans un instant.'],
+  'cle-github': [502, 'GitHub refuse la clé. Elle a peut-être expiré, ou il lui manque un droit.'],
+  'limite-github': [429, 'Trop de demandes à GitHub. Réessaie plus tard.'],
+  'github-en-panne': [502, 'GitHub ne répond pas correctement.'],
+  'trop-gros': [413, 'Ce fichier est trop gros pour la boîte aux lettres.'],
+  'contenu': [400, 'Ce fichier n\'a pas la forme attendue.'],
   'interne': [500, 'Le relais a rencontré un problème.']
 };
 
@@ -58,11 +80,13 @@ export default {
 
       verifierReglages(env);
       if (!await motDePasseCorrect(demande.headers.get('Authorization'), env.MOT_DE_PASSE)) throw new Refus('mot-de-passe');
-      if (demande.method !== 'GET') throw new Refus('lecture-seule');
+      if (demande.method !== 'GET' && demande.method !== 'PUT') throw new Refus('lecture-seule');
 
       const adresse = new URL(demande.url);
       if (!Object.hasOwn(ROUTES, adresse.pathname)) throw new Refus('adresse-inconnue');
-      return repondre(200, await ROUTES[adresse.pathname](adresse.searchParams, env), autorise);
+      const [methode, traiter] = ROUTES[adresse.pathname];
+      if (demande.method !== methode) throw new Refus('lecture-seule');
+      return repondre(200, await traiter(adresse.searchParams, env, demande), autorise);
     } catch (erreur) {
       // On ne renvoie que des phrases écrites ici, jamais le détail d'une erreur.
       const code = erreur instanceof Refus ? erreur.code : 'interne';
@@ -82,8 +106,8 @@ function entetes(autorise) {
   };
   if (autorise) {
     liste['Access-Control-Allow-Origin'] = SITE_AUTORISE;
-    liste['Access-Control-Allow-Methods'] = 'GET';
-    liste['Access-Control-Allow-Headers'] = 'Authorization';
+    liste['Access-Control-Allow-Methods'] = 'GET, PUT';
+    liste['Access-Control-Allow-Headers'] = 'Authorization, Content-Type';
   }
   return liste;
 }
@@ -188,6 +212,125 @@ async function lireActivites(parametres, env) {
   if (activites === null) return []; // aucune activité sur cette période
   if (!Array.isArray(activites)) throw new Refus('garmin-en-panne');
   return activites;
+}
+
+// --- GitHub : la boîte aux lettres ---
+
+// Renvoie la réponse si elle est bonne, ou si son statut fait partie de « acceptes ».
+async function appelerGitHub(chemin, env, options = {}, acceptes = []) {
+  let reponse;
+  try {
+    reponse = await fetch(GITHUB + '/repos/' + DEPOT + chemin, {
+      method: options.method || 'GET',
+      body: options.body,
+      headers: {
+        Authorization: 'Bearer ' + nettoyer(env.CLE_GITHUB),
+        Accept: options.accept || 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2026-03-10',
+        'User-Agent': 'relais-foulee'
+      },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(DELAI_MS)
+    });
+  } catch (erreur) {
+    throw new Refus('github-en-panne');
+  }
+  if (reponse.ok || acceptes.includes(reponse.status)) return reponse;
+  if (reponse.status === 401) throw new Refus('cle-github');
+  if (reponse.status === 429) throw new Refus('limite-github');
+  if (reponse.status === 403) {
+    const limite = reponse.headers.get('x-ratelimit-remaining') === '0' || reponse.headers.has('retry-after')
+      || /rate limit/i.test(await reponse.text().catch(() => ''));
+    throw new Refus(limite ? 'limite-github' : 'cle-github');
+  }
+  throw new Refus('github-en-panne');
+}
+
+async function lireReponseGitHub(reponse) {
+  try {
+    return await reponse.json();
+  } catch (erreur) {
+    throw new Refus('github-en-panne');
+  }
+}
+
+// À faire avant chaque lecture et chaque écriture. Au moindre doute, on refuse.
+async function verifierDepotPrive(env) {
+  if (!nettoyer(env.CLE_GITHUB)) throw new Refus('boite-fermee');
+  const reponse = await appelerGitHub('', env, {}, [404]);
+  if (reponse.status === 404) throw new Refus('boite-introuvable');
+  const depot = await lireReponseGitHub(reponse);
+  if (depot?.private !== true || depot.visibility !== 'private' || depot.full_name !== DEPOT) throw new Refus('boite-publique');
+}
+
+// Un fichier absent n'est pas une erreur : { contenu: null }.
+async function lireBoite(fichier, env) {
+  await verifierDepotPrive(env);
+  const reponse = await appelerGitHub('/contents/' + fichier, env, { accept: 'application/vnd.github.raw+json' }, [404]);
+  if (reponse.status === 404) return { contenu: null };
+  let texte;
+  try {
+    texte = await reponse.text();
+  } catch (erreur) {
+    throw new Refus('github-en-panne');
+  }
+  if (texte.length > TAILLE_MAXIMUM) throw new Refus('trop-gros');
+  try {
+    return { contenu: JSON.parse(texte) };
+  } catch (erreur) {
+    throw new Refus('contenu');
+  }
+}
+
+// GitHub veut le contenu en base64. Le téléphone l'envoie déjà ainsi : l'offre gratuite
+// ne donne que 10 ms de calcul au relais, juste de quoi vérifier.
+async function ecrireBoite(fichier, application, env, demande) {
+  const maximum = Math.ceil(TAILLE_MAXIMUM / 3) * 4;
+  if (Number(demande.headers.get('Content-Length')) > maximum) throw new Refus('trop-gros');
+  const base64 = await demande.text();
+  if (base64.length > maximum) throw new Refus('trop-gros');
+  if (!nettoyer(env.CLE_GITHUB)) throw new Refus('boite-fermee');
+  verifierContenu(base64, application);
+
+  // Si un autre envoi est passé entre-temps, GitHub refuse : on relit la version et on réessaie une fois.
+  for (let essai = 1; essai <= 2; essai++) {
+    const version = await lireVersion(fichier, env);
+    await verifierDepotPrive(env); // juste avant d'écrire
+    const reponse = await appelerGitHub('/contents/' + DOSSIER + '/' + fichier, env, {
+      method: 'PUT',
+      // Le base64 vérifié n'a aucun caractère spécial : il peut être placé directement dans le JSON.
+      body: '{"message":"Envoi de Foulée"' + (version ? ',"sha":"' + version + '"' : '') + ',"content":"' + base64 + '"}'
+    }, [409, 422]);
+    if (reponse.ok) return { ok: true };
+  }
+  throw new Refus('boite-occupee');
+}
+
+// Du base64 strict, contenant du JSON, avec l'étiquette de Foulée.
+function verifierContenu(base64, application) {
+  let contenu;
+  try {
+    if (base64.length % 4 || /[^A-Za-z\d+/=]/.test(base64)) throw new Refus('contenu');
+    // Les accents restent codés sur deux caractères : sans importance pour vérifier la forme.
+    contenu = JSON.parse(atob(base64));
+  } catch (erreur) {
+    throw new Refus('contenu');
+  }
+  if (contenu?.application !== application) throw new Refus('contenu');
+}
+
+// La version actuelle du fichier, ou null s'il n'existe pas encore.
+// On lit la liste du dossier : c'est bien plus léger que de relire le fichier.
+async function lireVersion(fichier, env) {
+  const reponse = await appelerGitHub('/contents/' + DOSSIER, env, { accept: 'application/vnd.github.object+json' }, [404]);
+  if (reponse.status === 404) return null;
+  const dossier = await lireReponseGitHub(reponse);
+  const liste = Array.isArray(dossier) ? dossier : dossier?.entries;
+  if (!Array.isArray(liste)) throw new Refus('github-en-panne');
+  const trouve = liste.find((e) => e?.name === fichier);
+  if (!trouve) return null;
+  if (!/^[\da-f]{40,64}$/.test(trouve.sha)) throw new Refus('github-en-panne');
+  return trouve.sha;
 }
 
 // --- Les demandes possibles ---
