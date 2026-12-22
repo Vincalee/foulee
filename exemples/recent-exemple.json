@@ -2,7 +2,7 @@
   "application": "foulee-recent",
   "version": 1,
   "envoyeLe": "2026-12-22T11:20:00.000Z",
-  "appli": "étape 9",
+  "appli": "étape 10",
   "periode": { "debut": "2026-09-24", "fin": "2026-12-22" },
   "sorties": [
     { "id": "exemple-2", "date": "2026-12-18", "heure": "18:10", "type": "route", "distanceKm": 6, "dureeSec": 2160, "fcMoyenne": 148, "effort": 5, "texte": "Un peu raide au début.", "douleur": { "endroit": "mollet", "cote": "gauche", "intensite": 2 } },
@@ -35,6 +35,11 @@
     ]
   },
   "changementsDuPlan": [],
+  "objectifs": [
+    { "id": "exemple-course", "genre": "course", "nom": "Course inventée", "distanceKm": 10, "date": "2027-01-10", "dateConfirmee": false, "tempsViseSec": 3300, "tempsIdealSec": 3180, "principal": true },
+    { "id": "exemple-allure", "genre": "allure", "allureSec": 380, "fc": 145, "principal": true },
+    { "id": "exemple-finie", "genre": "course", "nom": "Ancienne course inventée", "distanceKm": 5, "date": "2026-10-04", "dateConfirmee": true, "tempsViseSec": 1620, "principal": false, "termine": { "le": "2026-10-04", "issue": "courue", "tempsSec": 1605 } }
+  ],
   "propositions": [
     { "id": "2026-12-21-a", "titre": "Bonne reprise", "reponse": "lue", "le": "2026-12-21T18:00:00.000Z" },
     { "id": "2026-12-22-a", "titre": "Décaler la sortie longue", "reponse": "en-attente" }

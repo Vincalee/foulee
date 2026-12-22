@@ -1,14 +1,18 @@
-// Navigation entre les onglets et la page Réglages.
+// Navigation entre les onglets et les pages Réglages et Mes objectifs, qui ont une flèche de retour.
 const pages = document.querySelectorAll('.page');
 const onglets = document.querySelectorAll('.onglets button');
 const boutonReglages = document.getElementById('bouton-reglages');
 const boutonRetour = document.getElementById('bouton-retour');
 
-let dernierOnglet = 'aujourdhui';
+const SOUS_PAGES = ['reglages', 'objectifs'];
+let pageActuelle = 'aujourdhui';
+let origines = []; // les pages où revenir, de la plus ancienne à la plus récente
 
-function afficherPage(nom) {
-  const dansReglages = nom === 'reglages';
-  if (!dansReglages) dernierOnglet = nom;
+function afficherPage(nom, enRevenant) {
+  const sousPage = SOUS_PAGES.includes(nom);
+  if (!sousPage) origines = [];
+  else if (!enRevenant && nom !== pageActuelle) origines.push(pageActuelle);
+  pageActuelle = nom;
 
   pages.forEach((page) => {
     page.hidden = page.id !== 'page-' + nom;
@@ -22,16 +26,17 @@ function afficherPage(nom) {
     }
   });
 
-  boutonReglages.hidden = dansReglages;
-  boutonRetour.hidden = !dansReglages;
+  boutonReglages.hidden = sousPage;
+  boutonRetour.hidden = !sousPage;
   window.scrollTo(0, 0);
+  document.dispatchEvent(new Event('foulee:page'));
 }
 
 onglets.forEach((onglet) => {
   onglet.addEventListener('click', () => afficherPage(onglet.dataset.page));
 });
 boutonReglages.addEventListener('click', () => afficherPage('reglages'));
-boutonRetour.addEventListener('click', () => afficherPage(dernierOnglet));
+boutonRetour.addEventListener('click', () => afficherPage(origines.pop() || 'aujourdhui', true));
 
 // Si une saisie a été interrompue, on revient sur son écran, qui propose de la reprendre.
 const ecranInterrompu = Brouillons.dernierEcran();

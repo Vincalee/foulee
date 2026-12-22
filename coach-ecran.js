@@ -27,7 +27,7 @@ const CoachEcran = (() => {
     const decision = Coach.decider({ ...donnees, date, seances });
     const point = garderDecision(donnees.points.find((p) => p.date === date) || { date }, decision, seances, plan);
 
-    afficherCompteARebours(plan, date);
+    afficherCompteARebours(donnees, date);
     afficherDecision(decision, point, seances, plan);
     afficherChoix(decision, point, seances);
     afficherQuestions(point);
@@ -38,13 +38,14 @@ const CoachEcran = (() => {
       .map((s) => PlanEcran.creerProposition(s, duJour.get(s.id), () => {})));
   }
 
-  function afficherCompteARebours(plan, date) {
-    const course = plan && plan.course;
+  // Suit l'objectif principal. Sans objectif de course, on garde la course du plan.
+  function afficherCompteARebours({ objectifs, plan }, date) {
+    const course = Objectifs.principal(objectifs, 'course') || (plan && plan.course);
     const jours = course ? Outils.ecartJours(date, course.date) : -1;
     el('compte-a-rebours').hidden = jours < 0;
     if (jours < 0) return;
     el('compte-a-rebours').textContent = (jours === 0 ? 'C\'est aujourd\'hui : ' : jours === 1 ? 'Demain : ' : 'Dans ' + jours + ' jours : ')
-      + course.nom + (course.distanceKm ? ', ' + Plan.formaterKm(course.distanceKm) : '') + (course.dateConfirmee ? '' : ' (date à confirmer)');
+      + course.nom + (course.distanceKm ? ', ' + Objectifs.nommerDistance(course.distanceKm) : '') + (course.dateConfirmee ? '' : ' (date à confirmer)');
   }
 
   // Garde la décision du jour, pour pouvoir dire pourquoi elle a changé. N'écrit que si quelque chose change.

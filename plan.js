@@ -284,7 +284,7 @@ const Plan = (() => {
   }
 
   return {
-    GENRES, verifierFichier, estDejaLa, estValide, changementValide, listerSeances, resumer, formaterKm,
+    GENRES, GENRES_COURUS, verifierFichier, estDejaLa, estValide, changementValide, listerSeances, resumer, formaterKm,
     trouverEnchainements, proposerSorties, adapter, remplacer
   };
 })();

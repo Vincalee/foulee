@@ -1,7 +1,7 @@
 // Garde une copie de l'appli sur le téléphone.
 // Avec connexion : on prend toujours la dernière version. Sans connexion : on prend la copie.
 const PREFIXE = 'foulee-';
-const CACHE = PREFIXE + 'v8';
+const CACHE = PREFIXE + 'v9';
 const FICHIERS = [
   './',
   'index.html',
@@ -10,6 +10,8 @@ const FICHIERS = [
   'activites.js',
   'plan.js',
   'coach.js',
+  'objectifs.js',
+  'progres.js',
   'storage.js',
   'photos.js',
   'brouillons.js',
@@ -17,6 +19,9 @@ const FICHIERS = [
   'garmin.js',
   'plan-ecran.js',
   'coach-ecran.js',
+  'objectifs-ecran.js',
+  'graphiques.js',
+  'progres-ecran.js',
   'boite.js',
   'assistant.js',
   'aujourdhui.js',

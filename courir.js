@@ -3,7 +3,7 @@
 (() => {
   const el = (id) => document.getElementById(id);
   const { creer, dateDuJour, formaterDate, lireEntier } = Outils;
-  const { formaterDistance, formaterDuree } = Activites;
+  const { formaterDistance, formaterDuree, formaterAllure } = Activites;
 
   const { ENDROITS } = Outils;
   const COTES = { gauche: 'Gauche', droite: 'Droite', deux: 'Les deux' };
@@ -28,6 +28,7 @@
   };
 
   let sortieOuverte = null;   // la sortie ou l'activité affichée en détail
+  let ouverteDepuisProgres = false;
   let toutAfficher = false;   // vue « Tout » au lieu de « Courses »
   let voirPlan = false;       // vue « Plan »
   let sortieModifiee = null;  // la sortie en cours de modification, ou null pour une nouvelle
@@ -43,11 +44,6 @@
     return precis || (sortie.type && sortie.type !== 'route') ? Activites.nom(sortie.type) : null;
   }
 
-  function formaterAllure(km, secondes) {
-    if (!km || !secondes) return null;
-    const parKm = Math.round(secondes / km);
-    return Math.floor(parKm / 60) + ':' + String(parKm % 60).padStart(2, '0') + ' /km';
-  }
 
   function motEffort(valeur) {
     if (valeur <= 3) return 'facile';
@@ -258,9 +254,12 @@
 
   // --- Détail ---
 
-  function afficherDetail(sortie) {
+  // « depuisProgres » : la flèche ramène à l'écran Progrès.
+  function afficherDetail(sortie, depuisProgres) {
     if (!vues.liste.hidden) positionListe = window.scrollY;
     sortieOuverte = sortie;
+    ouverteDepuisProgres = Boolean(depuisProgres);
+    el('bouton-retour-liste').textContent = ouverteDepuisProgres ? '‹ Progrès' : '‹ Toutes les sorties';
     el('detail-titre').textContent = quand(sortie, true);
     el('detail-erreur').textContent = '';
 
@@ -326,19 +325,8 @@
     el('douleur-details').hidden = !douleurChoisie();
   }
 
-  function lireDistance() {
-    const texte = champs.distance.value.trim();
-    if (!texte) return null;
-    return /^\d{1,3}([.,]\d{0,3})?$/.test(texte) ? Number(texte.replace(',', '.')) : NaN;
-  }
-
-  function lireDuree() {
-    const parties = [lireEntier(champs.heures), lireEntier(champs.minutes), lireEntier(champs.secondes)];
-    if (parties.every((p) => p === null)) return null;
-    const [h, m, s] = parties.map((p) => (p === null ? 0 : p));
-    if (s > 59) return NaN;
-    return h * 3600 + m * 60 + s;
-  }
+  const lireDistance = () => Outils.lireDistance(champs.distance);
+  const lireDuree = () => Outils.lireDuree(champs.heures, champs.minutes, champs.secondes);
 
   function actualiserAllure() {
     el('allure-calculee').textContent = formaterAllure(lireDistance(), lireDuree()) || '–';
@@ -360,9 +348,7 @@
     el('formulaire-erreur').textContent = '';
     champs.date.value = s.date || dateDuJour();
     champs.distance.value = s.distanceKm ? String(s.distanceKm).replace('.', ',') : '';
-    champs.heures.value = duree ? Math.floor(duree / 3600) : '';
-    champs.minutes.value = duree ? Math.floor((duree % 3600) / 60) : '';
-    champs.secondes.value = duree ? duree % 60 : '';
+    Outils.ecrireDuree(duree, champs.heures, champs.minutes, champs.secondes);
     champs.fc.value = s.fcMoyenne || '';
     champs.texte.value = s.texte || '';
     curseurEffort.definir(s.effort || null);
@@ -489,7 +475,20 @@
     else afficherListe();
   });
 
+  // Un point d'un graphique, dans Progrès. Une saisie commencée reste proposée dans la liste.
+  document.addEventListener('foulee:ouvrir-sortie', (event) => {
+    const sortie = Stockage.listerSorties().find((s) => s.id === event.detail);
+    if (!sortie) return;
+    afficherPage('courir');
+    afficherDetail(sortie, true);
+  });
+
   el('bouton-retour-liste').addEventListener('click', () => {
+    if (ouverteDepuisProgres) {
+      afficherListe();
+      afficherPage('progres');
+      return;
+    }
     afficherListe();
     window.scrollTo(0, positionListe);
   });
@@ -504,6 +503,7 @@
       el('detail-erreur').textContent = erreur.message;
       return;
     }
+    document.dispatchEvent(new Event('foulee:saisie'));
     afficherListe(estCourse ? 'Sortie supprimée.' : 'Activité supprimée.');
   });
 

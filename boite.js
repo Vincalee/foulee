@@ -51,6 +51,7 @@ const Boite = (() => {
       sorties: recents(donnees.sorties).map((s) => ({
         ...garder(s, ['id', 'date', 'heure', 'type', 'distanceKm', 'dureeSec', 'fcMoyenne', 'effort', 'texte']),
         // « null » : racontée sans douleur. Absent : pas racontée.
+        ...(s.test ? { test: garder(s.test, ['distanceKm', 'dureeSec']) } : {}),
         ...(s.douleur === undefined ? {} : { douleur: s.douleur && garder(s.douleur, ['endroit', 'cote', 'intensite']) })
       })),
       activites: recents(donnees.activites).map((a) => garder(a, ['date', 'heure', 'type', 'distanceKm', 'dureeSec', 'fcMoyenne', 'calories'])),
@@ -59,6 +60,10 @@ const Boite = (() => {
       repas: recents(donnees.repas).map((r) => garder(r, ['date', 'heure', 'moment', 'texte', 'calories'])),
       plan: donnees.plan,
       changementsDuPlan: donnees.changements,
+      objectifs: donnees.objectifs.map((o) => ({
+        ...garder(o, ['id', 'genre', 'nom', 'distanceKm', 'date', 'dateConfirmee', 'tempsViseSec', 'tempsIdealSec', 'allureSec', 'fc', 'principal']),
+        ...(o.termine ? { termine: garder(o.termine, ['le', 'issue', 'tempsSec', 'sortieId']) } : {})
+      })),
       propositions,
       avertissements
     };

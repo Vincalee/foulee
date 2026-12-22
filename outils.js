@@ -1,6 +1,6 @@
 // Petites fonctions utilisées par plusieurs écrans.
 const Outils = (() => {
-  const VERSION = 'étape 9'; // écrite dans les envois à l'assistant
+  const VERSION = 'étape 10'; // écrite dans les envois à l'assistant
 
   const deuxChiffres = (n) => String(n).padStart(2, '0');
 
@@ -68,6 +68,28 @@ const Outils = (() => {
     return /^\d+$/.test(texte) ? Number(texte) : NaN;
   }
 
+  // « 8,5 » ou « 8.5 ».
+  function lireDistance(champ) {
+    const texte = champ.value.trim();
+    if (!texte) return null;
+    return /^\d{1,3}([.,]\d{0,3})?$/.test(texte) ? Number(texte.replace(',', '.')) : NaN;
+  }
+
+  // Trois champs, en secondes.
+  function lireDuree(heures, minutes, secondes) {
+    const parties = [heures, minutes, secondes].map(lireEntier);
+    if (parties.every((p) => p === null)) return null;
+    const [h, m, s] = parties.map((p) => (p === null ? 0 : p));
+    if (s > 59) return NaN;
+    return h * 3600 + m * 60 + s;
+  }
+
+  function ecrireDuree(total, heures, minutes, secondes) {
+    heures.value = total ? Math.floor(total / 3600) : '';
+    minutes.value = total ? Math.floor((total % 3600) / 60) : '';
+    secondes.value = total ? total % 60 : '';
+  }
+
   // Clavier de l'iPhone : la barre d'onglets se cache pendant la saisie de texte.
   let minuterie;
   function cacherOngletsPendantSaisie(formulaire) {
@@ -92,7 +114,7 @@ const Outils = (() => {
   }
 
   return {
-    VERSION, ENDROITS, dateDuJour, heureActuelle, decalerDate, ecartJours, lundiDe, formaterDate, formaterJour, formaterMois, creer, lireEntier,
+    VERSION, ENDROITS, dateDuJour, heureActuelle, decalerDate, ecartJours, lundiDe, formaterDate, formaterJour, formaterMois, creer, lireEntier, lireDistance, lireDuree, ecrireDuree,
     cacherOngletsPendantSaisie, demanderConservation
   };
 })();

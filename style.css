@@ -411,6 +411,252 @@ button:disabled {
   margin-top: 6px;
 }
 
+/* Progrès */
+.page .grand-chiffre {
+  color: var(--texte);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.page .fort {
+  color: var(--texte);
+  font-weight: 600;
+}
+
+#progres-reperes .precision {
+  white-space: nowrap;
+}
+
+.bouton-carte {
+  margin-top: 14px;
+}
+
+.legende-periode {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--texte-doux);
+  font-size: 15px;
+}
+
+.graphique {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 12px;
+  stroke: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.graphique text {
+  fill: var(--texte-doux);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.graphique .graduation-forte {
+  fill: var(--texte);
+  font-weight: 700;
+}
+
+.graphique .etiquette-graphique {
+  fill: var(--texte);
+  stroke: var(--fond-barre);
+  stroke-width: 4;
+  paint-order: stroke;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.graphique .repere {
+  stroke: var(--trait);
+  stroke-width: 1;
+}
+
+.graphique .viseur {
+  stroke: var(--texte-doux);
+  stroke-width: 1;
+}
+
+.graphique .cible {
+  stroke: var(--texte-doux);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  stroke-linecap: butt;
+}
+
+.graphique .point-course {
+  fill: var(--accent);
+  fill-opacity: 0.45;
+}
+
+.graphique .tendance {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.graphique .fin-tendance {
+  fill: var(--accent);
+  stroke: var(--fond-barre);
+  stroke-width: 2;
+}
+
+.graphique .point-choisi {
+  fill: var(--accent);
+  stroke: var(--texte);
+  stroke-width: 2;
+}
+
+.graphique .couru {
+  fill: var(--accent);
+}
+
+.graphique .prevu {
+  stroke: var(--texte-doux);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+  stroke-linecap: butt;
+}
+
+.graphique .bande-choisie {
+  fill: var(--fond-champ);
+}
+
+.page .legende {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.cle-couru,
+.cle-prevu {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.cle-couru {
+  background: var(--accent);
+}
+
+.cle-prevu {
+  margin-left: 12px;
+  border: 1.2px dashed var(--texte-doux);
+}
+
+.detail-graphique {
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+}
+
+.page .detail-graphique p {
+  margin-top: 2px;
+}
+
+.detail-graphique .bouton-texte {
+  display: block;
+  text-align: left;
+}
+
+.tableau-graphique {
+  margin-top: 8px;
+}
+
+.tableau-graphique summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.tableau-graphique table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tableau-graphique th,
+.tableau-graphique td {
+  padding: 8px 4px 8px 0;
+  border-top: 1px solid var(--trait);
+  text-align: left;
+}
+
+.tableau-graphique th {
+  color: var(--texte-doux);
+  font-weight: 400;
+}
+
+.quatre-colonnes {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.quatre-colonnes span {
+  display: block;
+  margin-top: 4px;
+  color: var(--texte-doux);
+  font-size: 13px;
+}
+
+/* Mes objectifs */
+.objectifs li {
+  padding: 14px 0;
+}
+
+.page .objectifs p {
+  margin-top: 2px;
+}
+
+.page .objectifs .objectif-nom {
+  color: var(--texte);
+  font-size: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.page .objectifs .objectif-principal {
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.historique .objectif-boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.historique .objectif-boutons button {
+  display: inline-block;
+  width: auto;
+  padding: 0;
+}
+
+.champ > .case {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 4px 0 0;
+  font-weight: 400;
+}
+
+.case input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 /* Courir : plan */
 #plan-vide {
   margin-top: 24px;

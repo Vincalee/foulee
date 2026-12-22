@@ -2,6 +2,71 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Étape 10 : l'écran Progrès et mes objectifs
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+Le relais n'a pas changé : rien à refaire chez Cloudflare.
+
+### Ce qui a été fait
+
+- **Mes objectifs**, depuis Progrès et les Réglages : courses et allures en footing, un principal par genre, « Terminés » avec le résultat.
+- **Progrès** : les quatre cartes, avec deux graphiques à toucher.
+- **Aujourd'hui** : le compte à rebours suit l'objectif principal. Sans objectif de course, il garde la course du plan.
+- **Après une course** : « Tu l'as courue ? », la course du jour est proposée et le temps officiel se corrige. Puis le choix de l'objectif suivant.
+- **Données en version 6** : `objectifs`, et `test` dans une sortie. Sauvegardes de versions 1 à 5 toujours utilisables.
+- **`recent.json`** : `objectifs` et `sorties[].test` en plus. L'[exemple](exemples/recent-exemple.json) est à jour.
+
+| Fichier | Rôle |
+|---|---|
+| [`progres.js`](progres.js) | Les calculs, avec tous les seuils en haut |
+| [`objectifs.js`](objectifs.js) | Les règles des objectifs |
+| [`graphiques.js`](graphiques.js) | Le dessin |
+| `progres-ecran.js`, `objectifs-ecran.js` | L'affichage |
+
+### Les formules
+
+| Quoi | Calcul |
+|---|---|
+| Temps, d'après un effort | temps × (distance visée ÷ distance courue)^1,06, à ± 2 %, ou ± 5 % si la distance visée dépasse 2,5 fois celle courue |
+| Temps, d'après les footings | allure des footings moins 65 à 35 s/km = allure sur 10 km, puis la même formule |
+| Allure des footings | médiane des 5 dernières courses de la bande, sur 6 semaines, au moins 3 courses |
+| Bande cardio | de 2 sous à 4 au-dessus de la fréquence visée, au moins 3 km |
+| Tendance du graphique | médiane des 5 dernières courses de la bande, à partir de 3 |
+| Séance sans distance | durée ÷ allure des footings |
+
+**Leurs limites**
+- La formule suppose un entraînement adapté à la distance. Vers un marathon, elle est souvent trop optimiste.
+- L'écart de 35 à 65 s/km est une moyenne, pas une mesure de Vincent. Un test donne mieux.
+- Rien ne corrige le dénivelé, la chaleur, le vent ni la fatigue. Les trails et le tapis comptent comme les autres courses.
+- Une séance de qualité est estimée à l'allure des footings : ses kilomètres prévus sont un peu trop bas.
+
+### À relire en priorité : là où la consigne laissait un choix
+
+1. **Plusieurs efforts récents** : celui qui donne le temps le plus rapide est gardé, pas le dernier.
+2. **Test** : jamais utilisé sans la distance et le temps du test seul. Un bouton dit « Le test, c'était toute la sortie ». Une séance « course » est prise en entier.
+3. **Le résultat d'un objectif relié à une course** sert aussi de référence, avec le temps officiel.
+4. **Plus longue sortie trop courte** : aucun temps n'est donné, même avec un test récent.
+5. **Test ou course** : au moins 1 km. Les 3 km ne concernent que les courses à effort 9 ou 10.
+6. **Sans objectif d'allure** : pas d'estimation par les footings. Les séances sans distance sont estimées avec les 5 dernières courses.
+7. **Séances passées par Vincent** : elles ne comptent plus dans « prévu ».
+8. **Douleur récente** : la même fenêtre que le coach, 14 jours compris.
+9. **Rien n'est choisi à la place de Vincent** quand le principal est terminé : Foulée demande. Seul le premier objectif d'un genre devient principal tout seul.
+10. **« Atteint »** est toujours un geste. Pour une course, le résultat dit aussi si le temps visé est atteint.
+11. **Période** : en haut de l'écran, avec la mention « Période du graphique d'allure », car elle ne change que la carte 2.
+12. **« Voir les chiffres »** sous chaque graphique : un tableau, en plus du résumé pour VoiceOver.
+
+### Ce qui a été vérifié sur le PC, avec des exemples inventés
+
+801 contrôles réussis.
+
+- **Calculs, 60 contrôles** : chaque seuil juste avant et juste après, 5 km, semi, marathon, tests récents et vieux, semaines de nouvelle année, règles des objectifs.
+- **Écrans, 69 contrôles** : sans donnée, une course, quatre ans de courses, une sortie de 160 km, avec et sans plan, changement de principal, course passée, plan différent, saisie gardée pendant une mise à jour, sauvegarde. Aucune étiquette ne se chevauche.
+- **Étapes 5 à 9 refaites, 672 contrôles**, dont ceux qui cherchent un secret, une photo ou une adresse dans les envois.
+- À part, serveur coupé : l'écran Progrès s'ouvre. Affichage en 414 x 896.
+
+**Pas vérifié :** l'iPhone et VoiceOver.
+
 ## 22 décembre 2026 — Étape 9 : la boîte aux lettres de l'assistant
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/

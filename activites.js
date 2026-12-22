@@ -56,6 +56,13 @@ const Activites = (() => {
     return morceaux.join(' ');
   }
 
+  // « 6:12 /km »
+  function formaterAllure(km, secondes) {
+    if (!km || !secondes) return null;
+    const parKm = Math.round(secondes / km);
+    return Math.floor(parKm / 60) + ':' + String(parKm % 60).padStart(2, '0') + ' /km';
+  }
+
   // Sans les secondes, pour les longues durées : « 7 h 30 ».
   function formaterHeures(total) {
     const minutes = Math.round(total / 60);
@@ -67,5 +74,5 @@ const Activites = (() => {
   const comparer = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   const plusRecente = (a, b) => comparer(b.date, a.date) || comparer(b.heure || '', a.heure || '');
 
-  return { estCourse, nom, formaterDistance, formaterDuree, formaterHeures, plusRecente };
+  return { estCourse, nom, formaterDistance, formaterDuree, formaterAllure, formaterHeures, plusRecente };
 })();

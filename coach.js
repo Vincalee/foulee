@@ -224,5 +224,5 @@ const Coach = (() => {
     return choix && (choix.quoi === 'repos' || choix.cle === decision.cle) ? choix.quoi : null;
   }
 
-  return { SEUILS, decider, alleger, expliquerChangement, choixActif };
+  return { SEUILS, decider, alleger, expliquerChangement, choixActif, mediane, listerDouleurs, coursesDepuisDouleur };
 })();

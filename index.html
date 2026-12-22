@@ -39,6 +39,7 @@
       <p id="aujourdhui-date"></p>
       <p id="compte-a-rebours" class="compte-a-rebours" hidden></p>
 
+      <div id="aujourdhui-objectifs"></div>
       <div id="assistant-cartes"></div>
 
       <section id="carte-coach" class="carte" aria-labelledby="titre-coach" hidden>
@@ -382,7 +383,143 @@
     </section>
     <section class="page" id="page-progres" hidden>
       <h1>Progrès</h1>
-      <p>Bientôt disponible</p>
+      <p id="progres-erreur" class="message erreur" role="alert"></p>
+      <div id="progres-contenu">
+        <button type="button" id="progres-objectifs" class="bouton-secondaire voir-plus">Mes objectifs</button>
+        <div id="progres-invitations"></div>
+        <div id="progres-test"></div>
+        <fieldset id="progres-periode" class="choix choix-vue">
+          <legend class="legende-periode">Période du graphique d'allure</legend>
+          <label><input type="radio" name="progres-periode" value="trois" checked><span>3 mois</span></label>
+          <label><input type="radio" name="progres-periode" value="six"><span>6 mois</span></label>
+          <label><input type="radio" name="progres-periode" value="tout"><span>Tout</span></label>
+        </fieldset>
+        <section class="carte" aria-labelledby="progres-temps-titre">
+          <h2 id="progres-temps-titre"></h2>
+          <div id="progres-temps"></div>
+        </section>
+        <section class="carte" aria-labelledby="progres-allure-titre">
+          <h2 id="progres-allure-titre"></h2>
+          <div id="progres-allure"></div>
+        </section>
+        <section class="carte" aria-labelledby="progres-semaines-titre">
+          <h2 id="progres-semaines-titre">Mes kilomètres par semaine</h2>
+          <div id="progres-semaines"></div>
+        </section>
+        <section class="carte" aria-labelledby="progres-reperes-titre">
+          <h2 id="progres-reperes-titre">Mes repères</h2>
+          <dl id="progres-reperes" class="chiffres"></dl>
+        </section>
+      </div>
+    </section>
+    <section class="page" id="page-objectifs" hidden>
+      <h1>Mes objectifs</h1>
+
+      <div id="objectifs-liste">
+        <p id="objectifs-message" class="message" role="status"></p>
+        <div id="objectifs-invitations"></div>
+        <p id="objectifs-vide">Aucun objectif pour l'instant. Ajoute une course, ou une allure à atteindre en footing.</p>
+        <h2 id="objectifs-courses-titre">Courses</h2>
+        <ul id="objectifs-courses" class="historique objectifs"></ul>
+        <h2 id="objectifs-allures-titre">Allures en footing</h2>
+        <ul id="objectifs-allures" class="historique objectifs"></ul>
+        <div class="pile">
+          <button type="button" id="objectifs-ajouter-course" class="bouton-secondaire">Ajouter une course</button>
+          <button type="button" id="objectifs-ajouter-allure" class="bouton-secondaire">Ajouter une allure en footing</button>
+        </div>
+        <h2 id="objectifs-termines-titre">Terminés</h2>
+        <ul id="objectifs-termines" class="historique objectifs"></ul>
+      </div>
+
+      <form id="objectif-course" class="formulaire" novalidate autocomplete="off" hidden>
+        <h2 id="objectif-course-titre" tabindex="-1"></h2>
+        <div class="champ">
+          <label for="objectif-nom">Nom</label>
+          <input type="text" id="objectif-nom" maxlength="200" placeholder="Ex. : 10 km de ma ville">
+        </div>
+        <div class="champ">
+          <label for="objectif-distance">Distance</label>
+          <select id="objectif-distance"></select>
+        </div>
+        <div class="champ" id="objectif-autre" hidden>
+          <label for="objectif-km">Distance (km)</label>
+          <input type="text" id="objectif-km" inputmode="decimal" placeholder="Ex. : 15">
+        </div>
+        <div class="champ">
+          <label for="objectif-date">Date</label>
+          <input type="date" id="objectif-date">
+          <label class="case"><input type="checkbox" id="objectif-a-confirmer"> Date à confirmer</label>
+        </div>
+        <fieldset class="champ">
+          <legend>Temps visé</legend>
+          <div class="trois-colonnes">
+            <label><input type="text" id="objectif-vise-heures" inputmode="numeric" maxlength="2" placeholder="0"><span>heures</span></label>
+            <label><input type="text" id="objectif-vise-minutes" inputmode="numeric" maxlength="3" placeholder="0"><span>minutes</span></label>
+            <label><input type="text" id="objectif-vise-secondes" inputmode="numeric" maxlength="2" placeholder="0"><span>secondes</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="champ">
+          <legend>Temps idéal <span class="facultatif">facultatif</span></legend>
+          <div class="trois-colonnes">
+            <label><input type="text" id="objectif-ideal-heures" inputmode="numeric" maxlength="2" placeholder="0"><span>heures</span></label>
+            <label><input type="text" id="objectif-ideal-minutes" inputmode="numeric" maxlength="3" placeholder="0"><span>minutes</span></label>
+            <label><input type="text" id="objectif-ideal-secondes" inputmode="numeric" maxlength="2" placeholder="0"><span>secondes</span></label>
+          </div>
+        </fieldset>
+        <p id="objectif-course-erreur" class="message erreur" role="alert"></p>
+        <div class="boutons">
+          <button type="button" id="objectif-course-annuler" class="bouton-secondaire">Annuler</button>
+          <button type="submit" class="bouton-principal">Enregistrer</button>
+        </div>
+        <button type="button" id="objectif-course-supprimer" class="bouton-texte danger" hidden>Supprimer cet objectif</button>
+      </form>
+
+      <form id="objectif-allure" class="formulaire" novalidate autocomplete="off" hidden>
+        <h2 id="objectif-allure-titre" tabindex="-1"></h2>
+        <fieldset class="champ">
+          <legend>Allure visée, par kilomètre</legend>
+          <div class="trois-colonnes">
+            <label><input type="text" id="objectif-allure-minutes" inputmode="numeric" maxlength="2" placeholder="6"><span>minutes</span></label>
+            <label><input type="text" id="objectif-allure-secondes" inputmode="numeric" maxlength="2" placeholder="00"><span>secondes</span></label>
+          </div>
+        </fieldset>
+        <div class="champ">
+          <label for="objectif-fc">À quelle fréquence cardiaque moyenne ?</label>
+          <input type="text" id="objectif-fc" inputmode="numeric" maxlength="3" placeholder="Battements par minute">
+        </div>
+        <div class="champ">
+          <label for="objectif-allure-date">Pour quand ? <span class="facultatif">facultatif</span></label>
+          <input type="date" id="objectif-allure-date">
+        </div>
+        <p id="objectif-allure-erreur" class="message erreur" role="alert"></p>
+        <div class="boutons">
+          <button type="button" id="objectif-allure-annuler" class="bouton-secondaire">Annuler</button>
+          <button type="submit" class="bouton-principal">Enregistrer</button>
+        </div>
+        <button type="button" id="objectif-allure-supprimer" class="bouton-texte danger" hidden>Supprimer cet objectif</button>
+      </form>
+
+      <form id="objectif-resultat" class="formulaire" novalidate autocomplete="off" hidden>
+        <h2 id="resultat-titre" tabindex="-1"></h2>
+        <div class="champ" id="resultat-choix">
+          <label for="resultat-sortie">C'était quelle sortie ?</label>
+          <select id="resultat-sortie"></select>
+        </div>
+        <p id="resultat-aucune">Aucune sortie ce jour-là dans Foulée. Tu peux quand même noter ton temps.</p>
+        <fieldset class="champ">
+          <legend>Ton temps officiel</legend>
+          <div class="trois-colonnes">
+            <label><input type="text" id="objectif-resultat-heures" inputmode="numeric" maxlength="2" placeholder="0"><span>heures</span></label>
+            <label><input type="text" id="objectif-resultat-minutes" inputmode="numeric" maxlength="3" placeholder="0"><span>minutes</span></label>
+            <label><input type="text" id="objectif-resultat-secondes" inputmode="numeric" maxlength="2" placeholder="0"><span>secondes</span></label>
+          </div>
+        </fieldset>
+        <p id="resultat-erreur" class="message erreur" role="alert"></p>
+        <div class="boutons">
+          <button type="button" id="resultat-annuler" class="bouton-secondaire">Annuler</button>
+          <button type="submit" class="bouton-principal">Enregistrer</button>
+        </div>
+      </form>
     </section>
     <section class="page" id="page-reglages" hidden>
       <h1>Réglages</h1>
@@ -395,6 +532,11 @@
         <input type="file" id="fichier-sauvegarde" accept=".json,application/json" aria-label="Fichier de sauvegarde" hidden>
       </div>
       <p id="reglages-message" class="message" role="status"></p>
+
+      <h2>Mes objectifs</h2>
+      <div class="pile">
+        <button type="button" id="reglages-objectifs" class="bouton-secondaire">Voir mes objectifs</button>
+      </div>
 
       <h2>Mon plan</h2>
       <p id="plan-etat"></p>
@@ -447,7 +589,7 @@
       <p>Ton assistant peut lire l'état de Foulée et te proposer des changements. Si tu l'actives, Foulée envoie dans ton dépôt privé chez GitHub, en passant par ton relais :</p>
       <ul class="explication">
         <li>les 90 derniers jours : sorties avec récit, effort et douleur, activités, pas, sommeil, forme, réponses du matin, décisions du coach et repas ;</li>
-        <li>ton plan, ses changements et tes réponses aux propositions ;</li>
+        <li>tes objectifs, ton plan, ses changements et tes réponses aux propositions ;</li>
         <li>la liste de tes activités plus anciennes, en chiffres seulement.</li>
       </ul>
       <p>Jamais tes photos, ni un mot de passe, ni une clé, ni l'adresse du relais. GitHub garde aussi les anciens envois. Tu peux arrêter quand tu veux.
@@ -484,6 +626,8 @@
   <script src="activites.js"></script>
   <script src="plan.js"></script>
   <script src="coach.js"></script>
+  <script src="objectifs.js"></script>
+  <script src="progres.js"></script>
   <script src="storage.js"></script>
   <script src="photos.js"></script>
   <script src="brouillons.js"></script>
@@ -491,6 +635,9 @@
   <script src="garmin.js"></script>
   <script src="plan-ecran.js"></script>
   <script src="coach-ecran.js"></script>
+  <script src="objectifs-ecran.js"></script>
+  <script src="graphiques.js"></script>
+  <script src="progres-ecran.js"></script>
   <script src="boite.js"></script>
   <script src="assistant.js"></script>
   <script src="aujourdhui.js"></script>

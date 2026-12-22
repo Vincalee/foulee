@@ -5,7 +5,7 @@ const Stockage = (() => {
   const CLE = 'foulee-donnees';
   const CLE_RESERVE = 'foulee-reserve';
   const PLACE_GARDEE = 300000; // en caractères
-  const VERSION = 5; // à augmenter si la forme des données change, avec une étape dans mettreAJour
+  const VERSION = 6; // à augmenter si la forme des données change, avec une étape dans mettreAJour
 
   const ENDROITS = Object.keys(Outils.ENDROITS);
   const COTES = ['gauche', 'droite', 'deux'];
@@ -30,6 +30,9 @@ const Stockage = (() => {
 
   const heureValide = (texte) => typeof texte === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(texte);
 
+  // La distance et le temps du test seul, sans l'échauffement.
+  const testValide = (t) => estObjet(t) && t.distanceKm > 0 && nombreEntre(0, 1000)(t.distanceKm) && entierEntre(1, 1000000)(t.dureeSec);
+
   function sortieValide(s) {
     return estObjet(s)
       && estIdentifiant(s.id)
@@ -42,6 +45,7 @@ const Stockage = (() => {
       && videOu(s.dureeSec, entierEntre(1, 1000000))
       && videOu(s.fcMoyenne, entierEntre(30, 250))
       && videOu(s.effort, entierEntre(1, 10))
+      && videOu(s.test, testValide)
       && videOu(s.douleur, (d) => estObjet(d)
         && videOu(d.endroit, (v) => ENDROITS.includes(v))
         && videOu(d.cote, (v) => COTES.includes(v))
@@ -131,19 +135,22 @@ const Stockage = (() => {
       && datesUniques(d.jours)
       && (d.plan === null || Plan.estValide(d.plan))
       && listeValide(d.changements, Plan.changementValide)
-      && Array.isArray(d.points) && d.points.every(pointValide) && datesUniques(d.points);
+      && Array.isArray(d.points) && d.points.every(pointValide) && datesUniques(d.points)
+      && Objectifs.listeValide(d.objectifs);
   }
 
   // Version 1 : seulement des sorties. Version 2 : les repas et les favoris en plus.
   // Version 3 : les courses Garmin supprimées dans Foulée, pour qu'elles ne reviennent pas.
   // Version 4 : les autres activités, et les pas, le sommeil et la forme de chaque jour.
   // Version 5 : le plan d'entraînement, ses changements, et les points du matin.
+  // Version 6 : les objectifs, et le test seul dans une sortie.
   function mettreAJour(donnees) {
     let d = donnees;
     if (estObjet(d) && d.version === 1) d = { ...d, version: 2, repas: [], favoris: [] };
     if (estObjet(d) && d.version === 2) d = { ...d, version: 3, garminIgnorees: [] };
     if (estObjet(d) && d.version === 3) d = { ...d, version: 4, activites: [], jours: [] };
     if (estObjet(d) && d.version === 4) d = { ...d, version: 5, plan: null, changements: [], points: [] };
+    if (estObjet(d) && d.version === 5) d = { ...d, version: 6, objectifs: [] };
     return d;
   }
 
@@ -396,6 +403,25 @@ const Stockage = (() => {
     return point;
   }
 
+  // --- Objectifs ---
+
+  // « changer » reçoit la liste et renvoie la nouvelle. Voir objectifs.js.
+  function changerObjectifs(changer) {
+    const donnees = lire();
+    donnees.objectifs = changer(donnees.objectifs);
+    if (!Objectifs.listeValide(donnees.objectifs)) throw new Error('Une des valeurs n\'est pas valide.');
+    ecrire(donnees);
+  }
+
+  function enregistrerTest(sortieId, test) {
+    const donnees = lire();
+    const sortie = donnees.sorties.find((s) => s.id === sortieId);
+    if (!sortie) throw new Error('Cette sortie n\'existe plus.');
+    if (!testValide(test)) throw new Error('Une des valeurs n\'est pas valide.');
+    sortie.test = { distanceKm: test.distanceKm, dureeSec: test.dureeSec };
+    ecrire(donnees);
+  }
+
   // --- Repas ---
 
   // Les repas d'un jour, du matin au soir.
@@ -451,7 +477,7 @@ const Stockage = (() => {
     listerSorties, enregistrerSortie, supprimerSortie,
     importer, ajouterCourse, reunirCourse,
     listerActivites, supprimerActivite, enregistrerJours,
-    remplacerPlan, supprimerPlan, adapterPlan, enregistrerPoint,
+    remplacerPlan, supprimerPlan, adapterPlan, enregistrerPoint, changerObjectifs, enregistrerTest,
     listerRepas, trouverRepas, enregistrerRepas, supprimerRepas,
     listerFavoris, ajouterFavori, supprimerFavori,
     photosUtilisees, verifierDonnees, remplacer
