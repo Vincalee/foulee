@@ -3,6 +3,8 @@
 // Les photos, trop lourdes, sont rangées à part : voir photos.js.
 const Stockage = (() => {
   const CLE = 'foulee-donnees';
+  const CLE_RESERVE = 'foulee-reserve';
+  const PLACE_GARDEE = 300000; // en caractères
   const VERSION = 3; // à augmenter si la forme des données change, avec une étape dans mettreAJour
 
   const ENDROITS = ['pied', 'cheville', 'tibia', 'mollet', 'genou', 'cuisse', 'hanche', 'dos', 'autre'];
@@ -149,13 +151,15 @@ const Stockage = (() => {
     ecrire(donnees);
   }
 
-  const parCreation = (a, b) => String(a.creeLe || '').localeCompare(String(b.creeLe || ''));
+  // Bien plus rapide que localeCompare quand il y a des milliers de sorties.
+  const comparer = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const parCreation = (a, b) => comparer(String(a.creeLe || ''), String(b.creeLe || ''));
 
   // --- Sorties ---
 
   // De la plus récente à la plus ancienne.
-  const listerSorties = () => lire().sorties.sort((a, b) => b.date.localeCompare(a.date)
-    || (b.heure || '').localeCompare(a.heure || '') || parCreation(b, a));
+  const listerSorties = () => lire().sorties.sort((a, b) => comparer(b.date, a.date)
+    || comparer(b.heure || '', a.heure || '') || parCreation(b, a));
   const enregistrerSortie = (sortie) => enregistrerDans('sorties', sortie, sortieValide);
 
   function supprimerSortie(id) {
@@ -171,13 +175,15 @@ const Stockage = (() => {
   // --- Courses venues de Garmin ---
 
   // Une course : { id, type, date, heure, distanceKm, dureeSec, fcMoyenne }.
+  // Les informations absentes ne sont pas écrites : avec des milliers de courses, la place compte.
   function enSortie(course) {
-    const maintenant = new Date().toISOString();
-    return {
+    const sortie = {
       id: nouvelIdentifiant(), garminId: course.id, type: course.type, date: course.date, heure: course.heure,
       distanceKm: course.distanceKm, dureeSec: course.dureeSec, fcMoyenne: course.fcMoyenne,
-      texte: '', effort: null, douleur: null, creeLe: maintenant, modifieLe: maintenant
+      texte: '', creeLe: new Date().toISOString()
     };
+    Object.keys(sortie).forEach((nom) => { if (sortie[nom] === null) delete sortie[nom]; });
+    return sortie;
   }
 
   const courseValide = (c) => estObjet(c) && estIdentifiant(c.id) && sortieValide(enSortie(c));
@@ -198,14 +204,16 @@ const Stockage = (() => {
   // Ajoute les nouvelles courses. Celles qui ressemblent à une sortie saisie à la main
   // ne sont pas ajoutées : elles sont renvoyées dans « attente », pour demander quoi faire.
   // Une course déjà connue n'est jamais modifiée.
-  function importerCourses(courses) {
+  // Avec « garderPlace », l'import s'arrête avant de remplir complètement le téléphone.
+  function importerCourses(courses, garderPlace) {
     const donnees = lire();
+    const connues = new Set([...donnees.garminIgnorees, ...donnees.sorties.map((s) => s.garminId)]);
     const vues = new Set();
     const dejaPrises = new Set();
     const attente = [];
     let ajoutees = 0;
     courses.filter(courseValide).forEach((course) => {
-      if (vues.has(course.id) || dejaConnue(donnees, course)) return;
+      if (vues.has(course.id) || connues.has(course.id)) return;
       vues.add(course.id);
       const sortie = sortieRessemblante(donnees, course, dejaPrises);
       if (sortie) {
@@ -216,8 +224,24 @@ const Stockage = (() => {
         ajoutees++;
       }
     });
-    if (ajoutees) ecrire(donnees);
+    if (ajoutees && garderPlace) ecrireEnGardantDeLaPlace(donnees);
+    else if (ajoutees) ecrire(donnees);
     return { ajoutees, attente };
+  }
+
+  // Un gros import ne doit pas prendre la place des prochains récits et repas.
+  function ecrireEnGardantDeLaPlace(donnees) {
+    const avant = localStorage.getItem(CLE);
+    try {
+      localStorage.setItem(CLE, JSON.stringify(donnees));
+      localStorage.setItem(CLE_RESERVE, '0'.repeat(PLACE_GARDEE));
+    } catch (erreur) {
+      localStorage.removeItem(CLE_RESERVE);
+      if (avant === null) localStorage.removeItem(CLE);
+      else localStorage.setItem(CLE, avant);
+      throw new Error('Il n\'y a plus assez de place sur ce téléphone pour importer d\'autres courses. Rien n\'a été perdu.');
+    }
+    localStorage.removeItem(CLE_RESERVE);
   }
 
   // Ajoute la course à part, même si une sortie lui ressemble.

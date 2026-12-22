@@ -19,11 +19,20 @@ const Outils = (() => {
     return enDate(new Date(annee, mois - 1, jour + jours));
   }
 
+  // Préparés une seule fois : c'est bien plus rapide avec des milliers de sorties.
+  const dateCourte = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+  const dateLongue = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
   function formaterDate(date, longue) {
     const [annee, mois, jour] = date.split('-').map(Number);
-    const texte = new Date(annee, mois - 1, jour).toLocaleDateString('fr-FR', {
-      weekday: longue ? 'long' : 'short', day: 'numeric', month: 'long', year: 'numeric'
-    });
+    const texte = (longue ? dateLongue : dateCourte).format(new Date(annee, mois - 1, jour));
+    return texte.charAt(0).toUpperCase() + texte.slice(1);
+  }
+
+  // « Décembre 2026 » pour une date de ce mois-là.
+  function formaterMois(date) {
+    const [annee, mois] = date.split('-').map(Number);
+    const texte = new Date(annee, mois - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
     return texte.charAt(0).toUpperCase() + texte.slice(1);
   }
 
@@ -66,7 +75,7 @@ const Outils = (() => {
   }
 
   return {
-    dateDuJour, heureActuelle, decalerDate, formaterDate, creer, lireEntier,
+    dateDuJour, heureActuelle, decalerDate, formaterDate, formaterMois, creer, lireEntier,
     cacherOngletsPendantSaisie, demanderConservation
   };
 })();

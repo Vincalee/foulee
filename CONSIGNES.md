@@ -4,7 +4,7 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
 ## Consigne 6 — 22 décembre 2026 — Importer tout l'historique Garmin
 
-**Statut : à faire**
+**Statut : faite**
 
 ### Retour sur l'étape 5
 

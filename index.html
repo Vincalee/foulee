@@ -52,7 +52,8 @@
         <div id="garmin-doublons"></div>
         <p id="courir-message" class="message" role="status"></p>
         <p id="courir-vide" hidden>Aucune sortie pour l'instant. Après ta prochaine course, touche « J'ai couru » et raconte-la ici.</p>
-        <ul id="historique" class="historique" aria-label="Historique des sorties"></ul>
+        <div id="historique" role="group" aria-label="Historique des sorties"></div>
+        <button type="button" id="courir-voir-plus" class="bouton-secondaire voir-plus" hidden>Voir plus</button>
       </div>
 
       <form id="courir-formulaire" class="formulaire" novalidate autocomplete="off" hidden>
@@ -276,6 +277,14 @@
       </form>
       <div id="garmin-connecte" hidden>
         <p id="garmin-relais" class="message"></p>
+        <h3>Historique</h3>
+        <p id="historique-etat"></p>
+        <p id="historique-erreur" class="message erreur" role="alert"></p>
+        <div class="pile">
+          <button type="button" id="historique-lancer" class="bouton-secondaire">Importer tout mon historique</button>
+          <button type="button" id="historique-arreter" class="bouton-secondaire" hidden>Arrêter</button>
+        </div>
+        <h3>Connexion</h3>
         <div class="pile">
           <button type="button" id="garmin-deconnecter" class="bouton-secondaire danger">Déconnecter</button>
         </div>

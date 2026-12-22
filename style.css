@@ -214,8 +214,36 @@ button:disabled {
   margin-top: 24px;
 }
 
-.historique {
+h3 {
   margin-top: 24px;
+  font-size: 17px;
+}
+
+/* Un mois : son nom, puis le nombre de sorties et les kilomètres. */
+.mois {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-top: 28px;
+}
+
+.mois h2 {
+  margin-top: 0;
+}
+
+.mois-infos {
+  color: var(--texte-doux);
+  font-size: 15px;
+}
+
+.voir-plus {
+  margin-top: 16px;
+}
+
+.historique {
+  margin-top: 10px;
   padding: 0;
   list-style: none;
 }

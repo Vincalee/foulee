@@ -8,6 +8,10 @@
 
   const TYPES = { route: null, trail: 'Trail', tapis: 'Tapis' }; // rien à préciser pour la route
 
+  const MOIS_AU_DEBUT = 3;
+  const MOIS_EN_PLUS = 12;
+  const JOURS_POUR_RACONTER = 30;
+
   const vues = { liste: el('courir-liste'), formulaire: el('courir-formulaire'), detail: el('courir-detail') };
   const formulaire = vues.formulaire;
   const champs = {
@@ -24,12 +28,17 @@
 
   let sortieOuverte = null;   // la sortie affichée en détail
   let sortieModifiee = null;  // la sortie en cours de modification, ou null pour une nouvelle
+  let moisAffiches = MOIS_AU_DEBUT;
+  let positionListe = 0;      // pour revenir au même endroit après avoir lu une sortie
+  let listeAncienne = false;  // des sorties sont arrivées pendant qu'on était dans les Réglages
   let etatInitial = '';       // pour savoir si le formulaire a été modifié
 
   // --- Mise en forme ---
 
+  const nombreDistance = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
+
   function formaterDistance(km) {
-    return km.toLocaleString('fr-FR', { maximumFractionDigits: 3 }) + ' km';
+    return nombreDistance.format(km) + ' km';
   }
 
   function formaterDuree(total) {
@@ -81,22 +90,57 @@
   }
 
   function remplirListe() {
-    const liste = el('historique');
     const zoneMessage = el('courir-message');
-    liste.replaceChildren();
+    listeAncienne = false;
+    el('historique').replaceChildren();
+    el('courir-voir-plus').hidden = true;
     Brouillons.proposer('courir', el('courir-brouillon'), reprendreBrouillon);
 
     try {
       afficherGarmin(); // en premier : elle peut ajouter des sorties
       const sorties = Stockage.listerSorties();
       el('courir-vide').hidden = sorties.length > 0;
-      sorties.forEach((sortie) => liste.append(creerLigne(sortie)));
+      const mois = regrouperParMois(sorties);
+      el('historique').append(...mois.slice(0, moisAffiches).map(creerMois));
+      el('courir-voir-plus').hidden = mois.length <= moisAffiches;
     } catch (erreur) {
       el('courir-vide').hidden = true;
       zoneMessage.classList.add('erreur');
       zoneMessage.textContent = erreur.message;
     }
   }
+
+  // Les sorties arrivent déjà triées, de la plus récente à la plus ancienne.
+  function regrouperParMois(sorties) {
+    const groupes = new Map();
+    sorties.forEach((sortie) => {
+      const cle = sortie.date.slice(0, 7);
+      if (!groupes.has(cle)) groupes.set(cle, []);
+      groupes.get(cle).push(sortie);
+    });
+    return [...groupes.values()];
+  }
+
+  function creerMois(sorties) {
+    const km = sorties.reduce((total, s) => total + (s.distanceKm || 0), 0);
+    const infos = (sorties.length === 1 ? '1 sortie' : sorties.length + ' sorties')
+      + (km ? ' · ' + km.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' km' : '');
+    const entete = creer('div', 'mois');
+    entete.append(creer('h2', '', Outils.formaterMois(sorties[0].date)), creer('span', 'mois-infos', infos));
+    const liste = creer('ul', 'historique');
+    liste.append(...sorties.map(creerLigne));
+    const bloc = creer('section');
+    bloc.append(entete, liste);
+    return bloc;
+  }
+
+  el('courir-voir-plus').addEventListener('click', () => {
+    const dejaLa = el('historique').children.length;
+    moisAffiches += MOIS_EN_PLUS;
+    remplirListe();
+    const premierNouveau = el('historique').children[dejaLa];
+    if (premierNouveau) premierNouveau.querySelector('button').focus({ preventScroll: true });
+  });
 
   // --- Garmin ---
 
@@ -145,7 +189,8 @@
   }
 
   const quand = (sortie, longue) => formaterDate(sortie.date, longue) + (sortie.heure ? ' à ' + sortie.heure : '');
-  const attendUnRecit = (sortie) => Boolean(sortie.garminId) && !sortie.texte.trim() && !sortie.effort && !sortie.douleur;
+  const attendUnRecit = (sortie) => Boolean(sortie.garminId) && !sortie.texte.trim() && !sortie.effort && !sortie.douleur
+    && sortie.date >= Outils.decalerDate(dateDuJour(), -JOURS_POUR_RACONTER);
 
   function creerLigne(sortie) {
     const bouton = creer('button');
@@ -184,6 +229,7 @@
   // --- Détail ---
 
   function afficherDetail(sortie) {
+    if (!vues.liste.hidden) positionListe = window.scrollY;
     sortieOuverte = sortie;
     el('detail-titre').textContent = quand(sortie, true);
     el('detail-erreur').textContent = '';
@@ -408,7 +454,10 @@
     else afficherListe();
   });
 
-  el('bouton-retour-liste').addEventListener('click', () => afficherListe());
+  el('bouton-retour-liste').addEventListener('click', () => {
+    afficherListe();
+    window.scrollTo(0, positionListe);
+  });
   el('bouton-modifier').addEventListener('click', () => commencer(sortieOuverte));
   el('bouton-supprimer').addEventListener('click', () => {
     if (!confirm('Supprimer cette sortie ? Elle sera effacée définitivement.')) return;
@@ -436,7 +485,11 @@
   // Une mise à jour Garmin complète la liste, sans déranger un formulaire ou un détail ouvert.
   document.addEventListener('foulee:garmin', () => {
     el('garmin-actualiser').disabled = Garmin.enMiseAJour();
-    if (!vues.liste.hidden) remplirListe();
+    listeAncienne = true;
+    if (!vues.liste.hidden && !el('page-courir').hidden) remplirListe();
+  });
+  el('bouton-retour').addEventListener('click', () => {
+    if (listeAncienne && !vues.liste.hidden && !el('page-courir').hidden) remplirListe();
   });
 
   Outils.cacherOngletsPendantSaisie(formulaire);

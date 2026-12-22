@@ -2,6 +2,68 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Étape 6 : importer tout l'historique Garmin
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+**Avant de lancer l'import : faire une sauvegarde** (Réglages, « Sauvegarder mes données »).
+
+### Ce qui a été fait
+
+- **Réglages, « Garmin », « Historique »** : bouton « Importer tout mon historique », mois en cours de lecture, nombre de courses trouvées, « Arrêter », « Reprendre » et « Chercher encore plus loin ».
+- **Courir** : sorties regroupées par mois, avec leur nombre et le total de kilomètres. 3 mois affichés, puis 12 de plus à chaque « Voir plus ».
+- « Raconte ta sortie » seulement pour les 30 derniers jours.
+- En revenant d'une sortie, la liste reste au même endroit.
+- `relais/worker.js` n'a pas changé : rien à faire chez Cloudflare.
+- La forme des données n'a pas changé (version 3). Les sauvegardes de versions 1 à 3 restent utilisables.
+
+### Comment l'import fonctionne
+
+- Il part du 31e jour en arrière, juste avant ce que lit la mise à jour normale, et non de la plus ancienne course connue. Ainsi il ne peut pas laisser de trou, même après une restauration.
+- Une période de 31 jours à la fois, avec 0,8 seconde de pause. Les courses sont enregistrées avant l'avancement : au pire, une période est relue, sans doublon.
+- Pendant l'import, la mise à jour normale attend. Elle repart ensuite.
+- Fin : 24 mois sans course, janvier 2008, ou refus de Garmin.
+- **Refus ou panne ?** Le relais ne fait pas la différence entre « trop ancien » et « Garmin en panne ». Foulée essaie donc deux fois, puis fait le test de connexion. Si le test marche, c'est une fin normale. S'il échoue, l'import se met en pause avec une erreur. Une panne limitée à une seule période pourrait être prise pour une fin : « Chercher encore plus loin » réessaie au même endroit.
+
+### Choix faits, à valider
+
+- L'écran reste allumé pendant l'import, si l'iPhone le permet.
+- Après un problème, l'import ne repart pas tout seul : il faut toucher « Reprendre ».
+- L'import s'arrête un peu avant que le stockage soit plein, pour laisser de la place aux prochains récits et repas.
+- Déconnecter Garmin ou restaurer une sauvegarde remet l'avancement à zéro. Relancer l'import ne crée pas de doublon.
+
+### Ce qui a été vérifié sur le PC, avec des exemples inventés
+
+88 contrôles réussis, dont 48 pour les fonctions de l'étape 5, refaits après les changements.
+
+- 3 000 courses sur 10 ans, toutes importées une seule fois, sans trou entre les périodes et avec une seule demande à la fois.
+- Arrêt et reprise, vraie fermeture de l'appli en plein import, coupure de réseau, trop de demandes, clé refusée partout, période trop ancienne, 24 mois vides, janvier 2008.
+- Deuxième import sans doublon. Une sortie supprimée ne revient pas. Doublon avec une ancienne saisie manuelle bien proposé.
+- Stockage plein : message clair, rien de perdu, un récit peut encore être enregistré, et l'import reprend une fois la place libérée.
+- Récit, effort, douleur, repas, favoris et photo intacts. Sauvegarde et restauration complètes. Pas de secret dans la sauvegarde.
+- Affichage en 414 x 896.
+
+| Mesure avec 3 000 courses, sur le PC | Résultat |
+|---|---|
+| Place prise | 630 000 caractères, sur environ 5 millions disponibles dans ce navigateur |
+| Fichier de sauvegarde, sans photo | 0,63 Mo |
+| Ouvrir Courir | 0,02 seconde |
+| Afficher les 3 000 sorties d'un coup | 0,24 seconde |
+
+L'iPhone sera plus lent, et sa place disponible n'a pas été mesurée.
+
+**Pas encore vérifié :** l'import avec le vrai Garmin, sa limite de demandes (elle n'est pas publiée), sa réponse pour des périodes très anciennes, et l'écran gardé allumé sur l'iPhone. Avec les pauses, 10 ans demandent environ 150 périodes : je m'attends à quelques minutes.
+
+### Questions
+
+1. Combien de courses ont été trouvées, et l'import s'est-il arrêté en route ?
+2. Quelle est la suite : Progrès, qui a maintenant tout l'historique, ou Aujourd'hui avec le sommeil et la variabilité cardiaque ?
+
+### Suggestions
+
+- Pour Progrès : kilomètres par semaine et par mois, comparaison d'une année à l'autre, allure et fréquence cardiaque dans le temps.
+- Si Garmin s'arrête souvent sur « trop de demandes », allonger la pause.
+
 ## 22 décembre 2026 — Étape 5 : le relais Garmin
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/
