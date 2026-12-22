@@ -19,6 +19,13 @@ const Outils = (() => {
     return enDate(new Date(annee, mois - 1, jour + jours));
   }
 
+  // Les calculs entre deux dates se font en temps universel : le changement d'heure ne les fausse pas.
+  const enJours = (date) => Date.parse(date + 'T00:00:00Z') / 86400000;
+  const ecartJours = (debut, fin) => enJours(fin) - enJours(debut);
+
+  // Le lundi de la semaine. Le jour 0 du calendrier informatique, le 1er janvier 1970, était un jeudi.
+  const lundiDe = (date) => decalerDate(date, -((enJours(date) + 3) % 7));
+
   // Préparés une seule fois : c'est bien plus rapide avec des milliers de sorties.
   const dateCourte = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
   const dateLongue = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -29,12 +36,20 @@ const Outils = (() => {
     return texte.charAt(0).toUpperCase() + texte.slice(1);
   }
 
+  // « 22 décembre », ou « mardi 22 décembre ».
+  function formaterJour(date, avecNom) {
+    const [annee, mois, jour] = date.split('-').map(Number);
+    return new Date(annee, mois - 1, jour).toLocaleDateString('fr-FR', { weekday: avecNom ? 'long' : undefined, day: 'numeric', month: 'long' });
+  }
+
   // « Décembre 2026 » pour une date de ce mois-là.
   function formaterMois(date) {
     const [annee, mois] = date.split('-').map(Number);
     const texte = new Date(annee, mois - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
     return texte.charAt(0).toUpperCase() + texte.slice(1);
   }
+
+  const ENDROITS = { pied: 'Pied', cheville: 'Cheville', tibia: 'Tibia', mollet: 'Mollet', genou: 'Genou', cuisse: 'Cuisse', hanche: 'Hanche', dos: 'Dos', autre: 'Autre' };
 
   // textContent affiche toujours du texte simple, jamais du HTML.
   function creer(balise, classe, texte) {
@@ -75,7 +90,7 @@ const Outils = (() => {
   }
 
   return {
-    dateDuJour, heureActuelle, decalerDate, formaterDate, formaterMois, creer, lireEntier,
+    ENDROITS, dateDuJour, heureActuelle, decalerDate, ecartJours, lundiDe, formaterDate, formaterJour, formaterMois, creer, lireEntier,
     cacherOngletsPendantSaisie, demanderConservation
   };
 })();

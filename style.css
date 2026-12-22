@@ -8,6 +8,8 @@
   --texte-doux: #a1a1a8;
   --accent: #E8641B;
   --alerte: #ff8a80;
+  --attention: #ffc46b;
+  --succes: #6fdc9b;
   --hauteur-onglets: 56px;
 }
 
@@ -263,10 +265,161 @@ button:disabled {
   font-weight: 600;
 }
 
-.choix-vue {
+.choix.choix-vue {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 20px 0 0;
   padding: 0;
   border: 0;
+}
+
+/* Aujourd'hui : coach du matin */
+.page .compte-a-rebours {
+  color: var(--texte);
+  font-weight: 600;
+}
+
+.coach-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pastille {
+  padding: 3px 12px;
+  border-radius: 20px;
+  color: #121214;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.pastille-vert { background: var(--succes); }
+.pastille-orange { background: var(--attention); }
+.pastille-rouge { background: var(--alerte); }
+.pastille-repos { background: var(--texte-doux); }
+
+.page .coach-titre {
+  color: var(--texte);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.coach-changement:empty {
+  display: none;
+}
+
+.page .coach-changement {
+  font-size: 15px;
+}
+
+.coach-seance {
+  margin-top: 14px;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+}
+
+.page .coach-seance p {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.page .coach-seance .coach-seance-titre {
+  color: var(--texte);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.coach-seance-texte {
+  white-space: pre-line;
+}
+
+.coach-choix:not(:empty) {
+  margin-top: 16px;
+}
+
+.coach-choix .bouton-texte {
+  display: block;
+  width: 100%;
+}
+
+.point {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--trait);
+}
+
+.choix.choix-cinq {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.echelle {
+  display: flex;
+  justify-content: space-between;
+}
+
+.page .echelle {
+  margin-top: 6px;
+}
+
+#pas-aide {
+  margin-top: 10px;
+}
+
+.page .attention {
+  color: var(--attention);
+}
+
+/* Courir : plan */
+#plan-vide {
+  margin-top: 24px;
+}
+
+.page .plan-jours p {
+  margin-top: 0;
+}
+
+.plan-jours li {
+  padding: 12px 0;
+}
+
+.plan-jours li > button {
+  padding: 6px 0;
+}
+
+.plan-jours .sortie-titre {
+  white-space: normal;
+}
+
+.jour-actuel .sortie-date {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.seance-etat {
+  color: var(--texte-doux);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.page .faite {
+  color: var(--succes);
+}
+
+.seance-passee {
+  opacity: 0.6;
+}
+
+.plan-jours .brouillon button {
+  display: block;
+  padding: 12px 16px;
+  text-align: center;
+}
+
+#seance-deplacer {
+  margin-top: 8px;
 }
 
 /* Courir : historique */

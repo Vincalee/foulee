@@ -1,5 +1,5 @@
-// Onglet Aujourd'hui : la nuit, la forme, les pas et les activités du jour.
-// Seulement des chiffres : aucun conseil et aucune interprétation.
+// Onglet Aujourd'hui : la nuit, la forme, les pas et les activités du jour, seulement en chiffres.
+// Le coach, en haut de l'écran, est dans coach-ecran.js.
 (() => {
   const el = (id) => document.getElementById(id);
   const { creer } = Outils;
@@ -35,8 +35,9 @@
       creerLigne('Body Battery au réveil', existe(jour.batterieReveil) ? jour.batterieReveil + '/100' : null)
     );
     el('mes-pas').replaceChildren(
-      creerLigne('Aujourd\'hui', existe(jour.pas) ? jour.pas.toLocaleString('fr-FR') : null, jour.pasLusLe ? 'à ' + heureDe(jour.pasLusLe) : '')
+      creerLigne('Aujourd\'hui', existe(jour.pas) ? jour.pas.toLocaleString('fr-FR') : null, jour.pasLusLe ? 'Lu chez Garmin à ' + heureDe(jour.pasLusLe) : '')
     );
+    el('pas-aide').hidden = !existe(jour.pas);
   }
 
   function afficherActivites(liste) {
@@ -69,11 +70,14 @@
     el('aujourdhui-date').textContent = Outils.formaterDate(date, true);
     afficherEtat();
     try {
-      const { jour, activites } = Stockage.lireJournee(date);
-      afficherCartes(jour);
-      afficherActivites(activites.sort(Activites.plusRecente).reverse());
+      const donnees = Stockage.lire();
+      afficherCartes(donnees.jours.find((j) => j.date === date) || { date });
+      afficherActivites([...donnees.sorties, ...donnees.activites].filter((a) => a.date === date).sort(Activites.plusRecente).reverse());
+      CoachEcran.afficher(donnees, date);
+      el('carte-coach').hidden = false;
       el('aujourdhui-erreur').textContent = '';
     } catch (erreur) {
+      el('carte-coach').hidden = true;
       el('aujourdhui-erreur').textContent = erreur.message;
     }
   }
@@ -81,7 +85,7 @@
   el('aujourdhui-actualiser').addEventListener('click', () => Garmin.actualiser());
   document.querySelector('.onglets [data-page="aujourdhui"]').addEventListener('click', afficher);
   el('bouton-retour').addEventListener('click', afficher);
-  ['foulee:garmin', 'foulee:donnees-restaurees'].forEach((nom) => document.addEventListener(nom, () => {
+  ['foulee:garmin', 'foulee:donnees-restaurees', 'foulee:plan', 'foulee:coach'].forEach((nom) => document.addEventListener(nom, () => {
     if (!el('page-aujourdhui').hidden) afficher();
   }));
   // L'appli peut rester ouverte en arrière-plan jusqu'au lendemain.

@@ -37,6 +37,77 @@
     <section class="page" id="page-aujourdhui">
       <h1>Aujourd'hui</h1>
       <p id="aujourdhui-date"></p>
+      <p id="compte-a-rebours" class="compte-a-rebours" hidden></p>
+
+      <section id="carte-coach" class="carte" aria-labelledby="titre-coach" hidden>
+        <div class="coach-entete">
+          <h2 id="titre-coach">Coach du matin</h2>
+          <span id="coach-couleur" class="pastille"></span>
+        </div>
+        <div role="status">
+          <p id="coach-titre" class="coach-titre"></p>
+          <p id="coach-explication"></p>
+          <p id="coach-changement" class="coach-changement"></p>
+        </div>
+        <p id="coach-consulter" class="message attention"></p>
+        <p id="coach-choix-fait" class="message"></p>
+        <p id="coach-avertissement" class="message erreur"></p>
+        <div id="coach-seances"></div>
+        <p id="coach-faite" class="message seance-etat faite"></p>
+        <div id="coach-propositions"></div>
+        <div id="coach-choix" class="coach-choix"></div>
+        <p id="coach-demain" class="coach-demain"></p>
+
+        <form id="point-formulaire" class="point" novalidate autocomplete="off">
+          <fieldset class="champ">
+            <legend>Comment tu te sens ?</legend>
+            <div class="choix choix-cinq">
+              <label><input type="radio" name="ressenti" value="1" aria-label="1, très mal"><span>1</span></label>
+              <label><input type="radio" name="ressenti" value="2"><span>2</span></label>
+              <label><input type="radio" name="ressenti" value="3"><span>3</span></label>
+              <label><input type="radio" name="ressenti" value="4"><span>4</span></label>
+              <label><input type="radio" name="ressenti" value="5" aria-label="5, très bien"><span>5</span></label>
+            </div>
+            <p class="aide echelle"><span>Très mal</span><span>Très bien</span></p>
+          </fieldset>
+          <fieldset class="champ">
+            <legend>Une douleur ?</legend>
+            <div class="choix">
+              <label><input type="radio" name="point-douleur" value="non"><span>Non</span></label>
+              <label><input type="radio" name="point-douleur" value="oui"><span>Oui</span></label>
+            </div>
+          </fieldset>
+          <div id="point-details" class="sous-champs" hidden>
+            <div class="champ">
+              <label for="point-endroit">Endroit</label>
+              <select id="point-endroit"><option value="">Choisir</option></select>
+            </div>
+            <div class="champ">
+              <div class="ligne-curseur">
+                <label for="point-intensite">Intensité</label>
+                <output id="point-intensite-valeur" for="point-intensite"></output>
+              </div>
+              <input type="range" id="point-intensite" min="1" max="10" step="1" value="1">
+            </div>
+            <fieldset class="champ">
+              <legend>Même en marchant ?</legend>
+              <div class="choix">
+                <label><input type="radio" name="point-marche" value="non" checked><span>Non</span></label>
+                <label><input type="radio" name="point-marche" value="oui"><span>Oui</span></label>
+              </div>
+            </fieldset>
+            <p id="point-erreur" class="message erreur" role="alert"></p>
+            <button type="button" id="point-enregistrer" class="bouton-principal">Noter la douleur</button>
+          </div>
+          <button type="button" id="point-fermer" class="bouton-texte" hidden>Fermer</button>
+        </form>
+        <div id="point-resume" class="garmin" hidden>
+          <p id="point-texte" class="aide"></p>
+          <button type="button" id="point-modifier" class="bouton-texte">Modifier</button>
+        </div>
+        <p id="coach-erreur" class="message erreur" role="alert"></p>
+      </section>
+
       <div class="garmin">
         <p id="aujourdhui-etat" class="aide" role="status"></p>
         <button type="button" id="aujourdhui-actualiser" class="bouton-texte" hidden>Actualiser</button>
@@ -54,15 +125,12 @@
       <section class="carte" aria-labelledby="titre-pas">
         <h2 id="titre-pas">Mes pas</h2>
         <dl id="mes-pas" class="chiffres"></dl>
+        <p id="pas-aide" class="aide" hidden>Un écart ? Synchronise ta montre dans Garmin Connect, puis touche Actualiser.</p>
       </section>
       <section class="carte" aria-labelledby="titre-activites">
         <h2 id="titre-activites">Mes activités du jour</h2>
         <p id="activites-vide">Rien pour l'instant.</p>
         <ul id="activites-du-jour" class="activites-du-jour"></ul>
-      </section>
-      <section class="carte" aria-labelledby="titre-coach">
-        <h2 id="titre-coach">Coach du matin</h2>
-        <p>Bientôt</p>
       </section>
     </section>
     <section class="page" id="page-courir" hidden>
@@ -83,7 +151,25 @@
           <legend class="cache">Activités à afficher</legend>
           <label><input type="radio" name="courir-vue" value="courses" checked><span>Courses</span></label>
           <label><input type="radio" name="courir-vue" value="tout"><span>Tout</span></label>
+          <label><input type="radio" name="courir-vue" value="plan"><span>Plan</span></label>
         </fieldset>
+        <div id="plan-vue" hidden>
+          <p id="plan-vide">Aucun plan pour l'instant. Importe-le dans les Réglages, partie « Mon plan ».</p>
+          <div id="plan-semaine">
+            <div class="jour">
+              <button type="button" id="plan-precedente" class="bouton-icone" aria-label="Semaine précédente">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+              </button>
+              <h2 id="plan-titre" aria-live="polite"></h2>
+              <button type="button" id="plan-suivante" class="bouton-icone" aria-label="Semaine suivante">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+            <p id="plan-phase" class="jour-total"></p>
+            <div id="plan-alertes"></div>
+            <ul id="plan-jours" class="historique plan-jours" aria-label="Séances de la semaine"></ul>
+          </div>
+        </div>
         <div id="historique" role="group" aria-label="Historique des sorties"></div>
         <button type="button" id="courir-voir-plus" class="bouton-secondaire voir-plus" hidden>Voir plus</button>
       </div>
@@ -163,6 +249,22 @@
           <button type="submit" class="bouton-principal">Enregistrer</button>
         </div>
       </form>
+
+      <div id="courir-seance" hidden>
+        <button type="button" id="bouton-retour-plan" class="bouton-texte">‹ Le plan</button>
+        <h2 id="seance-titre" tabindex="-1"></h2>
+        <p id="seance-quand"></p>
+        <p id="seance-message" class="message" role="status"></p>
+        <div id="seance-proposition"></div>
+        <dl id="seance-chiffres" class="chiffres"></dl>
+        <div id="seance-detail" class="recit"></div>
+        <div id="seance-legere" class="recit"></div>
+        <div id="seance-deplacer" class="champ">
+          <label for="seance-jour">Jour de la séance</label>
+          <select id="seance-jour"></select>
+        </div>
+        <div id="seance-boutons" class="pile"></div>
+      </div>
 
       <div id="courir-detail" hidden>
         <button type="button" id="bouton-retour-liste" class="bouton-texte">‹ Toutes les sorties</button>
@@ -292,6 +394,15 @@
       </div>
       <p id="reglages-message" class="message" role="status"></p>
 
+      <h2>Mon plan</h2>
+      <p id="plan-etat"></p>
+      <div class="pile">
+        <button type="button" id="plan-importer" class="bouton-secondaire">Importer un plan</button>
+        <button type="button" id="plan-supprimer" class="bouton-secondaire danger" hidden>Supprimer le plan</button>
+        <input type="file" id="plan-fichier" accept=".json,application/json" aria-label="Fichier du plan" hidden>
+      </div>
+      <p id="plan-message" class="message" role="status"></p>
+
       <h2>Garmin</h2>
       <p>Tes activités, tes pas et ton sommeil arrivent tout seuls, en passant par ton relais privé chez Cloudflare.
         <a href="https://github.com/Vincalee/foulee/blob/main/relais/GUIDE.md" target="_blank" rel="noopener">Comment faire</a></p>
@@ -353,11 +464,15 @@
 
   <script src="outils.js"></script>
   <script src="activites.js"></script>
+  <script src="plan.js"></script>
+  <script src="coach.js"></script>
   <script src="storage.js"></script>
   <script src="photos.js"></script>
   <script src="brouillons.js"></script>
   <script src="app.js"></script>
   <script src="garmin.js"></script>
+  <script src="plan-ecran.js"></script>
+  <script src="coach-ecran.js"></script>
   <script src="aujourdhui.js"></script>
   <script src="courir.js"></script>
   <script src="manger.js"></script>

@@ -1,4 +1,4 @@
-// Fabrique et relit les fichiers de sauvegarde : sorties, activités, forme, repas, favoris et photos.
+// Fabrique et relit les fichiers de sauvegarde : sorties, activités, forme, plan, repas, favoris et photos.
 const Sauvegarde = (() => {
   const DEBUT_PHOTO = 'data:image/jpeg;base64,';
   const ABIMEE = 'Cette sauvegarde est abîmée ou incomplète.';

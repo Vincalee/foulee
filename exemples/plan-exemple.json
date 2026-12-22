@@ -1,0 +1,32 @@
+{
+  "application": "foulee-plan",
+  "version": 1,
+  "nom": "Plan inventé, pour les essais",
+  "course": { "nom": "Course inventée", "date": "2027-01-10", "distanceKm": 10, "dateConfirmee": false },
+  "semaines": [
+    {
+      "debut": "2026-12-21", "phase": "Reprise", "allegee": false,
+      "seances": [
+        { "id": "s1-mar", "date": "2026-12-22", "genre": "footing", "titre": "Footing tranquille", "detail": "Tu dois pouvoir parler tout du long.", "dureeMin": 40, "distanceKm": null, "fcMax": 145, "facultative": false, "legere": "25 min, avec de la marche si besoin." },
+        { "id": "s1-mer", "date": "2026-12-23", "genre": "gainage", "titre": "Gainage", "detail": "3 tours de 4 exercices.", "dureeMin": 15, "distanceKm": null, "fcMax": null, "facultative": true, "legere": "2 tours." },
+        { "id": "s1-jeu", "date": "2026-12-24", "genre": "qualite", "titre": "6 x 2 min rapides", "detail": "15 min faciles, puis 6 x 2 min rapides avec 2 min de trot, puis 10 min faciles.", "dureeMin": 50, "distanceKm": null, "fcMax": 170, "facultative": false, "legere": "4 x 2 min." },
+        { "id": "s1-dim", "date": "2026-12-27", "genre": "longue", "titre": "Sortie longue", "detail": "Tranquille, sans regarder l'allure.", "dureeMin": 70, "distanceKm": null, "fcMax": 150, "facultative": false, "legere": "45 min." }
+      ]
+    },
+    {
+      "debut": "2026-12-28", "phase": "Reprise", "allegee": true,
+      "seances": [
+        { "id": "s2-mar", "date": "2026-12-29", "genre": "footing", "titre": "Footing tranquille", "detail": "", "dureeMin": 35, "distanceKm": null, "fcMax": 145, "facultative": false, "legere": "20 min." },
+        { "id": "s2-ven", "date": "2027-01-01", "genre": "renfo", "titre": "Renforcement des jambes", "detail": "Squats, fentes et mollets, sans poids.", "dureeMin": 20, "distanceKm": null, "fcMax": null, "facultative": false, "legere": "" },
+        { "id": "s2-dim", "date": "2027-01-03", "genre": "test", "titre": "Test de 5 km", "detail": "15 min faciles, puis 5 km réguliers.", "dureeMin": null, "distanceKm": 5, "fcMax": null, "facultative": false, "legere": "" }
+      ]
+    },
+    {
+      "debut": "2027-01-04", "phase": "Semaine de course", "allegee": true,
+      "seances": [
+        { "id": "s3-mer", "date": "2027-01-06", "genre": "footing", "titre": "Footing court", "detail": "", "dureeMin": 25, "distanceKm": null, "fcMax": 145, "facultative": false, "legere": "15 min." },
+        { "id": "s3-dim", "date": "2027-01-10", "genre": "course", "titre": "Course inventée", "detail": "Pars doucement.", "dureeMin": null, "distanceKm": 10, "fcMax": null, "facultative": false, "legere": "" }
+      ]
+    }
+  ]
+}

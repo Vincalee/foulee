@@ -1,11 +1,11 @@
 // Onglet Courir : la liste des sorties, le formulaire et le détail d'une sortie.
-// Dans la vue « Tout », les autres activités Garmin s'y ajoutent.
+// Dans la vue « Tout », les autres activités Garmin s'y ajoutent. La vue « Plan » est dans plan-ecran.js.
 (() => {
   const el = (id) => document.getElementById(id);
   const { creer, dateDuJour, formaterDate, lireEntier } = Outils;
   const { formaterDistance, formaterDuree } = Activites;
 
-  const ENDROITS = { pied: 'Pied', cheville: 'Cheville', tibia: 'Tibia', mollet: 'Mollet', genou: 'Genou', cuisse: 'Cuisse', hanche: 'Hanche', dos: 'Dos', autre: 'Autre' };
+  const { ENDROITS } = Outils;
   const COTES = { gauche: 'Gauche', droite: 'Droite', deux: 'Les deux' };
 
 
@@ -13,7 +13,7 @@
   const MOIS_EN_PLUS = 12;
   const JOURS_POUR_RACONTER = 30;
 
-  const vues = { liste: el('courir-liste'), formulaire: el('courir-formulaire'), detail: el('courir-detail') };
+  const vues = { liste: el('courir-liste'), formulaire: el('courir-formulaire'), detail: el('courir-detail'), seance: el('courir-seance') };
   const formulaire = vues.formulaire;
   const champs = {
     date: el('champ-date'),
@@ -29,6 +29,7 @@
 
   let sortieOuverte = null;   // la sortie ou l'activité affichée en détail
   let toutAfficher = false;   // vue « Tout » au lieu de « Courses »
+  let voirPlan = false;       // vue « Plan »
   let sortieModifiee = null;  // la sortie en cours de modification, ou null pour une nouvelle
   let moisAffiches = MOIS_AU_DEBUT;
   let positionListe = 0;      // pour revenir au même endroit après avoir lu une sortie
@@ -84,10 +85,16 @@
     listeAncienne = false;
     el('historique').replaceChildren();
     el('courir-voir-plus').hidden = true;
+    el('courir-vide').hidden = true;
+    el('plan-vue').hidden = !voirPlan;
     Brouillons.proposer('courir', el('courir-brouillon'), reprendreBrouillon);
 
     try {
       afficherGarmin(); // en premier : elle peut ajouter des sorties
+      if (voirPlan) {
+        PlanEcran.afficherSemaine();
+        return;
+      }
       let sorties = Stockage.listerSorties();
       if (toutAfficher) sorties = [...sorties, ...Stockage.listerActivites()].sort(Activites.plusRecente);
       el('courir-vide').hidden = sorties.length > 0;
@@ -95,7 +102,7 @@
       el('historique').append(...mois.slice(0, moisAffiches).map(creerMois));
       el('courir-voir-plus').hidden = mois.length <= moisAffiches;
     } catch (erreur) {
-      el('courir-vide').hidden = true;
+      el('plan-vue').hidden = true;
       zoneMessage.classList.add('erreur');
       zoneMessage.textContent = erreur.message;
     }
@@ -136,6 +143,7 @@
 
   document.querySelectorAll('input[name="courir-vue"]').forEach((choix) => choix.addEventListener('change', () => {
     toutAfficher = choix.value === 'tout';
+    voirPlan = choix.value === 'plan';
     moisAffiches = MOIS_AU_DEBUT;
     remplirListe();
   }));
@@ -509,6 +517,12 @@
   });
 
   el('garmin-actualiser').addEventListener('click', () => Garmin.actualiser());
+
+  el('bouton-retour-plan').addEventListener('click', () => afficherListe());
+  document.addEventListener('foulee:plan', () => {
+    listeAncienne = true;
+    if (!vues.liste.hidden && !el('page-courir').hidden) remplirListe();
+  });
 
   // Une mise à jour Garmin complète la liste, sans déranger un formulaire ou un détail ouvert.
   document.addEventListener('foulee:garmin', () => {

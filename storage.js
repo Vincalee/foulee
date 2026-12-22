@@ -5,9 +5,9 @@ const Stockage = (() => {
   const CLE = 'foulee-donnees';
   const CLE_RESERVE = 'foulee-reserve';
   const PLACE_GARDEE = 300000; // en caractères
-  const VERSION = 4; // à augmenter si la forme des données change, avec une étape dans mettreAJour
+  const VERSION = 5; // à augmenter si la forme des données change, avec une étape dans mettreAJour
 
-  const ENDROITS = ['pied', 'cheville', 'tibia', 'mollet', 'genou', 'cuisse', 'hanche', 'dos', 'autre'];
+  const ENDROITS = Object.keys(Outils.ENDROITS);
   const COTES = ['gauche', 'droite', 'deux'];
   const MOMENTS = ['petit-dejeuner', 'dejeuner', 'diner', 'collation'];
   const TYPES = ['route', 'trail', 'tapis'];
@@ -98,6 +98,21 @@ const Stockage = (() => {
       && Object.entries(DONNEES_DU_JOUR).every(([nom, test]) => videOu(j[nom], test));
   }
 
+  // Le point du matin : les réponses aux deux questions, le choix de la journée et la décision affichée.
+  // douleur : absente si pas de réponse, false si « non ».
+  function pointValide(p) {
+    return estObjet(p)
+      && dateValide(p.date)
+      && videOu(p.ressenti, entierEntre(1, 5))
+      && (p.douleur === undefined || p.douleur === false || (estObjet(p.douleur)
+        && ENDROITS.includes(p.douleur.endroit) && entierEntre(1, 10)(p.douleur.intensite) && typeof p.douleur.marche === 'boolean'))
+      && videOu(p.choix, (c) => estObjet(c) && ['repos', 'legere', 'prevue'].includes(c.quoi) && typeof c.cle === 'string')
+      && videOu(p.decision, (d) => estObjet(d) && typeof d.cle === 'string' && typeof d.seances === 'string'
+        && estObjet(d.faits) && videOu(d.changement, (v) => typeof v === 'string'));
+  }
+
+  const datesUniques = (liste) => new Set(liste.map((e) => e.date)).size === liste.length;
+
   function listeValide(liste, elementValide) {
     return Array.isArray(liste)
       && liste.every(elementValide)
@@ -113,17 +128,22 @@ const Stockage = (() => {
       && Array.isArray(d.garminIgnorees) && d.garminIgnorees.every(estIdentifiant)
       && listeValide(d.activites, activiteValide)
       && Array.isArray(d.jours) && d.jours.every(jourValide)
-      && new Set(d.jours.map((j) => j.date)).size === d.jours.length;
+      && datesUniques(d.jours)
+      && (d.plan === null || Plan.estValide(d.plan))
+      && listeValide(d.changements, Plan.changementValide)
+      && Array.isArray(d.points) && d.points.every(pointValide) && datesUniques(d.points);
   }
 
   // Version 1 : seulement des sorties. Version 2 : les repas et les favoris en plus.
   // Version 3 : les courses Garmin supprimées dans Foulée, pour qu'elles ne reviennent pas.
   // Version 4 : les autres activités, et les pas, le sommeil et la forme de chaque jour.
+  // Version 5 : le plan d'entraînement, ses changements, et les points du matin.
   function mettreAJour(donnees) {
     let d = donnees;
     if (estObjet(d) && d.version === 1) d = { ...d, version: 2, repas: [], favoris: [] };
     if (estObjet(d) && d.version === 2) d = { ...d, version: 3, garminIgnorees: [] };
     if (estObjet(d) && d.version === 3) d = { ...d, version: 4, activites: [], jours: [] };
+    if (estObjet(d) && d.version === 4) d = { ...d, version: 5, plan: null, changements: [], points: [] };
     return d;
   }
 
@@ -136,7 +156,7 @@ const Stockage = (() => {
     } catch (erreur) {
       throw new Error('Le téléphone refuse l\'accès aux données enregistrées.');
     }
-    if (texte === null) return { version: VERSION, sorties: [], repas: [], favoris: [], garminIgnorees: [], activites: [], jours: [] };
+    if (texte === null) return mettreAJour({ version: 1, sorties: [] });
 
     let donnees = null;
     try {
@@ -342,12 +362,35 @@ const Stockage = (() => {
     ecrire(donnees);
   }
 
-  function lireJournee(date) {
+  // --- Plan et point du matin ---
+
+  function remplacerPlan(nouveau) {
     const donnees = lire();
-    return {
-      jour: donnees.jours.find((j) => j.date === date) || { date },
-      activites: [...donnees.sorties, ...donnees.activites].filter((a) => a.date === date)
-    };
+    Object.assign(donnees, Plan.remplacer(donnees.plan, donnees.changements, nouveau, Outils.dateDuJour()));
+    ecrire(verifierDonnees(donnees));
+  }
+
+  function supprimerPlan() {
+    ecrire({ ...lire(), plan: null, changements: [] });
+  }
+
+  // Le seul chemin pour changer le plan, à la main ou, plus tard, après une proposition acceptée.
+  function adapterPlan(adaptation) {
+    const donnees = lire();
+    donnees.changements = Plan.adapter(donnees.plan, donnees.changements, adaptation);
+    ecrire(donnees);
+  }
+
+  // Complète le point d'un jour, et renvoie le résultat.
+  function enregistrerPoint(changement) {
+    const donnees = lire();
+    const position = donnees.points.findIndex((p) => p.date === changement.date);
+    const point = { ...donnees.points[position], ...changement };
+    if (!pointValide(point)) throw new Error('Une des réponses n\'est pas valide.');
+    if (position === -1) donnees.points.push(point);
+    else donnees.points[position] = point;
+    ecrire(donnees);
+    return point;
   }
 
   // --- Repas ---
@@ -404,7 +447,8 @@ const Stockage = (() => {
     VERSION, lire, nouvelIdentifiant,
     listerSorties, enregistrerSortie, supprimerSortie,
     importer, ajouterCourse, reunirCourse,
-    listerActivites, supprimerActivite, enregistrerJours, lireJournee,
+    listerActivites, supprimerActivite, enregistrerJours,
+    remplacerPlan, supprimerPlan, adapterPlan, enregistrerPoint,
     listerRepas, trouverRepas, enregistrerRepas, supprimerRepas,
     listerFavoris, ajouterFavori, supprimerFavori,
     photosUtilisees, verifierDonnees, remplacer

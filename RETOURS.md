@@ -2,6 +2,79 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Étape 8 : le plan et le coach du matin
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+Le relais n'a pas changé : rien à refaire chez Cloudflare.
+
+### Ce qui a été fait
+
+- **Réglages, « Mon plan »** : importer, remplacer, supprimer. Un fichier refusé donne l'endroit du problème, par exemple « Semaine 1, séance 2 (s1-mer) : le genre n'est pas connu ».
+- **Courir, « Plan »** : la semaine jour par jour, avec des flèches. Une séance s'ouvre pour la déplacer, la passer, la marquer faite ou revenir au plan d'origine.
+- **Séance faite** : la course du même jour est proposée, dans Aujourd'hui et dans le plan. « Oui, faite » ou « Non ».
+- **Aujourd'hui** : compte à rebours, décision du coach avec ses raisons, deux questions, « Je ne le sens pas », séance de demain.
+- **Pas** : « Lu chez Garmin à 11:05 » et le conseil de synchronisation.
+- **Données en version 5** : `plan`, `changements` et `points`, inclus dans la sauvegarde. Versions 1 à 4 toujours utilisables.
+- **Exemple inventé** : [`exemples/plan-exemple.json`](exemples/plan-exemple.json).
+
+### Les fichiers
+
+| Fichier | Rôle |
+|---|---|
+| [`coach.js`](coach.js) | Les règles, avec tous les seuils en haut |
+| [`plan.js`](plan.js) | Vérifier, adapter et remplacer un plan |
+| `coach-ecran.js`, `plan-ecran.js` | L'affichage |
+
+**Pour le futur chat :** une adaptation a la forme `{ seanceId, action, date, sortieId }`, avec `deplacer`, `passer`, `faire`, `refuser`, `remettre` ou `retablir`. `Stockage.adapterPlan` est le seul chemin, utilisé aussi à la main. Le chat n'est pas construit.
+
+### À relire en priorité : là où la consigne laissait un choix
+
+1. **« Sans douleur » veut dire racontée sans douleur.** Une course Garmin non racontée ne compte pas dans les 3 courses. Celle du jour non plus : sinon la séance dure reviendrait juste après un footing.
+2. **Une douleur racontée dans une course du jour compte tout de suite**, comme celle du point du matin. Sans intensité, elle vaut une petite douleur (orange).
+3. **Séance « qualite » ou « test » allégée** : toujours un footing facile de 30 min au maximum, jamais plus que prévu. Le texte `legere` n'est pas utilisé, car il peut encore contenir du rapide.
+4. **Sortie longue** : version légère avec un signal de fatigue, footing facile avec une petite douleur.
+5. **Sans texte `legere`** : deux tiers de la durée prévue.
+6. **Rouge pour douleur** : le gainage reste proposé, « seulement si ça ne réveille pas la douleur ».
+7. **Règle des 14 jours sans autre signal** : orange, et seule la séance dure est remplacée.
+8. **Jour de course (`course`)** : la règle des 14 jours ne s'applique pas. En orange : « sans chercher de temps ».
+9. **Rien de prévu** : « Repos prévu », et rouge seulement en cas de douleur qui l'exige.
+10. **Cœur au repos** : les 14 jours avant aujourd'hui, sans compter aujourd'hui.
+
+### Remplacer un plan
+
+- Gardés : les séances d'avant aujourd'hui, et toutes celles déjà faites.
+- Une séance identique dans les deux plans (même identifiant, même date, même genre) garde son déplacement.
+- Si deux plans différents utilisent le même identifiant, l'ancienne séance est renommée. Rien n'est mélangé.
+- Une séance faite en avance n'est pas proposée une seconde fois.
+
+### Ce qui a été vérifié sur le PC, avec des exemples inventés
+
+443 contrôles réussis.
+
+- **Règles et plan, 105 contrôles** : chaque ligne du tableau, chaque seuil juste avant et juste après, données absentes, 14 jours avec un récit et avec un point du matin, 19 mauvais fichiers, remplacement, changement d'heure de mars et nouvelle année.
+- **Écrans, 50 contrôles** : import, questions, choix, avertissement, séance faite, déplacer, passer, revenir, sauvegarder, restaurer. Données d'avant intactes.
+- **Étapes 5 à 7 refaites, 288 contrôles**, avec le relais retouché par l'assistant.
+- À part, serveur coupé : l'appli s'ouvre avec le coach et la photo.
+- Affichage en 414 x 896.
+
+### Problèmes rencontrés et corrigés
+
+- Les choix « Courses / Tout / Plan » et « 1 à 5 » passaient à la ligne.
+- En rouge, la séance mise de côté n'était pas nommée.
+
+**Pas encore vérifié :** l'affichage et l'import du fichier sur l'iPhone, et le coach avec de vraies données.
+
+### Questions
+
+1. Les 10 choix ci-dessus sont-ils bons, surtout le premier ?
+2. Le plan de Vincent peut-il lui être envoyé dans ce format ?
+
+### Suggestions
+
+- Donner un texte `legere` à chaque footing, sortie longue et renforcement : c'est plus précis que « deux tiers ».
+- Dans le plan, éviter les séances exigeantes deux jours de suite : l'appli le signalerait dès l'import.
+
 ## 22 décembre 2026 — Relecture de l'étape 7 par l'assistant
 
 - Relais version 2 relu et testé dans le moteur de Cloudflare avec un faux Garmin, puis avec Foulée. **Il peut être installé.**
