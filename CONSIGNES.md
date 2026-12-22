@@ -10,9 +10,19 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
 - Essayé avec un vrai repas de Vincent dans une copie locale : carte, total, ajout, « Mes aliments » et réponse sont justes. **Tes 10 choix sont validés.** Ses repas passent maintenant par là.
 
-### 1. Mon profil
+### 1. Mon profil et mon poids
 
-Dans les Réglages, « Mon profil », facultatif : sexe (pour la formule), année de naissance, taille, poids avec sa date, et activité en dehors du sport (surtout assis, debout ou mixte, physique). Il reste sur le téléphone, va dans la sauvegarde et dans `recent.json`. Sans profil complet, les tendances marchent, sans le besoin.
+**« Mon profil »**, dans les Réglages, facultatif : sexe (pour la formule), date de naissance, taille et activité en dehors du sport (surtout assis, debout ou mixte, physique). L'âge se calcule tout seul. Il reste sur le téléphone, va dans la sauvegarde et dans `recent.json`. Sans profil complet ou sans poids, les tendances marchent, sans le besoin.
+
+**« Mon poids »** : Vincent note son poids quand il se pèse, sans obligation.
+- Bouton « Noter mon poids » dans Mes tendances et dans Mon profil : poids avec une décimale (virgule ou point), date du jour par défaut, modifiable. Une pesée par jour au plus : la nouvelle remplace l'ancienne après confirmation. Modifier et supprimer possibles.
+- **Le besoin d'un jour utilise la dernière pesée connue à cette date.** Avant la première pesée, il utilise la première. Une nouvelle pesée ne change donc pas le besoin des jours passés.
+- **Graphique « Mon poids »** en bas de Mes tendances, sur 3 mois, 1 an ou tout : un point par pesée et une ligne de tendance (moyenne des pesées des 7 derniers jours, dès 3 pesées). L'échelle couvre au moins 6 kg, pour ne pas grossir les petites variations. Une phrase : « D'un jour à l'autre, 1 à 2 kg d'écart viennent surtout de l'eau. »
+- Pas de poids cible, d'IMC, de rappel, de félicitation ni d'alerte.
+- Limites : 30 à 300 kg, et une confirmation si l'écart avec la dernière pesée de moins de 30 jours dépasse 5 kg.
+- Pesées dans la sauvegarde et dans `recent.json`.
+
+**Proposition de l'assistant** : `propositions.json` accepte aussi un champ `profil`, seul dans sa proposition, avec au choix `dateNaissance`, `tailleCm`, `sexe`, `activite` et `poids` (`date`, `kg`). La carte montre chaque valeur, et ce qu'elle remplace. Rien n'est enregistré sans l'accord de Vincent.
 
 ### 2. Le besoin du jour, dans un fichier `besoin.js` séparé
 
@@ -46,9 +56,9 @@ Un choix en haut : **« Ma journée »** ou **« Mes tendances »**.
 ### Technique et vérifications
 
 - Graphiques en SVG comme dans Progrès, mêmes règles, avec un résumé pour VoiceOver.
-- `recent.json` : profil, jours complets, et besoin estimé par jour (bas, haut, séance comptée).
+- `recent.json` : profil, pesées, jours complets, et besoin estimé par jour (bas, haut, séance comptée).
 - Données en version 9 si nécessaire, sauvegardes de versions 1 à 8 utilisables.
-- Teste : profil absent ou incomplet, valeurs absurdes, jour de repos, footing, sortie longue, séance passée ou allégée, séance faite avec Garmin sans double, deux activités le même jour, veille de sortie longue, sans plan, 0, 2, 7 et 30 jours complets, minuit et changement d'heure. Donne dans le compte rendu trois exemples de calcul complets avec un profil inventé.
+- Teste : pesées (une, plusieurs, même jour, supprimée, ancienne ajoutée après coup), anniversaire, profil proposé par l'assistant, profil absent ou incomplet, valeurs absurdes, jour de repos, footing, sortie longue, séance passée ou allégée, séance faite avec Garmin sans double, deux activités le même jour, veille de sortie longue, sans plan, 0, 2, 7 et 30 jours complets, minuit et changement d'heure. Donne dans le compte rendu trois exemples de calcul complets avec un profil inventé.
 - Affichage en 414 x 896. **Dépôt public : jamais le profil ni les repas de Vincent.**
 
 ### Pour finir
