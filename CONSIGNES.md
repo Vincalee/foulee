@@ -2,6 +2,59 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 14 — 22 décembre 2026 — Mes tendances et mon besoin en calories
+
+**Statut : à faire**
+
+### Retour sur l'étape 13
+
+- Essayé avec un vrai repas de Vincent dans une copie locale : carte, total, ajout, « Mes aliments » et réponse sont justes. **Tes 10 choix sont validés.** Ses repas passent maintenant par là.
+
+### 1. Mon profil
+
+Dans les Réglages, « Mon profil », facultatif : sexe (pour la formule), année de naissance, taille, poids avec sa date, et activité en dehors du sport (surtout assis, debout ou mixte, physique). Il reste sur le téléphone, va dans la sauvegarde et dans `recent.json`. Sans profil complet, les tendances marchent, sans le besoin.
+
+### 2. Le besoin du jour, dans un fichier `besoin.js` séparé
+
+Des fonctions pures, avec tous les réglages en haut du fichier.
+- **Base** : Mifflin-St Jeor (10 × poids + 6,25 × taille en cm − 5 × âge, + 5 homme, − 161 femme) × 1,4, 1,55 ou 1,7 selon l'activité hors sport.
+- **Sport** : course 0,9 kcal par kg et par km. Marche et randonnée 0,5 par kg et par km. Pour les autres, calories Garmin moins la part de repos de la même durée, ou 3 kcal par kg et par heure pour le renforcement et le gainage sans donnée. Ne compte pas deux fois une séance du plan et l'activité Garmin qui la remplace. N'ajoute pas les pas.
+- **Avant la séance, elle est « prévue » ; après, « faite »**, avec les vrais chiffres. Une séance passée, refusée ou annulée par le coach ne compte pas. Une version légère compte pour sa version légère.
+- **Toujours une fourchette de ± 10 %**, arrondie à 50 kcal, avec la mention « Estimation ».
+- **Glucides et protéines** : repères en grammes selon le poids. Glucides 3 à 5 g/kg les jours de repos ou de séance courte, 5 à 7 g/kg les jours de qualité, de sortie longue, de test ou de course, **et la veille** d'une sortie longue de plus de 12 km, d'un test ou d'une course. Protéines 1,4 à 1,8 g/kg tous les jours. Vérifie ces repères dans une source reconnue et cite-la.
+- **Objectif : maintenir son poids.** Pas de mode perte de poids dans cette étape. Si Vincent en veut un, son assistant en parlera d'abord avec lui.
+
+### 3. L'écran Manger
+
+Un choix en haut : **« Ma journée »** ou **« Mes tendances »**.
+
+**Ma journée** : sous le total, une ligne simple : « Besoin estimé aujourd'hui : 2 600 à 3 200 kcal, avec ton footing de 40 min ». Toucher la ligne montre le calcul et les repères de glucides et de protéines. La veille d'une grosse séance : « Demain, sortie longue : pense aux glucides. »
+
+**Mes tendances**, avec 7 ou 30 jours :
+1. **Mes calories** : moyenne par jour, puis une barre par jour, orange les jours de sport et grise les jours de repos. Derrière chaque barre, une **bande claire montre le besoin estimé** de ce jour. Moyennes séparées « jours de sport » et « jours de repos ». Toucher un jour montre le détail par repas, le besoin et la séance.
+2. **Les 7 prochains jours** : le besoin prévu d'après le plan, en contour pointillé.
+3. **Protéines, glucides, lipides** : moyenne et petites barres par jour, avec le repère quand il existe.
+
+**Jours incomplets** : un jour est « complet » si Vincent touche **« Journée complète »**, ou si le petit-déjeuner, le déjeuner et le dîner contiennent chacun des calories. Les autres ont un contour pointillé et ne comptent dans aucune moyenne. Aujourd'hui n'est jamais compté avant d'être complet. Moins de 3 jours complets : pas de moyenne, et le dire.
+
+### 4. Le ton
+
+- L'écran informe, il ne juge pas. **Pas de rouge, d'alerte de dépassement, de score, de série de jours réussis ni de « calories restantes ».**
+- Seul message possible : si la moyenne des jours complets est sous le bas du besoin sur au moins 5 jours complets en 7 jours, une phrase neutre : « Tu manges peut-être un peu moins que ton besoin. Ça compte pour récupérer. »
+- Aucun conseil médical.
+
+### Technique et vérifications
+
+- Graphiques en SVG comme dans Progrès, mêmes règles, avec un résumé pour VoiceOver.
+- `recent.json` : profil, jours complets, et besoin estimé par jour (bas, haut, séance comptée).
+- Données en version 9 si nécessaire, sauvegardes de versions 1 à 8 utilisables.
+- Teste : profil absent ou incomplet, valeurs absurdes, jour de repos, footing, sortie longue, séance passée ou allégée, séance faite avec Garmin sans double, deux activités le même jour, veille de sortie longue, sans plan, 0, 2, 7 et 30 jours complets, minuit et changement d'heure. Donne dans le compte rendu trois exemples de calcul complets avec un profil inventé.
+- Affichage en 414 x 896. **Dépôt public : jamais le profil ni les repas de Vincent.**
+
+### Pour finir
+
+Mets à jour le statut et ajoute le compte rendu en haut de `RETOURS.md`, avec les formules, leurs sources et leurs limites. Ajoute aussi au dépôt les contrôles automatiques de cette étape, dans un dossier `controles`, pour que les prochaines sessions puissent les refaire.
+
 ## Consigne 13 — 22 décembre 2026 — L'assistant prépare les repas
 
 **Statut : faite**
