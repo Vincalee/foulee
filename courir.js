@@ -1,6 +1,7 @@
 // Onglet Courir : la liste des sorties, le formulaire et le détail d'une sortie.
 (() => {
   const el = (id) => document.getElementById(id);
+  const { creer, dateDuJour, formaterDate, lireEntier } = Outils;
 
   const ENDROITS = { pied: 'Pied', cheville: 'Cheville', tibia: 'Tibia', mollet: 'Mollet', genou: 'Genou', cuisse: 'Cuisse', hanche: 'Hanche', dos: 'Dos', autre: 'Autre' };
   const COTES = { gauche: 'Gauche', droite: 'Droite', deux: 'Les deux' };
@@ -24,19 +25,6 @@
   let etatInitial = '';       // pour savoir si le formulaire a été modifié
 
   // --- Mise en forme ---
-
-  function dateDuJour() {
-    const d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  }
-
-  function formaterDate(date, longue) {
-    const [annee, mois, jour] = date.split('-').map(Number);
-    const texte = new Date(annee, mois - 1, jour).toLocaleDateString('fr-FR', {
-      weekday: longue ? 'long' : 'short', day: 'numeric', month: 'long', year: 'numeric'
-    });
-    return texte.charAt(0).toUpperCase() + texte.slice(1);
-  }
 
   function formaterDistance(km) {
     return km.toLocaleString('fr-FR', { maximumFractionDigits: 3 }) + ' km';
@@ -74,14 +62,6 @@
     return morceaux.join(', ');
   }
 
-  // textContent affiche toujours du texte simple, jamais du HTML.
-  function creer(balise, classe, texte) {
-    const element = document.createElement(balise);
-    if (classe) element.className = classe;
-    if (texte !== undefined) element.textContent = texte;
-    return element;
-  }
-
   // --- Changement de vue ---
 
   function montrerVue(nom) {
@@ -97,6 +77,7 @@
     liste.replaceChildren();
     zoneMessage.classList.remove('erreur');
     zoneMessage.textContent = message || '';
+    Brouillons.proposer('courir', el('courir-brouillon'), reprendreBrouillon);
 
     try {
       const sorties = Stockage.listerSorties();
@@ -201,13 +182,6 @@
     el('douleur-details').hidden = !douleurChoisie();
   }
 
-  // Renvoie null si le champ est vide, NaN s'il est mal rempli.
-  function lireEntier(champ) {
-    const texte = champ.value.trim();
-    if (!texte) return null;
-    return /^\d+$/.test(texte) ? Number(texte) : NaN;
-  }
-
   function lireDistance() {
     const texte = champs.distance.value.trim();
     if (!texte) return null;
@@ -262,6 +236,49 @@
     el('formulaire-titre').focus({ preventScroll: true });
   }
 
+  function garderBrouillon() {
+    if (formulaire.hidden) return;
+    if (etatFormulaire() === etatInitial) {
+      Brouillons.effacer('courir');
+      return;
+    }
+    Brouillons.ecrire('courir', {
+      id: sortieModifiee ? sortieModifiee.id : null,
+      champs: Object.fromEntries(Object.entries(champs).map(([nom, champ]) => [nom, champ.value])),
+      effort: curseurEffort.lire(),
+      douleur: douleurChoisie(),
+      intensite: curseurIntensite.lire()
+    });
+  }
+
+  function reprendreBrouillon(brouillon) {
+    if (!brouillon) return afficherListe();
+    let sortie = null;
+    try {
+      sortie = Stockage.listerSorties().find((s) => s.id === brouillon.id) || null;
+    } catch (erreur) {
+      el('courir-message').classList.add('erreur');
+      el('courir-message').textContent = erreur.message;
+      return;
+    }
+    ouvrirFormulaire(sortie);
+    Object.entries(champs).forEach(([nom, champ]) => {
+      if (typeof brouillon.champs[nom] === 'string') champ.value = brouillon.champs[nom];
+    });
+    curseurEffort.definir(brouillon.effort || null);
+    curseurIntensite.definir(brouillon.intensite || null);
+    formulaire.elements.douleur.value = brouillon.douleur ? 'oui' : 'non';
+    actualiserDouleur();
+    actualiserAllure();
+  }
+
+  // Ouvre le formulaire, sauf si on préfère garder une saisie interrompue.
+  function commencer(sortie) {
+    if (!Brouillons.peutCommencer('courir')) return;
+    Brouillons.effacer('courir');
+    ouvrirFormulaire(sortie);
+  }
+
   function signalerErreur(message, champ) {
     el('formulaire-erreur').textContent = message;
     if (champ) {
@@ -302,13 +319,15 @@
       // On reste sur le formulaire : rien de ce qui a été saisi n'est perdu.
       return signalerErreur(erreur.message + ' Ta saisie est toujours là.');
     }
+    Brouillons.effacer('courir');
+    Outils.demanderConservation();
     document.activeElement.blur();
     afficherListe(sortieModifiee ? 'Sortie modifiée.' : 'Sortie enregistrée.');
   }
 
   // --- Boutons ---
 
-  el('bouton-jai-couru').addEventListener('click', () => ouvrirFormulaire(null));
+  el('bouton-jai-couru').addEventListener('click', () => commencer(null));
 
   formulaire.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -316,15 +335,17 @@
   });
   formulaire.addEventListener('input', actualiserAllure);
   formulaire.addEventListener('change', actualiserDouleur);
+  ['input', 'change', 'click'].forEach((type) => formulaire.addEventListener(type, garderBrouillon));
 
   el('bouton-annuler').addEventListener('click', () => {
     if (etatFormulaire() !== etatInitial && !confirm('Abandonner ce que tu as saisi ?')) return;
+    Brouillons.effacer('courir');
     if (sortieModifiee) afficherDetail(sortieModifiee);
     else afficherListe();
   });
 
   el('bouton-retour-liste').addEventListener('click', () => afficherListe());
-  el('bouton-modifier').addEventListener('click', () => ouvrirFormulaire(sortieOuverte));
+  el('bouton-modifier').addEventListener('click', () => commencer(sortieOuverte));
   el('bouton-supprimer').addEventListener('click', () => {
     if (!confirm('Supprimer cette sortie ? Elle sera effacée définitivement.')) return;
     try {
@@ -346,19 +367,6 @@
     if (vues.formulaire.hidden) afficherListe();
   });
 
-  // --- Clavier de l'iPhone : on cache les onglets pendant la saisie ---
-
-  let minuterie;
-  formulaire.addEventListener('focusin', (event) => {
-    if (!event.target.matches('input[type="text"], textarea')) return;
-    clearTimeout(minuterie);
-    document.body.classList.add('saisie-en-cours');
-  });
-  formulaire.addEventListener('focusout', () => {
-    clearTimeout(minuterie);
-    // Petit délai pour que la barre ne revienne pas sous le doigt.
-    minuterie = setTimeout(() => document.body.classList.remove('saisie-en-cours'), 300);
-  });
-
+  Outils.cacherOngletsPendantSaisie(formulaire);
   afficherListe();
 })();

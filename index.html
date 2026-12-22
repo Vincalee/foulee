@@ -42,7 +42,8 @@
       <h1>Courir</h1>
 
       <div id="courir-liste">
-        <button type="button" id="bouton-jai-couru" class="bouton-principal">J'ai couru</button>
+        <button type="button" id="bouton-jai-couru" class="bouton-principal bouton-vedette">J'ai couru</button>
+        <div id="courir-brouillon" class="brouillon" hidden></div>
         <p id="courir-message" class="message" role="status"></p>
         <p id="courir-vide" hidden>Aucune sortie pour l'instant. Après ta prochaine course, touche « J'ai couru » et raconte-la ici.</p>
         <ul id="historique" class="historique" aria-label="Historique des sorties"></ul>
@@ -138,7 +139,103 @@
     </section>
     <section class="page" id="page-manger" hidden>
       <h1>Manger</h1>
-      <p>Bientôt disponible</p>
+
+      <div id="manger-liste">
+        <button type="button" id="bouton-ajouter-repas" class="bouton-principal bouton-vedette">Ajouter un repas</button>
+        <div id="manger-brouillon" class="brouillon" hidden></div>
+        <p id="manger-message" class="message" role="status"></p>
+
+        <section id="favoris" class="favoris" aria-labelledby="favoris-titre" hidden>
+          <div class="ligne-titre">
+            <h2 id="favoris-titre">Repas favoris</h2>
+            <button type="button" id="favoris-gerer" class="bouton-texte">Retirer</button>
+          </div>
+          <p id="favoris-aide" class="aide"></p>
+          <ul id="favoris-liste" class="favoris-liste"></ul>
+        </section>
+
+        <div class="jour">
+          <button type="button" id="jour-precedent" class="bouton-icone" aria-label="Jour précédent">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <h2 id="jour-titre" aria-live="polite"></h2>
+          <button type="button" id="jour-suivant" class="bouton-icone" aria-label="Jour suivant">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+        <p id="jour-total" class="jour-total"></p>
+        <p id="jour-vide" class="jour-vide" hidden>Aucun repas noté ce jour-là.</p>
+        <ul id="mosaique" class="mosaique" aria-label="Repas du jour"></ul>
+
+        <div id="annulation" class="annulation" role="status" hidden>
+          <span id="annulation-texte"></span>
+          <button type="button" id="annulation-bouton" class="bouton-texte">Annuler</button>
+        </div>
+      </div>
+
+      <form id="manger-formulaire" class="formulaire" novalidate autocomplete="off" hidden>
+        <h2 id="repas-formulaire-titre" tabindex="-1">Nouveau repas</h2>
+
+        <div class="champ" role="group" aria-labelledby="photo-etiquette">
+          <p id="photo-etiquette" class="etiquette">Photo <span class="facultatif">facultatif</span></p>
+          <img id="repas-apercu" class="photo-entiere" alt="Aperçu de la photo" hidden>
+          <div class="boutons boutons-photo">
+            <button type="button" id="photo-retirer" class="bouton-secondaire" hidden>Retirer</button>
+            <button type="button" id="photo-choisir" class="bouton-secondaire">Ajouter une photo</button>
+          </div>
+          <input type="file" id="photo-fichier" accept="image/*" aria-label="Choisir une photo" hidden>
+          <p id="photo-etat" class="message" role="status"></p>
+        </div>
+
+        <div class="champ">
+          <label for="repas-texte">C'est quoi ?</label>
+          <textarea id="repas-texte" rows="4" placeholder="Ex. : Grosse assiette de pâtes, cuites au beurre"></textarea>
+        </div>
+
+        <fieldset class="champ">
+          <legend>Moment</legend>
+          <div id="repas-moments" class="choix"></div>
+        </fieldset>
+
+        <div class="deux-colonnes">
+          <div class="champ">
+            <label for="repas-date">Date</label>
+            <input type="date" id="repas-date" required>
+          </div>
+          <div class="champ">
+            <label for="repas-heure">Heure</label>
+            <input type="time" id="repas-heure" required>
+          </div>
+        </div>
+
+        <div class="champ">
+          <label for="repas-calories">Calories (kcal) <span class="facultatif">facultatif</span></label>
+          <input type="text" id="repas-calories" inputmode="numeric" maxlength="5" placeholder="Ex. : 650">
+        </div>
+
+        <p id="repas-erreur" class="message erreur" role="alert"></p>
+        <div class="boutons">
+          <button type="button" id="repas-annuler" class="bouton-secondaire">Annuler</button>
+          <button type="submit" id="repas-enregistrer" class="bouton-principal">Enregistrer</button>
+        </div>
+      </form>
+
+      <div id="manger-detail" hidden>
+        <button type="button" id="repas-retour" class="bouton-texte">‹ Tous les repas</button>
+        <img id="repas-photo" class="photo-entiere" alt="" hidden>
+        <div class="ligne-titre">
+          <h2 id="repas-titre" tabindex="-1"></h2>
+          <button type="button" id="bouton-favori" class="bouton-texte" aria-pressed="false"><span id="favori-etoile" aria-hidden="true">☆</span> Favori</button>
+        </div>
+        <p id="repas-quand"></p>
+        <p id="repas-detail-calories" class="repas-calories"></p>
+        <div id="repas-detail-texte" class="recit"></div>
+        <p id="repas-detail-erreur" class="message erreur" role="alert"></p>
+        <div class="boutons">
+          <button type="button" id="repas-supprimer" class="bouton-secondaire danger">Supprimer</button>
+          <button type="button" id="repas-modifier" class="bouton-secondaire">Modifier</button>
+        </div>
+      </div>
     </section>
     <section class="page" id="page-progres" hidden>
       <h1>Progrès</h1>
@@ -148,7 +245,7 @@
       <h1>Réglages</h1>
 
       <h2>Mes données</h2>
-      <p>Tes sorties sont enregistrées seulement sur ce téléphone. Fais une sauvegarde de temps en temps pour ne pas les perdre.</p>
+      <p>Tes sorties, tes repas et tes photos sont enregistrés seulement sur ce téléphone. Fais une sauvegarde de temps en temps pour ne pas les perdre.</p>
       <div class="pile">
         <button type="button" id="bouton-sauvegarder" class="bouton-secondaire">Sauvegarder mes données</button>
         <button type="button" id="bouton-restaurer" class="bouton-secondaire">Restaurer une sauvegarde</button>
@@ -177,9 +274,14 @@
     </button>
   </nav>
 
+  <script src="outils.js"></script>
   <script src="storage.js"></script>
+  <script src="photos.js"></script>
+  <script src="brouillons.js"></script>
   <script src="app.js"></script>
   <script src="courir.js"></script>
+  <script src="manger.js"></script>
+  <script src="sauvegarde.js"></script>
   <script src="reglages.js"></script>
 </body>
 </html>

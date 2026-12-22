@@ -4,13 +4,25 @@
   const boutonRestaurer = document.getElementById('bouton-restaurer');
   const champFichier = document.getElementById('fichier-sauvegarde');
   const zoneMessage = document.getElementById('reglages-message');
+  const TEXTE_BOUTON = boutonSauvegarder.textContent;
+
+  let pret = null; // une sauvegarde préparée, en attente d'un second appui
 
   function afficherMessage(texte, estErreur) {
     zoneMessage.classList.toggle('erreur', Boolean(estErreur));
     zoneMessage.textContent = texte;
   }
 
-  const compter = (n) => (n === 0 ? 'aucune sortie' : n === 1 ? '1 sortie' : n + ' sorties');
+  function occuper(occupe) {
+    boutonSauvegarder.disabled = occupe;
+    boutonRestaurer.disabled = occupe;
+  }
+
+  function compter(donnees) {
+    const n = donnees.sorties.length;
+    return (n === 0 ? 'aucune sortie' : n === 1 ? '1 sortie' : n + ' sorties')
+      + ' et ' + (donnees.repas.length || 'aucun') + ' repas';
+  }
 
   function telecharger(fichier) {
     const adresse = URL.createObjectURL(fichier);
@@ -21,64 +33,96 @@
     lien.click();
     lien.remove();
     setTimeout(() => URL.revokeObjectURL(adresse), 60000);
-    afficherMessage('Fichier de sauvegarde téléchargé.');
+  }
+
+  function oublierPreparation() {
+    pret = null;
+    boutonSauvegarder.textContent = TEXTE_BOUTON;
   }
 
   boutonSauvegarder.addEventListener('click', async () => {
-    afficherMessage('');
-    let fichier;
+    const secondAppui = Boolean(pret);
+    occuper(true);
     try {
-      const d = new Date();
-      const jour = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      fichier = new File([Stockage.exporter()], 'foulee-sauvegarde-' + jour + '.json', { type: 'application/json' });
-    } catch (erreur) {
-      afficherMessage(erreur.message, true);
-      return;
-    }
+      if (!pret) {
+        afficherMessage('Préparation de la sauvegarde…');
+        pret = await Sauvegarde.creer();
+      }
+      const { fichier, absentes } = pret;
+      const note = absentes ? ' Attention : ' + absentes + (absentes > 1 ? ' photos introuvables n\'y sont pas.' : ' photo introuvable n\'y est pas.') : '';
 
-    if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
-      try {
-        await navigator.share({ files: [fichier] });
-        afficherMessage('Sauvegarde transmise. Vérifie qu\'elle est bien dans Fichiers.');
-        return;
-      } catch (erreur) {
-        if (erreur.name === 'AbortError') {
-          afficherMessage('Sauvegarde annulée.');
+      if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+        try {
+          await navigator.share({ files: [fichier] });
+          oublierPreparation();
+          afficherMessage('Sauvegarde transmise. Vérifie qu\'elle est bien dans Fichiers.' + note);
           return;
+        } catch (erreur) {
+          if (erreur.name === 'AbortError') {
+            oublierPreparation();
+            afficherMessage('Sauvegarde annulée.');
+            return;
+          }
+          // Avec beaucoup de photos, la préparation est longue et l'iPhone redemande un appui.
+          if (erreur.name === 'NotAllowedError' && !secondAppui) {
+            boutonSauvegarder.textContent = 'Enregistrer la sauvegarde';
+            afficherMessage('Ta sauvegarde est prête. Touche « Enregistrer la sauvegarde ».');
+            return;
+          }
         }
       }
+      telecharger(fichier);
+      oublierPreparation();
+      afficherMessage('Fichier de sauvegarde téléchargé.' + note);
+    } catch (erreur) {
+      oublierPreparation();
+      afficherMessage('La sauvegarde n\'a pas pu être créée. ' + erreur.message, true);
+    } finally {
+      occuper(false);
     }
-    telecharger(fichier);
   });
 
-  boutonRestaurer.addEventListener('click', () => champFichier.click());
+  // Une sauvegarde préparée puis laissée de côté ne serait plus à jour.
+  document.getElementById('bouton-reglages').addEventListener('click', () => {
+    oublierPreparation();
+    afficherMessage('');
+  });
+
+  boutonRestaurer.addEventListener('click', () => {
+    oublierPreparation();
+    champFichier.click();
+  });
 
   champFichier.addEventListener('change', async () => {
     const fichier = champFichier.files[0];
     if (!fichier) return;
-    afficherMessage('');
+    occuper(true);
+    afficherMessage('Vérification de la sauvegarde…');
     try {
-      const donnees = Stockage.lireSauvegarde(await fichier.text());
+      const contenu = Sauvegarde.verifier(await fichier.text());
 
       let actuelles;
       try {
-        actuelles = 'Elle remplacera les données actuelles de ce téléphone (' + compter(Stockage.listerSorties().length) + ').';
+        actuelles = '(' + compter(Stockage.lire()) + ')';
       } catch (erreur) {
-        actuelles = 'Elle remplacera les données actuelles de ce téléphone, qui sont illisibles.';
+        actuelles = '(illisibles)';
       }
-      const question = 'Cette sauvegarde contient ' + compter(donnees.sorties.length) + '. ' + actuelles + ' Continuer ?';
+      const question = 'Cette sauvegarde contient ' + compter(contenu.donnees)
+        + '. Elle remplacera les données actuelles de ce téléphone ' + actuelles + '. Continuer ?';
       if (!confirm(question)) {
         afficherMessage('Restauration annulée. Rien n\'a changé.');
         return;
       }
 
-      Stockage.remplacer(donnees);
+      afficherMessage('Restauration en cours…');
+      await Sauvegarde.restaurer(contenu);
       document.dispatchEvent(new Event('foulee:donnees-restaurees'));
-      afficherMessage('Sauvegarde restaurée : ' + compter(donnees.sorties.length) + '.');
+      afficherMessage('Sauvegarde restaurée : ' + compter(contenu.donnees) + '.');
     } catch (erreur) {
       afficherMessage(erreur.message + ' Tes données actuelles n\'ont pas changé.', true);
     } finally {
       champFichier.value = '';
+      occuper(false);
     }
   });
 })();

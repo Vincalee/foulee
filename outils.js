@@ -1,0 +1,72 @@
+// Petites fonctions utilisées par plusieurs écrans.
+const Outils = (() => {
+  const deuxChiffres = (n) => String(n).padStart(2, '0');
+
+  function enDate(d) {
+    return d.getFullYear() + '-' + deuxChiffres(d.getMonth() + 1) + '-' + deuxChiffres(d.getDate());
+  }
+
+  const dateDuJour = () => enDate(new Date());
+
+  function heureActuelle() {
+    const d = new Date();
+    return deuxChiffres(d.getHours()) + ':' + deuxChiffres(d.getMinutes());
+  }
+
+  // Décale une date « 2026-12-22 » de quelques jours.
+  function decalerDate(date, jours) {
+    const [annee, mois, jour] = date.split('-').map(Number);
+    return enDate(new Date(annee, mois - 1, jour + jours));
+  }
+
+  function formaterDate(date, longue) {
+    const [annee, mois, jour] = date.split('-').map(Number);
+    const texte = new Date(annee, mois - 1, jour).toLocaleDateString('fr-FR', {
+      weekday: longue ? 'long' : 'short', day: 'numeric', month: 'long', year: 'numeric'
+    });
+    return texte.charAt(0).toUpperCase() + texte.slice(1);
+  }
+
+  // textContent affiche toujours du texte simple, jamais du HTML.
+  function creer(balise, classe, texte) {
+    const element = document.createElement(balise);
+    if (classe) element.className = classe;
+    if (texte !== undefined) element.textContent = texte;
+    return element;
+  }
+
+  // Renvoie null si le champ est vide, NaN s'il est mal rempli.
+  function lireEntier(champ) {
+    const texte = champ.value.trim();
+    if (!texte) return null;
+    return /^\d+$/.test(texte) ? Number(texte) : NaN;
+  }
+
+  // Clavier de l'iPhone : la barre d'onglets se cache pendant la saisie de texte.
+  let minuterie;
+  function cacherOngletsPendantSaisie(formulaire) {
+    formulaire.addEventListener('focusin', (event) => {
+      if (!event.target.matches('input[type="text"], textarea')) return;
+      clearTimeout(minuterie);
+      document.body.classList.add('saisie-en-cours');
+    });
+    formulaire.addEventListener('focusout', () => {
+      clearTimeout(minuterie);
+      // Petit délai pour que la barre ne revienne pas sous le doigt.
+      minuterie = setTimeout(() => document.body.classList.remove('saisie-en-cours'), 300);
+    });
+  }
+
+  // Demande au téléphone de ne pas effacer les données de lui-même.
+  let conservationDemandee = false;
+  function demanderConservation() {
+    if (conservationDemandee || !navigator.storage || !navigator.storage.persist) return;
+    conservationDemandee = true;
+    navigator.storage.persist().catch(() => {});
+  }
+
+  return {
+    dateDuJour, heureActuelle, decalerDate, formaterDate, creer, lireEntier,
+    cacherOngletsPendantSaisie, demanderConservation
+  };
+})();

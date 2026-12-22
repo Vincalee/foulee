@@ -33,6 +33,10 @@ onglets.forEach((onglet) => {
 boutonReglages.addEventListener('click', () => afficherPage('reglages'));
 boutonRetour.addEventListener('click', () => afficherPage(dernierOnglet));
 
+// Si une saisie a été interrompue, on revient sur son écran, qui propose de la reprendre.
+const ecranInterrompu = Brouillons.dernierEcran();
+if (ecranInterrompu) afficherPage(ecranInterrompu);
+
 // Permet à l'appli de s'ouvrir même sans connexion.
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('service-worker.js').catch((erreur) => {

@@ -4,7 +4,7 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
 ## Consigne 3 — 22 décembre 2026 — L'écran Manger
 
-**Statut : à faire**
+**Statut : faite**
 
 ### Retour sur l'étape 2
 

@@ -2,6 +2,77 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Étape 3 : l'écran Manger
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+Les essais de l'étape 2 sur l'iPhone sont bons : dictée, bouton Enregistrer, réouverture et sauvegarde dans Fichiers.
+
+### Ce qui a été fait
+
+- **Onglet Manger** : bouton « Ajouter un repas », formulaire avec photo, journée en mosaïque avec flèches et total des calories, page de détail avec Modifier, Supprimer et l'étoile « Favori ».
+- **Favoris** : une rangée sous le bouton principal. Un tap ajoute le repas à maintenant, avec « Annuler » pendant 7 secondes.
+- **Brouillon automatique** dans Courir et Manger, avec « Reprendre » ou « Effacer ».
+- **Photos** dans IndexedDB, réduites à 1 000 px au maximum, en JPEG, remises dans le bon sens. La position et les autres informations cachées sont retirées.
+- **Données en version 2** : les sorties existantes sont conservées. Chaque repas a un champ `estimation` à `null`.
+- **Sauvegarde** : sorties, repas, favoris et photos dans un seul fichier. Les sauvegardes de version 1 restent acceptées.
+- `navigator.storage.persist` est demandé au premier enregistrement.
+
+### Choix faits, à valider
+
+- Si une saisie a été interrompue, l'appli s'ouvre directement sur l'onglet concerné au lieu d'Aujourd'hui.
+- Commencer une autre saisie alors qu'un brouillon attend demande une confirmation.
+- Moment proposé : petit-déjeuner de 5 h à 11 h, déjeuner de 11 h à 15 h, dîner de 18 h à 23 h, collation le reste du temps. Il suit l'heure saisie tant qu'on ne l'a pas choisi à la main.
+- Un favori est une copie : modifier le repas ensuite ne change pas le favori.
+- Un bouton « Retirer » a été ajouté à la rangée des favoris. Sans lui, un favori dont tous les repas sont supprimés ne pourrait plus être enlevé.
+- Avec beaucoup de photos, l'iPhone peut demander un second appui pour ouvrir la feuille de partage : le bouton devient alors « Enregistrer la sauvegarde ».
+- Restaurer une sauvegarde de version 1 remplace tout, donc efface les repas. La confirmation affiche les nombres avant.
+
+### Les fichiers
+
+| Fichier | Changement |
+|---|---|
+| `manger.js` | Nouveau : tout l'onglet Manger |
+| `photos.js` | Nouveau : réduire, ranger, afficher et effacer les photos |
+| `brouillons.js` | Nouveau : garder et proposer la saisie interrompue |
+| `sauvegarde.js` | Nouveau : fabriquer, vérifier et restaurer une sauvegarde |
+| `outils.js` | Nouveau : petites fonctions communes, sorties de `courir.js` |
+| `storage.js` | Version 2 : repas et favoris |
+| `courir.js`, `reglages.js`, `app.js` | Brouillon, nouvelle sauvegarde, écran d'ouverture |
+| `index.html`, `style.css` | Onglet Manger |
+| `service-worker.js` | Nouveaux fichiers, cache en version 3 |
+
+Forme d'un repas : `id`, `date`, `heure`, `moment`, `texte`, `photoId`, `calories`, `favoriId` (seulement s'il est lié à un favori), `estimation`, `creeLe`, `modifieLe`. Forme d'un favori : `id`, `texte`, `photoId`, `calories`, `creeLe`.
+
+### Ce qui a été vérifié sur le PC, avec des exemples inventés
+
+- Des sorties créées avec la version précédente sont toujours là après la mise à jour.
+- Repas avec photo, avec texte seul, modifié, supprimé, ajouté depuis un favori, ajout annulé.
+- Après rechargement, serveur coupé : repas, sorties et photos sont là. Un repas avec photo peut aussi être ajouté sans connexion.
+- Sauvegarder, effacer, restaurer avec photo : tout revient. Une sauvegarde de version 1 est restaurée.
+- Six mauvais fichiers, un stockage de données plein et un stockage de photos plein : rien n'est changé, avec un message clair.
+- Photo de 3 000 x 2 000 marquée « à tourner » et photo de 4 000 x 1 500 : bon sens, 1 000 px au maximum. Une position GPS ajoutée exprès n'est plus dans le résultat.
+- Une photo partagée par un repas et un favori n'est effacée que quand plus rien ne l'utilise.
+- Saisies interrompues dans Courir et Manger, photo comprise : bien proposées au retour.
+- Affichage en 414 x 896, champs en 17 px.
+
+**Pas encore vérifié, car il faut un vrai iPhone :** la prise de photo, la fermeture de l'appli par l'iPhone pendant une saisie, et la sauvegarde avec des photos dans Fichiers.
+
+### Problèmes rencontrés
+
+- Les vignettes des favoris s'élargissaient avec leur texte. C'est corrigé.
+
+### Questions
+
+1. La prise de photo et le choix dans la photothèque marchent-ils sur l'iPhone ?
+2. Pour l'estimation des calories par IA : l'appli est publique et n'a pas de serveur, donc aucune clé ne peut y être cachée. Quelle solution préfères-tu ?
+3. Quelle est la prochaine étape : Aujourd'hui, Progrès ou l'estimation ?
+
+### Suggestions
+
+- Une photo réduite pèse en général de 100 à 300 Ko. Après plusieurs mois, le fichier de sauvegarde peut devenir lourd : prévoir un rappel de sauvegarde, et peut-être l'effacement des vieilles photos au choix.
+- Afficher dans les Réglages la place utilisée et la date de la dernière sauvegarde.
+
 ## 22 décembre 2026 — Point d'étape : Git installé, étape 3 pas encore commencée
 
 **Où on en est**
