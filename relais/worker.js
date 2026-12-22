@@ -185,6 +185,7 @@ async function lireGarmin(chemin, env) {
 
 async function lireActivites(parametres, env) {
   const activites = await lireGarmin('/activitylist-service/activities/search/activities?' + new URLSearchParams(parametres), env);
+  if (activites === null) return []; // aucune activité sur cette période
   if (!Array.isArray(activites)) throw new Refus('garmin-en-panne');
   return activites;
 }
@@ -243,8 +244,7 @@ async function listerJours(parametres, env) {
         date,
         pas: entre(resume.totalSteps, 1, 200000),
         sommeilSec: entre(nuit.sleepTimeSeconds, 1, 86400),
-        // La documentation ne montre pas la forme de sleepScores : à confirmer avec une vraie réponse.
-        sommeilScore: entre(nuit.sleepScores?.overall?.value, 1, 100),
+        sommeilScore: lireScore(nuit),
         vfc: entre(variabilite.lastNightAvg, 1, 400),
         vfcBas: entre(variabilite.baseline?.balancedLow, 1, 400),
         vfcHaut: entre(variabilite.baseline?.balancedUpper, 1, 400),
@@ -253,6 +253,14 @@ async function listerJours(parametres, env) {
       };
     })
   };
+}
+
+// La documentation ne montre pas la forme du score : on accepte les plus courantes.
+// À simplifier après une vraie réponse.
+function lireScore(nuit) {
+  const scores = nuit.sleepScores;
+  return [scores?.overall?.value, scores?.overall, scores?.overallScore, scores?.value, scores, nuit.sleepScore, nuit.overallSleepScore]
+    .map((valeur) => entre(valeur, 1, 100)).find((valeur) => valeur !== null) ?? null;
 }
 
 // Si une partie manque chez Garmin, elle vaut null et le reste est renvoyé.

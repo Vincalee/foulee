@@ -2,6 +2,12 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 22 décembre 2026 — Relecture de l'étape 7 par l'assistant
+
+- Relais version 2 relu et testé dans le moteur de Cloudflare avec un faux Garmin, puis avec Foulée. **Il peut être installé.**
+- Deux retouches faites par l'assistant dans `relais/worker.js` : une période sans activité (réponse 204) renvoie une liste vide au lieu d'une panne, et le score de sommeil est cherché sous plusieurs formes possibles, puisque la documentation ne la montre pas.
+- Les autres choix de l'étape 7 sont validés.
+
 ## 22 décembre 2026 — Étape 7 : toutes les activités, les pas et la forme
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/
