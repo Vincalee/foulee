@@ -260,21 +260,16 @@ const Assistant = (() => {
     }
   };
 
-  function afficherRepas(place, donnees) {
-    const etat = lireEtat();
-    RepasPropose.afficher(place, etat.actif ? enAttente(etat).filter((p) => p.repas) : [], donnees, actionsRepas);
-  }
-
   function repondreAuPlan(etat, accepte) {
     if (accepte && !PlanEcran.confirmerPlan(etat.plan)) return; // rien ne change, la carte reste
     changerEtat({ planTraite: etat.empreintePlan });
     planifier();
   }
 
-  // --- Cartes, en haut d'Aujourd'hui ---
+  // --- Le contenu d'un message, dans le panneau ---
 
-  function creerCarte(titre, contenu, boutons) {
-    const carte = creer('section', 'brouillon carte-assistant');
+  function creerCarte(contenu, boutons) {
+    const carte = creer('section', 'carte-assistant');
     const erreur = creer('p', 'message erreur');
     const zone = creer('div', 'boutons');
     boutons.forEach(([nom, action]) => {
@@ -290,7 +285,7 @@ const Assistant = (() => {
       });
       zone.append(bouton);
     });
-    carte.append(creer('p', 'aide', 'Ton assistant'), creer('h2', '', titre), ...contenu, zone, erreur);
+    carte.append(creer('p', 'aide', 'Ton assistant'), ...contenu, zone, erreur);
     return carte;
   }
 
@@ -300,13 +295,13 @@ const Assistant = (() => {
     const fermer = (reponse, texte) => () => { repondre(p, reponse, { raison: texte }); planifier(); };
     if (raison) {
       contenu.push(creer('p', 'attention', 'Plus valable : ' + raison));
-      return creerCarte(p.titre, contenu, [['D\'accord', fermer('plus-valable', raison)]]);
+      return creerCarte(contenu, [['D\'accord', fermer('plus-valable', raison)]]);
     }
     if (p.profil) {
       const valeurs = Boite.comparerProfil(p.profil, donnees);
       const liste = creer('ul', 'changements');
       liste.append(...valeurs.map((ligne) => creer('li', '', ligne)));
-      return creerCarte(p.titre, [...contenu, liste, creer('p', 'aide', 'Enregistré dans « Mon profil », dans les Réglages.')], [
+      return creerCarte([...contenu, liste, creer('p', 'aide', 'Enregistré dans « Mon profil », dans les Réglages.')], [
         ['Refuser', fermer('refusee')],
         ['Accepter', () => {
           // Comme pour le plan : on n'applique que ce qui est écrit sur la carte.
@@ -320,11 +315,11 @@ const Assistant = (() => {
         }]
       ]);
     }
-    if (!lignes.length) return creerCarte(p.titre, contenu, [['J\'ai lu', fermer('lue')]]);
+    if (!lignes.length) return creerCarte(contenu, [['J\'ai lu', fermer('lue')]]);
     const liste = creer('ul', 'changements');
     liste.append(...lignes.map((ligne) => creer('li', '', ligne)));
     contenu.push(liste, ...alertes.map((a) => creer('p', 'attention', '⚠︎ ' + a)));
-    return creerCarte(p.titre, contenu, [
+    return creerCarte(contenu, [
       ['Refuser', fermer('refusee')],
       ['Accepter', () => {
         // Le plan a pu changer depuis l'affichage : on n'applique que ce qui est écrit sur la carte.
@@ -337,36 +332,101 @@ const Assistant = (() => {
     ]);
   }
 
-  function afficherCartes(donnees, aujourdhui) {
-    afficherRepas('aujourdhui-repas', donnees);
+  // --- Les messages repliés, dans Aujourd'hui et Manger ---
+
+  // Tout ce qui attend une réponse : [{ cle, titre, repas, creer }]. « creer » prépare le contenu du panneau.
+  function listerMessages(donnees, aujourdhui) {
     const etat = lireEtat();
-    const cartes = [];
-    if (etat.actif) {
-      if (etat.plan && etat.empreintePlan !== etat.planTraite && !Plan.estDejaLa(donnees.plan, donnees.changements, etat.plan, aujourdhui)) {
-        cartes.push(creerCarte('Ton assistant a préparé un nouveau plan', [creer('p', '', PlanEcran.decrirePlan(etat.plan) + '.')], [
-          ['Refuser', () => repondreAuPlan(etat, false)],
-          [donnees.plan ? 'Remplacer' : 'Importer', () => repondreAuPlan(etat, true)]
-        ]));
-      }
-      enAttente(etat).filter((p) => !p.repas).forEach((p) => {
-        try {
-          cartes.push(creerProposition(p, donnees, aujourdhui));
-        } catch (erreur) { // une carte en erreur n'empêche pas les autres
-          cartes.push(creer('p', 'aide attention', 'Une proposition de ton assistant n\'a pas pu être affichée.'));
-        }
-      });
-      // Le reste des soucis se lit dans les Réglages. Ces deux-là demandent d'agir.
-      const aRegler = erreurActuelle && ['cle-github', 'boite-publique'].includes(erreurActuelle.code) ? erreurActuelle.message : '';
-      [etat.avertissement, aRegler].filter(Boolean).forEach((texte) => cartes.push(creer('p', 'aide attention', texte)));
+    if (!etat.actif) return [];
+    const attente = enAttente(etat);
+    const messages = attente.filter((p) => p.repas).map((p) => ({ cle: p.id, titre: p.titre, repas: p }));
+    if (etat.plan && etat.empreintePlan !== etat.planTraite && !Plan.estDejaLa(donnees.plan, donnees.changements, etat.plan, aujourdhui)) {
+      messages.push({ cle: 'plan ' + etat.empreintePlan, titre: 'Ton assistant a préparé un nouveau plan', creer: () => creerCarte([creer('p', '', PlanEcran.decrirePlan(etat.plan) + '.')], [
+        ['Refuser', () => repondreAuPlan(etat, false)],
+        [donnees.plan ? 'Remplacer' : 'Importer', () => repondreAuPlan(etat, true)]
+      ]) });
     }
-    el('assistant-cartes').replaceChildren(...cartes);
+    return [...messages, ...attente.filter((p) => !p.repas).map((p) => ({ cle: p.id, titre: p.titre, creer: () => creerProposition(p, donnees, aujourdhui) }))];
   }
 
-  // --- « Chercher un message », dans Aujourd'hui et Manger ---
+  const dernierVu = new Map(); // zone → la clé du message montré
 
-  const recherches = [...document.querySelectorAll('.boite-recherche')].map((zone) => ({
-    zone, texte: zone.querySelector('p'), bouton: zone.querySelector('button'), dansManger: Boolean(zone.closest('#page-manger'))
-  }));
+  // Une carte à la fois. Aucune réponse ici : il faut ouvrir le message pour répondre.
+  // « avis » : des phrases à montrer sous la carte.
+  function afficherMessages(zone, messages, donnees, avis = []) {
+    const i = Math.max(0, messages.findIndex((m) => m.cle === dernierVu.get(zone)));
+    zone.replaceChildren(...(messages.length ? [creerRepliee(zone, messages, i, donnees, avis)] : []), ...avis.map((texte) => creer('p', 'aide attention', texte)));
+    rafraichirPanneau(messages, donnees);
+  }
+
+  function creerRepliee(zone, messages, i, donnees, avis) {
+    const message = messages[i];
+    const carte = creer('section', 'message-replie');
+    carte.setAttribute('aria-label', 'Message de ton assistant');
+    const icone = creer('span', 'case-icone case-remplie');
+    icone.append(Icones.creer(message.repas ? message.repas.repas.moment : 'bulle'));
+    const textes = creer('div', 'message-textes');
+    textes.append(creer('h2', '', message.titre));
+    if (messages.length > 1) {
+      const suivant = creer('button', 'message-nombre', i + 1 + ' sur ' + messages.length);
+      suivant.type = 'button';
+      suivant.setAttribute('aria-label', 'Message ' + (i + 1) + ' sur ' + messages.length + '. Voir le suivant');
+      suivant.append(Icones.creer('suivant'));
+      suivant.addEventListener('click', () => {
+        dernierVu.set(zone, messages[(i + 1) % messages.length].cle);
+        afficherMessages(zone, messages, donnees, avis);
+        zone.querySelector('.message-nombre').focus({ preventScroll: true });
+      });
+      textes.append(suivant);
+    }
+    const lire = creer('button', 'bouton-lire', 'Lire');
+    lire.type = 'button';
+    lire.setAttribute('aria-label', 'Lire : ' + message.titre);
+    lire.addEventListener('click', () => {
+      dernierVu.set(zone, message.cle);
+      Panneau.ouvrir('message ' + message.cle, message.titre, creerContenu(message, donnees));
+      ouvert = message.cle;
+    });
+    carte.append(icone, textes, lire);
+    return carte;
+  }
+
+  let ouvert = null; // la clé du message ouvert dans le panneau
+
+  function creerContenu(message, donnees) {
+    if (message.repas) {
+      RepasPropose.afficher('repas-message', [message.repas], donnees, actionsRepas);
+      return [el('repas-message')];
+    }
+    try {
+      return [message.creer()];
+    } catch (erreur) {
+      return [creer('p', 'attention', 'Ce message n\'a pas pu être affiché.')];
+    }
+  }
+
+  // Le message ouvert suit les changements, et se ferme une fois la réponse donnée.
+  function rafraichirPanneau(messages, donnees) {
+    if (!ouvert || !Panneau.montre('message ' + ouvert)) {
+      ouvert = null;
+      return;
+    }
+    const message = messages.find((m) => m.cle === ouvert);
+    if (!message) Panneau.fermer();
+    else if (message.repas) RepasPropose.afficher('repas-message', [message.repas], donnees, actionsRepas); // sans interrompre une saisie
+    else Panneau.actualiser('message ' + ouvert, message.titre, creerContenu(message, donnees));
+  }
+
+  function afficherCartes(donnees, aujourdhui) {
+    const etat = lireEtat();
+    // Le reste des soucis se lit dans les Réglages. Ces deux-là demandent d'agir.
+    const aRegler = erreurActuelle && ['cle-github', 'boite-publique'].includes(erreurActuelle.code) ? erreurActuelle.message : '';
+    afficherMessages(el('assistant-cartes'), listerMessages(donnees, aujourdhui), donnees, etat.actif ? [etat.avertissement, aRegler].filter(Boolean) : []);
+  }
+
+  // --- « Chercher un message », dans les Réglages. Tirer un écran vers le bas fait la même chose. ---
+
+  const recherches = [...document.querySelectorAll('.boite-recherche')].map((zone) => ({ zone, texte: zone.querySelector('p'), bouton: zone.querySelector('button') }));
 
   function afficherRecherches() {
     recherches.forEach(({ zone, bouton }) => {
@@ -382,28 +442,35 @@ const Assistant = (() => {
       ...(etat.plan && etat.empreintePlan !== etat.planTraite ? [{ cle: 'plan ' + etat.empreintePlan, repas: false }] : [])];
   }
 
-  function decrireRecherche(avant, dansManger) {
+  function decrireRecherche(avant, surPlace) {
     if (erreurActuelle) return erreurActuelle.message;
     const nouveaux = listerAttente().filter((m) => !avant.some((a) => a.cle === m.cle));
-    const ailleurs = dansManger && nouveaux.some((m) => !m.repas) ? ' À lire dans Aujourd\'hui.' : '';
-    const texte = !nouveaux.length ? 'Rien de nouveau.' : (nouveaux.length === 1 ? 'Un nouveau message.' : nouveaux.length + ' nouveaux messages.') + ailleurs;
-    return [texte, dansManger ? lireEtat().avertissement : ''].filter(Boolean).join(' ');
+    const ailleurs = nouveaux.some((m) => !m.repas) ? ' À lire dans Aujourd\'hui.' : nouveaux.length ? ' À lire dans Aujourd\'hui ou Manger.' : '';
+    const texte = !nouveaux.length ? 'Rien de nouveau.' : (nouveaux.length === 1 ? 'Un nouveau message.' : nouveaux.length + ' nouveaux messages.') + (surPlace ? '' : ailleurs);
+    return [texte, surPlace ? '' : lireEtat().avertissement].filter(Boolean).join(' ');
   }
 
-  recherches.forEach(({ texte, bouton, dansManger }) => bouton.addEventListener('click', async () => {
+  // Lit la boîte tout de suite. Renvoie une phrase, vide si l'assistant n'est pas activé.
+  async function chercher(surPlace) {
     const avant = listerAttente();
+    await verifier(true);
+    return estPret() ? decrireRecherche(avant, surPlace) : '';
+  }
+
+  recherches.forEach(({ texte, bouton }) => bouton.addEventListener('click', async () => {
     texte.classList.remove('erreur');
     texte.textContent = 'Recherche…';
-    await verifier(true);
+    const resultat = await chercher();
     texte.classList.toggle('erreur', Boolean(erreurActuelle));
-    texte.textContent = decrireRecherche(avant, dansManger);
+    texte.textContent = resultat;
   }));
 
   function afficherDansManger() {
     afficherRecherches();
     if (el('page-manger').hidden) return;
     try {
-      afficherRepas('manger-repas', Stockage.lire());
+      const donnees = Stockage.lire();
+      afficherMessages(el('manger-repas'), listerMessages(donnees, Outils.dateDuJour()).filter((m) => m.repas), donnees);
     } catch (erreur) { /* Manger affiche déjà que les données sont illisibles */ }
   }
   ['foulee:assistant', 'foulee:garmin', 'foulee:page', 'foulee:repas', 'foulee:manger-jour', 'foulee:donnees-restaurees'].forEach((nom) => document.addEventListener(nom, afficherDansManger));
@@ -471,5 +538,5 @@ const Assistant = (() => {
   });
   afficherReglages();
 
-  return { afficherCartes };
+  return { afficherCartes, chercher };
 })();

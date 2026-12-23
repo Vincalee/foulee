@@ -89,6 +89,8 @@ const Coach = (() => {
     const veille = Outils.decalerDate(date, -1);
     const signaux = [];
     const absents = [];
+    const manques = []; // les codes des données absentes, pour les pastilles
+    const manquer = (code, texte) => { manques.push(code); absents.push(texte); };
     const signaler = (code, texte) => signaux.push({ code, texte });
 
     // La durée et le score parlent de la même nuit : un seul signal.
@@ -99,20 +101,20 @@ const Coach = (() => {
         nuitCourte ? 'nuit de ' + Math.floor(jour.sommeilSec / 3600) + ' h ' + String(Math.floor((jour.sommeilSec % 3600) / 60)).padStart(2, '0') : null,
         nuitAgitee ? 'score de sommeil de ' + jour.sommeilScore : null
       ].filter(Boolean)));
-    } else if (!existe(jour.sommeilSec) && !existe(jour.sommeilScore)) absents.push('tes données de sommeil');
+    } else if (!existe(jour.sommeilSec) && !existe(jour.sommeilScore)) manquer('nuit', 'tes données de sommeil');
 
-    if (!existe(jour.vfc) || !existe(jour.vfcBas)) absents.push('ta variabilité cardiaque');
+    if (!existe(jour.vfc) || !existe(jour.vfcBas)) manquer('vfc', 'ta variabilité cardiaque');
     else if (jour.vfc < jour.vfcBas) signaler('vfc', 'variabilité cardiaque sous ton habitude');
 
     const debut = Outils.decalerDate(date, -SEUILS.fcReposJours);
     const repos = jours.filter((j) => j.date >= debut && j.date < date && existe(j.fcRepos)).map((j) => j.fcRepos);
-    if (!existe(jour.fcRepos) || repos.length < SEUILS.fcReposJoursConnus) absents.push('ton cœur au repos habituel');
+    if (!existe(jour.fcRepos) || repos.length < SEUILS.fcReposJoursConnus) manquer('fcRepos', 'ton cœur au repos habituel');
     else if (jour.fcRepos - mediane(repos) >= SEUILS.fcReposEcart) signaler('fcRepos', 'cœur au repos plus haut que d\'habitude (' + jour.fcRepos + ' bpm)');
 
-    if (!existe(jour.batterieReveil)) absents.push('ton Body Battery');
+    if (!existe(jour.batterieReveil)) manquer('batterie', 'ton Body Battery');
     else if (jour.batterieReveil < SEUILS.batterie) signaler('batterie', 'Body Battery de ' + jour.batterieReveil + ' au réveil');
 
-    if (!existe(point.ressenti)) absents.push('ton ressenti');
+    if (!existe(point.ressenti)) manquer('ressenti', 'ton ressenti');
     else if (point.ressenti <= SEUILS.ressenti) signaler('ressenti', 'ressenti de ' + point.ressenti + '/5');
 
     const hier = [...sorties, ...activites].filter((a) => a.date === veille);
@@ -120,7 +122,7 @@ const Coach = (() => {
     const dure = hier.find((a) => a.effort >= SEUILS.effortVeille);
     if (longue || dure) signaler('veille', enListe([longue ? 'activité de plus de 2 h hier' : null, dure ? 'effort de ' + dure.effort + '/10 hier' : null].filter(Boolean)));
 
-    return { signaux, absents };
+    return { signaux, absents, manques };
   }
 
   // --- Séances ---
@@ -156,8 +158,11 @@ const Coach = (() => {
     const { seances } = donnees;
     const point = donnees.points.find((p) => p.date === donnees.date) || {};
     const douleur = douleurDuJour(donnees);
-    const { signaux, absents } = chercherFatigue(donnees);
-    if (!douleur && point.douleur === undefined) absents.push('ta réponse sur la douleur');
+    const { signaux, absents, manques } = chercherFatigue(donnees);
+    if (!douleur && point.douleur === undefined) {
+      absents.push('ta réponse sur la douleur');
+      manques.push('douleur');
+    }
     const sansDouleur = coursesDepuisDouleur(donnees);
     const prudence = !douleur && sansDouleur !== null && seances.some((s) => DURES.includes(s.genre));
 
@@ -206,7 +211,7 @@ const Coach = (() => {
     let explication = raisons.length ? majuscule(enListe(raisons.map((r) => r.texte)))
       : 'Aucun signal de fatigue' + (point.douleur === false ? ' et pas de douleur' : '');
     if (absents.length) explication += '. Avis donné sans ' + enListe(absents);
-    return { couleur, motif, titre, seances: proposees, signaux: raisons, explication: explication + '.', consulter: doitConsulter(donnees) };
+    return { couleur, motif, titre, seances: proposees, signaux: raisons, manques, explication: explication + '.', consulter: doitConsulter(donnees) };
   }
 
   // Ce qui a changé entre deux décisions du même jour. « avant » et « apres » : { seances, faits: { code: texte } }.

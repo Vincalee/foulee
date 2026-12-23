@@ -1,0 +1,34 @@
+// L'état d'un jour, montré de la même façon dans Aujourd'hui et dans le plan.
+const Semaine = (() => {
+  const MOTS = { faite: 'fait', prevue: 'prévu', manquee: 'pas fait', passee: 'passé', repos: 'repos' };
+
+  // La marche n'est pas une séance : elle ne coche pas le jour.
+  const estSport = (a) => !/walking/.test(a.type || '');
+
+  // Renvoie une fonction : date → { date, etat, icone, mot, seances, faites }.
+  //   seances : celles du plan ce jour-là      faites : les courses et activités de ce jour
+  function preparer(donnees, aujourdhui) {
+    const toutes = Plan.listerSeances(donnees.plan, donnees.changements);
+    const proposees = Plan.proposerSorties(toutes, donnees.sorties);
+    return (date) => {
+      const seances = toutes.filter((s) => s.date === date);
+      const faites = [...donnees.sorties, ...donnees.activites].filter((a) => a.date === date);
+      const restantes = seances.filter((s) => !s.etat && !proposees.has(s.id));
+      let etat = 'repos';
+      if (restantes.length && date >= aujourdhui) etat = 'prevue';
+      else if (faites.some(estSport) || seances.some((s) => s.etat === 'faite')) etat = 'faite';
+      else if (restantes.length) etat = 'manquee';
+      else if (seances.length) etat = 'passee';
+      const icone = { faite: 'coche', prevue: restantes.length ? Icones.GENRES[restantes[0].genre] : '', manquee: 'moins', passee: 'moins', repos: '' }[etat];
+      return { date, etat, icone, mot: MOTS[etat], seances, faites };
+    };
+  }
+
+  function creerRond({ etat, icone }) {
+    const rond = Outils.creer('span', 'rond rond-' + etat);
+    if (icone) rond.append(Icones.creer(icone));
+    return rond;
+  }
+
+  return { preparer, creerRond };
+})();

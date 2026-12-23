@@ -1,40 +1,41 @@
 // Étape 13 : les repas proposés par l'assistant.
 const fs=require('fs');
-require('./commun.js')(async({b,t,G,R,T,PORT,ouvrir,donnees,etat,exemple,plan})=>{
+require('./commun.js')(async({fermer,compter,lire,chercher,b,t,G,R,T,PORT,ouvrir,donnees,etat,exemple,plan})=>{
 exemple.propositions=exemple.propositions.filter(p=>!p.profil); // le profil est vérifié à l'étape 14
 const F=(props)=>({application:'foulee-propositions',version:1,propositions:props});
 const R1=(al,x={})=>({id:'r1',creeLe:'2026-12-22T20:00:00+01:00',titre:'Ton dîner',repas:{date:'2026-12-22',moment:'diner',aliments:al},...x});
 const riz={code:12325,grammes:80},resto={nom:'Restaurant inventé',calories:700};
 const pate={nom:'Tarte inventée',grammes:100,garder:true,pour100:{kcal:176,proteines:11.8,glucides:11.9,lipides:9,fibres:null}};
-const carte='#aujourdhui-repas .repas-propose',ajout=carte+' >> text=/^Ajouter à|^Ajouter/';
-const btn=(p,n,z='#aujourdhui-repas')=>p.locator(z).getByRole('button',{name:n});
+const carte='#repas-message .repas-propose',ajout=carte+' >> text=/^Ajouter à|^Ajouter/';
+const btn=(p,n,z='#repas-message')=>p.locator(z).getByRole('button',{name:n});
 
 if(G===1){ // exemple complet
  const {p,s}=await ouvrir({props:exemple});
  t('lue à l\'ouverture',s.lectures===1,s.lectures);
- t('carte',await p.locator(carte).count()===1);
+ t('rien ne s\'accepte sans ouvrir',await p.locator('#page-aujourdhui').getByRole('button',{name:/Accepter|Ajouter|Refuser/}).count()===0);
+ t('un repas et deux messages',await compter(p)===3);t('carte',await lire(p,'2026-12-22-b')&&await p.locator(carte).count()===1);
  const tx=await p.locator(carte).innerText();
  t('6 lignes',await p.locator(carte+' .lignes>li').count()===6);
- t('messages plan',await p.locator('#assistant-cartes .carte-assistant').count()===2);
  t('unité',tx.includes('1 cuillère à soupe · 13,5 g')&&tx.includes('2 œufs · 100 g')&&tx.includes('3 biscuits · 24 g'));
  await p.screenshot({path:T+'/auj.png',fullPage:true});
- await p.click('[data-page=manger]');
- t('carte dans Manger',await p.locator('#manger-repas .repas-propose').count()===1);
+ await fermer(p);await p.click('[data-page=manger]');
+ t('carte dans Manger, le repas seulement',await compter(p,'#manger-repas')===1);await lire(p,null,'#manger-repas');
  t('largeur',await p.evaluate(()=>document.documentElement.scrollWidth)===414);
- await p.locator('#manger-repas .lignes>li>button').nth(0).click();
+ await p.locator('#repas-message .lignes>li>button').nth(0).click();
  await p.screenshot({path:T+'/manger.png',fullPage:true});
- await btn(p,'Ajouter à mon dîner','#manger-repas').click();
+ await btn(p,'Ajouter à mon dîner').click();
+ t('panneau fermé après la réponse',!await p.locator('#panneau').isVisible());
  let d=await donnees(p);t('un repas',d.repas.length===1&&d.repas[0].aliments.length===6,d.repas);
  t('garder',d.alimentsPerso.length===1&&d.alimentsPerso[0].nom==='Tarte inventée');
  t('ref',d.repas[0].aliments[3].ref===d.alimentsPerso[0].id);
  t('unite connue',d.repas[0].aliments[2].unite.id==='oeuf');
- t('jour rafraîchi',(await p.locator('#jour-parties').innerText()).includes('Tarte inventée'));
+ await p.click('#partie-diner');t('jour rafraîchi',(await p.locator('#jour-parties').innerText()).includes('Tarte inventée'));
  t('annulation visible',await p.locator('#annulation').isVisible());
  await p.screenshot({path:T+'/ajoute.png'});
  await p.click('#annulation-bouton');d=await donnees(p);
- t('annulé',d.repas.length===0&&d.alimentsPerso.length===0);t('carte revenue',await p.locator('#manger-repas .repas-propose').count()===1);
+ t('annulé',d.repas.length===0&&d.alimentsPerso.length===0);t('carte revenue',await compter(p,'#manger-repas')===1);
  t('réponse oubliée',(await etat(p)).reponses.length===0);
- await btn(p,'Ajouter à mon dîner','#manger-repas').click();await p.clock.runFor(8000);
+ await lire(p,null,'#manger-repas');await btn(p,'Ajouter à mon dîner').click();await p.clock.runFor(8000);
  t('annulation partie',!await p.locator('#annulation').isVisible());
  t('ajoutee',(await etat(p)).reponses[0].reponse==='ajoutee');
  // correction comme les autres
@@ -48,32 +49,32 @@ if(G===1){ // exemple complet
  t('mesAliments',JSON.stringify(rec[1].mesAliments)===JSON.stringify([{nom:'Tarte inventée',pour100:{kcal:210,proteines:6.5,glucides:24,lipides:9.8,fibres:null}}]),rec[1].mesAliments);
  t('ni secret ni adresse',!/xxxx|relais\.test/.test(JSON.stringify(s.envois)));
  t('sauvegarde relue',await p.evaluate(async()=>{const {fichier}=await Sauvegarde.creer();return Sauvegarde.verifier(await fichier.text()).donnees.repas.length})===1);
- await p.reload();await p.waitForTimeout(400);t('pas réaffichée',await p.locator(carte).count()===0);
+ await p.reload();await p.waitForTimeout(400);t('pas réaffichée',await compter(p)===2&&!await lire(p,'2026-12-22-b'));
  t('sans erreur',!s.erreurs.length,s.erreurs);
 }
 if(G===2){ // plan, message
  const {p,s}=await ouvrir({props:exemple,donnees:{version:8,sorties:[],repas:[],favoris:[],garminIgnorees:[],activites:[],jours:[],plan:null,changements:[],points:[],objectifs:[],alimentsPerso:[],unitesPerso:[]}});
  await p.evaluate(pl=>{Stockage.remplacerPlan(Plan.verifierFichier(JSON.stringify(pl)));document.dispatchEvent(new Event('foulee:plan'))},plan);
- const z='#assistant-cartes';t('changement en clair',(await p.locator(z).innerText()).includes('dimanche → samedi'),await p.locator(z).innerText());
+ const z='#panneau';await lire(p,exemple.propositions.find(x=>x.changements).titre);t('changement en clair',(await p.locator(z).innerText()).includes('dimanche → samedi'),await p.locator(z).innerText());
  await btn(p,'Accepter',z).click();t('plan changé',(await donnees(p)).changements.length===1);
- await btn(p,'J\'ai lu',z).click();t('plan vidé',await p.locator(z+' .carte-assistant').count()===0);
- t('repas toujours là',await p.locator(carte).count()===1);
+ await lire(p,exemple.propositions.find(x=>!x.changements&&!x.repas).titre);await btn(p,'J\'ai lu',z).click();
+ t('repas toujours là, seul',await compter(p)===1&&await lire(p,'2026-12-22-b'));
  const r=(await etat(p)).reponses.map(x=>x.reponse).join();t('réponses plan',r==='acceptee,lue',r);
- s.plan=plan;s.plan.nom='Autre';await btn(p,'Chercher un message','#page-aujourdhui').click();await p.waitForTimeout(200);
- t('nouveau plan',(await p.locator('#page-aujourdhui .boite-recherche').innerText()).includes('Un nouveau message'),await p.locator('#page-aujourdhui .boite-recherche').innerText());
+ s.plan=plan;s.plan.nom='Autre';const rep=await chercher(p);
+ t('nouveau plan',rep.includes('Un nouveau message')&&await lire(p,'Ton assistant a préparé un nouveau plan'),rep);
  t('erreurs',!s.erreurs.length,s.erreurs);
 }
 if(G===3){ // modification, retrait, refus, double
- const props=F([R1([riz,resto,pate])]);const {p,s}=await ouvrir({props});
+ const props=F([R1([riz,resto,pate])]);const {p,s}=await ouvrir({props});await lire(p);
  const l=i=>p.locator(carte+' .lignes>li').nth(i);
- await l(0).locator('button').first().click();await p.fill('#aujourdhui-repas-quantite','60');
+ await l(0).locator('button').first().click();await p.fill('#repas-message-quantite','60');
  t('ligne vive',(await l(0).innerText()).includes('60 g'));
  // un échange pendant la saisie ne casse rien
  await p.evaluate(()=>document.dispatchEvent(new Event('foulee:assistant')));
- t('focus gardé',await p.evaluate(()=>document.activeElement.id)==='aujourdhui-repas-quantite');
- await p.fill('#aujourdhui-repas-quantite','abc');await btn(p,'Ajouter à mon dîner').click();
+ t('focus gardé',await p.evaluate(()=>document.activeElement.id)==='repas-message-quantite');
+ await p.fill('#repas-message-quantite','abc');await btn(p,'Ajouter à mon dîner').click();
  t('poids faux',(await p.locator(carte+' .message.erreur').innerText()).includes('5 000')&&(await donnees(p)).repas.length===0);
- await p.fill('#aujourdhui-repas-quantite','60');
+ await p.fill('#repas-message-quantite','60');
  await l(1).locator('button').first().click();await btn(p,'Retirer').click();
  t('barré',await p.locator(carte+' .retire').count()===1);
  await p.screenshot({path:T+'/modif.png',fullPage:true});
@@ -81,18 +82,17 @@ if(G===3){ // modification, retrait, refus, double
  let d=await donnees(p);t('modifié',d.repas[0].aliments.map(a=>a.grammes).join()==='60,100',d.repas[0]);
  const r=(await etat(p)).reponses[0];t('modifiee',r.reponse==='modifiee'&&r.modifications.length===2);
  // double : deuxième proposition, même tarte et même riz à 60
- s.props=F([R1([{...riz,grammes:60},resto,pate],{id:'r2'})]);await btn(p,'Chercher un message','#page-aujourdhui').click();await p.waitForTimeout(300);
- t('nouveau',(await p.locator('#page-aujourdhui .boite-recherche').innerText()).includes('Un nouveau message'));
+ s.props=F([R1([{...riz,grammes:60},resto,pate],{id:'r2'})]);t('nouveau',(await chercher(p,350)).includes('Un nouveau message'));await lire(p);
  t('déjà noté',(await p.locator(carte).innerText()).split('Déjà noté dans ton dîner').length===3);
  await btn(p,'Ajouter à mon dîner').click();t('pas ajouté sans choix',(await donnees(p)).repas[0].aliments.length===2);
  await p.screenshot({path:T+'/double.png',fullPage:true});
  await btn(p,'Ajouter seulement le reste').click();d=await donnees(p);t('reste',d.repas.length===1&&d.repas[0].aliments.length===3);t('perso sans double',d.alimentsPerso.length===1);
  await p.click('#annulation-bouton');t('annule complète',(await donnees(p)).repas[0].aliments.length===2&&(await donnees(p)).alimentsPerso.length===1);
- await btn(p,'Ajouter à mon dîner').click();await btn(p,'Tout ajouter quand même').click();t('tout',(await donnees(p)).repas[0].aliments.length===5&&(await donnees(p)).alimentsPerso.length===1);
- s.props=F([R1([riz],{id:'r3'})]);await btn(p,'Chercher un message','#page-aujourdhui').click();await p.waitForTimeout(300);
+ await lire(p);await btn(p,'Ajouter à mon dîner').click();await btn(p,'Tout ajouter quand même').click();t('tout',(await donnees(p)).repas[0].aliments.length===5&&(await donnees(p)).alimentsPerso.length===1);
+ s.props=F([R1([riz],{id:'r3'})]);await chercher(p,350);await lire(p);
  await btn(p,'Refuser').click();t('refus',(await etat(p)).reponses.at(-1).reponse==='refusee'&&(await donnees(p)).repas[0].aliments.length===5);
  // tout retirer
- s.props=F([R1([riz],{id:'r4'})]);await btn(p,'Chercher un message','#page-aujourdhui').click();await p.waitForTimeout(300);
+ s.props=F([R1([riz],{id:'r4'})]);await chercher(p,350);await lire(p);
  await l(0).locator('button').first().click();await btn(p,'Retirer').click();await btn(p,'Ajouter à mon dîner').click();
  t('vide refusé',(await p.locator(carte).innerText()).includes('Il ne reste aucun aliment'));
  t('erreurs',!s.erreurs.length,s.erreurs);
@@ -117,20 +117,19 @@ if(G===4){ // mal formées, une par une, avec une bonne
  const html='<img src=x onerror="window.pirate=1">';
  s.props=F([g('futur','2026-12-23',[riz]),g('vieux','2026-11-21',[riz]),g('limite','2026-11-22',[riz]),g('inconnu','2026-12-22',[{code:999999,grammes:50}]),g('mixte','2026-12-22',[{code:999999,grammes:50},{...riz,nom:'Faux nom',pour100:{kcal:1}}]),
   {...g('html','2026-12-22',[{nom:html,calories:10}]),titre:html,message:html},{...R1([]),id:'mauvais'},{id:'msg',creeLe:'2026-12-22T20:00:00Z',titre:'Message'}]);
- await btn(p,'Chercher un message','#page-aujourdhui').click();await p.waitForTimeout(500);
- const c=await p.locator(carte).allInnerTexts();t('6 cartes',c.length===6,c.length);
- const de=id=>p.locator(carte+`[data-id=${id}]`);
- t('futur',(await de('futur').innerText()).includes('dans le futur')&&await de('futur').getByRole('button').count()===1);
- t('vieux',(await de('vieux').innerText()).includes('plus de 30 jours'));
- t('30 jours ok',await de('limite').getByRole('button',{name:'Ajouter à ma collation'}).count()===1);
- t('inconnu',(await de('inconnu').innerText()).includes('Plus valable'));
- const mx=await de('mixte').innerText();t('mixte',mx.includes('Un aliment n\'est pas dans ta table')&&!mx.includes('Faux nom'),mx);
- t('html inerte',(await de('html').innerText()).includes('<img')&&await p.evaluate(()=>window.pirate===undefined&&!document.querySelector('.repas-propose img')));
- t('message reste',(await p.locator('#assistant-cartes').innerText()).includes('illisible')&&await p.locator('#assistant-cartes .carte-assistant').count()===1);
- await de('mixte').getByRole('button',{name:/^Ajouter/}).click();
+ await chercher(p,500);t('6 repas et un message',await compter(p)===7,await compter(p));
+ const de=async id=>{await lire(p,id);return p.locator(carte+`[data-id=${id}]`)};
+ t('futur',(await (await de('futur')).innerText()).includes('dans le futur')&&await (await de('futur')).getByRole('button').count()===1);
+ t('vieux',(await (await de('vieux')).innerText()).includes('plus de 30 jours'));
+ t('30 jours ok',await (await de('limite')).getByRole('button',{name:'Ajouter à ma collation'}).count()===1);
+ t('inconnu',(await (await de('inconnu')).innerText()).includes('Plus valable'));
+ const mx=await (await de('mixte')).innerText();t('mixte',mx.includes('Un aliment n\'est pas dans ta table')&&!mx.includes('Faux nom'),mx);
+ t('html inerte',(await (await de('html')).innerText()).includes('<img')&&await p.evaluate(()=>window.pirate===undefined&&!document.querySelector('.repas-propose img')));
+ t('message reste',await lire(p,'Message'));await fermer(p);t('illisible dit',(await p.locator('#assistant-cartes').innerText()).includes('illisible'));
+ await (await de('mixte')).getByRole('button',{name:/^Ajouter/}).click();
  const d=await donnees(p);t('table du téléphone',d.repas[0].aliments.length===1&&d.repas[0].aliments[0].pour100[0]!==1&&!('unite' in d.repas[0].aliments[0]));
  t('inconnu signalé',(await etat(p)).reponses[0].modifications[0].includes('999999'));
- await de('limite').getByRole('button',{name:/^Ajouter/}).click();t('autre jour',(await p.innerText('#annulation-texte')).includes('du 22 novembre')&&(await donnees(p)).repas.some(r=>r.date==='2026-11-22'));
+ await (await de('limite')).getByRole('button',{name:/^Ajouter/}).click();t('autre jour',(await p.innerText('#annulation-texte')).includes('du 22 novembre')&&(await donnees(p)).repas.some(r=>r.date==='2026-11-22'));
  await p.screenshot({path:T+'/cas.png',fullPage:true});
  t('erreurs',!s.erreurs.length,s.erreurs);
 }
@@ -140,11 +139,10 @@ if(G===5){ // cadence, hors ligne, panne, minuit, stockage plein, arrêt
  t('1 lecture',s.lectures===1);await retour();await p.waitForTimeout(100);t('moins d\'une minute',s.lectures===1);
  await p.reload();await p.waitForTimeout(300);t('réouverture <1min',s.lectures===1,s.lectures);
  await p.clock.runFor(61000);await retour();await p.waitForTimeout(200);t('après une minute',s.lectures===2,s.lectures);
- await btn(p,'Chercher un message','#page-aujourdhui').click();await p.waitForTimeout(200);t('bouton sans attendre',s.lectures===3);
- t('rien de nouveau',(await p.locator('#page-aujourdhui .boite-recherche').innerText()).includes('Rien de nouveau'));
+ const rien=await chercher(p);t('bouton sans attendre',s.lectures===3);
+ t('rien de nouveau',rien.includes('Rien de nouveau'));
  t('aucun envoi avant 10 min',s.envois.length===0);
- s.panne=true;await btn(p,'Chercher un message','#page-aujourdhui').click();await p.waitForTimeout(200);
- t('panne dite',(await p.locator('#page-aujourdhui .boite-recherche').innerText()).includes('connexion internet'));t('carte gardée',await p.locator(carte).count()===1);
+ s.panne=true;t('panne dite',(await chercher(p)).includes('connexion internet'));t('carte gardée',await lire(p));
  await c.setOffline(true);await p.clock.setFixedTime(new Date('2026-12-23T00:05:00+01:00'));await retour();
  t('minuit : jour du repas',(await p.locator(carte).innerText()).includes('22 décembre'));
  await p.evaluate(()=>{window.vrai=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='foulee-donnees')throw new Error('plein');return vrai.call(this,k,v)}});
@@ -156,9 +154,10 @@ if(G===5){ // cadence, hors ligne, panne, minuit, stockage plein, arrêt
 }
 if(G===6){ // table absente
  const {p,s,c}=await ouvrir({props:F([])});await c.route('**/aliments.json',r=>r.abort());
- s.props=F([R1([riz]),R1([resto],{id:'x2'})]);await btn(p,'Chercher un message','#page-aujourdhui').click();await p.waitForTimeout(400);
- t('table absente',(await p.locator(carte).first().innerText()).includes('n\'a pas pu être lue'));t('sans code, ajoutable',await btn(p,/^Ajouter à/).count()===1);
- await c.unroute('**/aliments.json');await btn(p,'Réessayer').click();await p.waitForTimeout(400);t('réessai',await btn(p,/^Ajouter à/).count()===2);
+ s.props=F([R1([riz]),R1([resto],{id:'x2'})]);await chercher(p,400);
+ await lire(p,'x2');t('sans code, ajoutable',await btn(p,/^Ajouter à/).count()===1);await lire(p,'r1');await p.waitForTimeout(300);
+ t('table absente',(await p.locator(carte).first().innerText()).includes('n\'a pas pu être lue')&&await btn(p,/^Ajouter à/).count()===0);
+ await c.unroute('**/aliments.json');await btn(p,'Réessayer').click();await p.waitForTimeout(400);t('réessai',await btn(p,/^Ajouter à/).count()===1);
 }
 if(G===7){ // envoi pendant une lecture ; arrêt ; saisie ailleurs
  const {p,s}=await ouvrir({props:F([R1([riz])]),etat:{dernierPassage:0}});
@@ -166,11 +165,11 @@ if(G===7){ // envoi pendant une lecture ; arrêt ; saisie ailleurs
  const n=s.envois.length;await p.click('#bouton-reglages');
  await p.evaluate(()=>{document.querySelector('.boite-recherche button').click();document.getElementById('assistant-envoyer').disabled=false;document.getElementById('assistant-envoyer').click()});await p.waitForTimeout(500);
  t('envoi après lecture',s.envois.length>n,s.envois.length-n);
- await p.click('#bouton-retour');await p.click('[data-page=manger]');await p.locator('#jour-parties').getByRole('button',{name:'Photo ou note'}).first().click();await p.fill('#repas-texte','note inventée');
- await p.evaluate(()=>document.querySelector('[data-page=aujourdhui]').click());await btn(p,/^Ajouter à/).click();await p.click('#annulation-bouton');
+ await p.click('#bouton-retour');await p.click('[data-page=manger]');await p.click('#partie-dejeuner');await p.locator('#jour-parties').getByRole('button',{name:'Photo ou note'}).click();await p.fill('#repas-texte','note inventée');
+ await p.evaluate(()=>document.querySelector('[data-page=aujourdhui]').click());await lire(p);await btn(p,/^Ajouter à/).click();await p.click('#annulation-bouton');
  await p.evaluate(()=>document.querySelector('[data-page=manger]').click());t('formulaire intact',await p.inputValue('#repas-texte')==='note inventée'&&await p.locator('#manger-formulaire').isVisible());
  await p.evaluate(()=>{document.querySelector('#bouton-reglages').click();document.getElementById('assistant-arreter').click();document.querySelector('[data-page=aujourdhui]').click()});
- t('arrêt',await p.locator(carte).count()===0&&!await p.locator('#page-aujourdhui .boite-recherche').isVisible());
+ t('arrêt',await compter(p)===0);await p.click('#bouton-reglages');t('arrêt : plus de recherche',!await p.locator('.boite-recherche').isVisible());
  t('erreurs',!s.erreurs.length,s.erreurs);
 }
 if(G===8){ // ½
@@ -186,7 +185,7 @@ if(G===8){ // ½
 }
 if(G===9){ // service worker, sans serveur
  const {p,c}=await ouvrir({props:F([]),sw:true});await p.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:15000}).catch(()=>{});
- const k=await p.evaluate(async()=>{const c=await caches.open('foulee-v13');return (await c.keys()).length});t('cache',k===42,k);
+ const k=await p.evaluate(async()=>{const c=await caches.open('foulee-v14');return (await c.keys()).length});t('cache',k===50,k);
  await c.setOffline(true);await p.reload();t('hors connexion',await p.evaluate(()=>typeof RepasPropose==='object'));
 }
 });

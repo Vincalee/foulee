@@ -1,4 +1,4 @@
-// La carte d'un repas préparé par l'assistant, en haut d'Aujourd'hui et de Manger.
+// Le contenu d'un repas préparé par l'assistant, dans le panneau. On y arrive depuis Aujourd'hui ou Manger.
 // La vérification du fichier reçu : voir boite.js. Les réponses et les échanges : voir assistant.js.
 const RepasPropose = (() => {
   const { creer } = Outils;
@@ -190,7 +190,7 @@ const RepasPropose = (() => {
   }
 
   function creerCarte(p, actions, place) {
-    const carte = creer('section', 'brouillon carte-assistant repas-propose');
+    const carte = creer('section', 'carte-assistant repas-propose');
     carte.dataset.id = p.id;
     const saisie = lireSaisie(p);
     const { date, moment } = p.repas;
@@ -211,7 +211,7 @@ const RepasPropose = (() => {
     const boutons = creer('div', 'boutons');
 
     const quand = creer('p', 'repas-quand', MOMENTS[moment] + ' · ' + Outils.formaterDate(date, true));
-    carte.append(creer('p', 'aide', 'Ton assistant'), creer('h2', '', p.titre));
+    carte.append(creer('p', 'aide', 'Ton assistant'));
     if (p.message) carte.append(creer('p', 'message-assistant', p.message));
     carte.append(quand);
 
@@ -254,7 +254,7 @@ const RepasPropose = (() => {
       bouton.append(textes, calories[i]);
       element.append(bouton);
       const inconnu = Boolean(aliment.code) && !table.has('ciqual:' + aliment.code);
-      nom.textContent = inconnu ? 'Aliment inconnu, code ' + aliment.code : aliment.code ? table.get('ciqual:' + aliment.code).nom : aliment.nom;
+      nom.textContent = inconnu ? 'Aliment inconnu, code ' + aliment.code : aliment.code ? Noms.ecrire(table.get('ciqual:' + aliment.code)) : aliment.nom;
       bouton.disabled = inconnu;
       if (!inconnu && !retire) bouton.setAttribute('aria-expanded', String(saisie.ouvert === i));
       if (saisie.ouvert === i && !retire && !inconnu) element.append(creerReglage(i, aliment));
@@ -318,7 +318,7 @@ const RepasPropose = (() => {
       macros.textContent = somme.vide ? '' : ['proteines', 'glucides', 'lipides'].map((n) => Aliments.NOMS[n] + ' ' + Aliments.ecrireTotal(somme[n], n).replace('inconnu', n === 'proteines' ? 'inconnues' : 'inconnus')).join(' · ');
       const nombre = entrees.filter((e) => e.inconnu).length;
       nonCompte.textContent = !nombre ? '' : nombre === 1 ? 'Un aliment n\'est pas dans ta table. Il n\'est pas compté.' : nombre + ' aliments ne sont pas dans ta table. Ils ne sont pas comptés.';
-      const noms = entrees.filter((e) => e.double).map((e) => e.nom);
+      const noms = entrees.filter((e) => e.double).map((e) => Noms.ecrire(e.ligne));
       doubles.textContent = saisie.choixDouble && noms.length ? 'Déjà noté dans ' + nommer(moment) + ' : ' + noms.join(' ; ') + '.' : '';
       [nonCompte, doubles, macros].forEach((zone) => { zone.hidden = !zone.textContent; });
       return entrees;
@@ -366,7 +366,7 @@ const RepasPropose = (() => {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') echec = false;
   });
-  ['aujourdhui-repas', 'manger-repas'].forEach((id) => Outils.cacherOngletsPendantSaisie(document.getElementById(id)));
+  Outils.cacherOngletsPendantSaisie(document.getElementById('repas-message'));
 
   return { afficher };
 })();

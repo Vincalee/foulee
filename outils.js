@@ -1,6 +1,6 @@
 // Petites fonctions utilisées par plusieurs écrans.
 const Outils = (() => {
-  const VERSION = 'étape 14'; // écrite dans les envois à l'assistant
+  const VERSION = 'étape 15'; // écrite dans les envois à l'assistant
 
   const deuxChiffres = (n) => String(n).padStart(2, '0');
 
@@ -29,12 +29,26 @@ const Outils = (() => {
   const lundiDe = (date) => decalerDate(date, -((enJours(date) + 3) % 7));
 
   // Préparés une seule fois : c'est bien plus rapide avec des milliers de sorties.
-  const dateCourte = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
-  const dateLongue = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-
-  function formaterDate(date, longue) {
+  const preparerDate = (options) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', ...options });
+  const DATES = {
+    minuscule: preparerDate({ weekday: 'short' }),
+    courte: preparerDate({ weekday: 'short', month: 'long' }),
+    longue: preparerDate({ weekday: 'long', month: 'long' }),
+    courteAnnee: preparerDate({ weekday: 'short', month: 'long', year: 'numeric' }),
+    longueAnnee: preparerDate({ weekday: 'long', month: 'long', year: 'numeric' })
+  };
+  const enLocal = (date) => {
     const [annee, mois, jour] = date.split('-').map(Number);
-    const texte = (longue ? dateLongue : dateCourte).format(new Date(annee, mois - 1, jour));
+    return new Date(annee, mois - 1, jour);
+  };
+
+  // « mar. 22 ». Le mois est écrit ailleurs, en titre.
+  const formaterCourt = (date) => DATES.minuscule.format(enLocal(date));
+
+  // L'année seulement si ce n'est pas l'année en cours.
+  function formaterDate(date, longue) {
+    const annee = date.slice(0, 4) === dateDuJour().slice(0, 4) ? '' : 'Annee';
+    const texte = DATES[(longue ? 'longue' : 'courte') + annee].format(enLocal(date));
     return texte.charAt(0).toUpperCase() + texte.slice(1);
   }
 
@@ -45,9 +59,10 @@ const Outils = (() => {
   }
 
   // « Décembre 2026 » pour une date de ce mois-là.
-  function formaterMois(date) {
+  // « sansAnnee » : « Décembre » suffit pour l'année en cours.
+  function formaterMois(date, sansAnnee) {
     const [annee, mois] = date.split('-').map(Number);
-    const texte = new Date(annee, mois - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    const texte = new Date(annee, mois - 1, 1).toLocaleDateString('fr-FR', { month: 'long', ...(sansAnnee && date.slice(0, 4) === dateDuJour().slice(0, 4) ? {} : { year: 'numeric' }) });
     return texte.charAt(0).toUpperCase() + texte.slice(1);
   }
 
@@ -114,7 +129,7 @@ const Outils = (() => {
   }
 
   return {
-    VERSION, ENDROITS, dateDuJour, heureActuelle, decalerDate, ecartJours, lundiDe, formaterDate, formaterJour, formaterMois, creer, lireEntier, lireDistance, lireDuree, ecrireDuree,
+    VERSION, ENDROITS, dateDuJour, heureActuelle, decalerDate, ecartJours, lundiDe, formaterDate, formaterCourt, formaterJour, formaterMois, creer, lireEntier, lireDistance, lireDuree, ecrireDuree,
     cacherOngletsPendantSaisie, demanderConservation
   };
 })();

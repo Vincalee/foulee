@@ -1,0 +1,79 @@
+// Le panneau qui monte du bas : le détail derrière un appui. Un seul à la fois.
+// Il se ferme avec la croix, en touchant à côté, ou en le tirant vers le bas.
+const Panneau = (() => {
+  const el = (id) => document.getElementById(id);
+  const fenetre = el('panneau');
+  const contenu = el('panneau-contenu');
+  let cle = null;
+  let retour = null; // l'élément touché pour ouvrir, repris par VoiceOver à la fermeture
+
+  // Les formulaires du panneau existent déjà dans la page : ils retournent dans la réserve, sans perdre leur saisie.
+  function ranger() {
+    contenu.querySelectorAll('[data-reserve]').forEach((e) => el('reserve').append(e));
+  }
+
+  function remplir(titre, elements) {
+    el('panneau-titre').textContent = titre;
+    const nouveaux = elements.filter(Boolean);
+    [...contenu.querySelectorAll('[data-reserve]')].filter((e) => !nouveaux.some((n) => n.contains(e))).forEach((e) => el('reserve').append(e));
+    contenu.replaceChildren(...nouveaux);
+  }
+
+  // « nom » : ce que montre le panneau, pour savoir s'il faut le redessiner.
+  function ouvrir(nom, titre, elements) {
+    if (!cle) retour = document.activeElement;
+    cle = nom;
+    remplir(titre, elements);
+    if (!fenetre.open) {
+      fenetre.showModal();
+      document.body.classList.add('panneau-ouvert');
+    }
+    contenu.scrollTop = 0;
+    el('panneau-titre').focus({ preventScroll: true });
+  }
+
+  // Redessine sans déplacer le panneau, seulement s'il montre encore la même chose.
+  function actualiser(nom, titre, elements) {
+    if (cle === nom) remplir(titre, elements);
+  }
+
+  function fermer() {
+    if (!cle) return;
+    if (fenetre.open) fenetre.close();
+    ranger();
+    contenu.replaceChildren();
+    cle = null;
+    fenetre.style.transform = '';
+    document.body.classList.remove('panneau-ouvert', 'saisie-en-cours');
+    if (retour && retour.isConnected) retour.focus({ preventScroll: true });
+    retour = null;
+    document.dispatchEvent(new Event('foulee:panneau-ferme'));
+  }
+
+  // La touche Échap, ou le geste de retour.
+  fenetre.addEventListener('close', () => { if (!fenetre.open) fermer(); });
+  el('panneau-fermer').addEventListener('click', fermer);
+  fenetre.addEventListener('click', (event) => { if (event.target === fenetre) fermer(); });
+
+  // Tirer l'en-tête vers le bas.
+  let depart = null;
+  const entete = el('panneau-entete');
+  entete.addEventListener('touchstart', (event) => { depart = event.touches[0].clientY; }, { passive: true });
+  entete.addEventListener('touchmove', (event) => {
+    if (depart === null) return;
+    event.preventDefault();
+    fenetre.style.transform = 'translateY(' + Math.max(0, event.touches[0].clientY - depart) + 'px)';
+  }, { passive: false });
+  entete.addEventListener('touchend', (event) => {
+    const distance = event.changedTouches[0].clientY - depart;
+    depart = null;
+    fenetre.style.transform = '';
+    if (distance > 90) fermer();
+  });
+  entete.addEventListener('touchcancel', () => { depart = null; fenetre.style.transform = ''; });
+
+  document.addEventListener('foulee:page', fermer);
+  document.addEventListener('foulee:donnees-restaurees', fermer);
+
+  return { ouvrir, actualiser, fermer, montre: (nom) => cle === nom };
+})();

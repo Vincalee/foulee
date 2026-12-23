@@ -1,68 +1,93 @@
-// Onglet Aujourd'hui : la nuit, la forme, les pas et les activités du jour, seulement en chiffres.
-// Le coach, en haut de l'écran, est dans coach-ecran.js.
+// Onglet Aujourd'hui : la date, la semaine, les tuiles et les activités du jour.
+// La carte du coach est dans coach-ecran.js, les tuiles dans tuiles.js, les messages dans assistant.js.
 (() => {
   const el = (id) => document.getElementById(id);
   const { creer } = Outils;
-  const existe = (v) => v !== null && v !== undefined;
+  const LETTRES = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
-  function creerLigne(nom, valeur, precision) {
-    const bloc = creer('div');
-    const reponse = creer('dd', existe(valeur) ? '' : 'sans-donnee', existe(valeur) ? valeur : 'Pas de donnée');
-    if (existe(valeur) && precision) reponse.append(creer('span', 'precision', precision));
-    bloc.append(creer('dt', '', nom), reponse);
-    return bloc;
+  function creerBouton(classe, nom, action) {
+    const bouton = creer('button', classe, nom);
+    bouton.type = 'button';
+    bouton.addEventListener('click', action);
+    return bouton;
   }
 
-  // Dit seulement où se trouve la valeur, sans la juger.
-  function comparerHabitude({ vfc, vfcBas, vfcHaut }) {
-    if (!existe(vfc) || !existe(vfcBas) || !existe(vfcHaut)) return '';
-    const place = vfc < vfcBas ? 'sous ton habitude' : vfc > vfcHaut ? 'au-dessus de ton habitude' : 'dans ton habitude';
-    return place + ' (' + vfcBas + '\u00a0à\u00a0' + vfcHaut + ')';
+  // --- La course visée ---
+
+  // Suit l'objectif principal. Sans objectif de course, on garde la course du plan.
+  function afficherCompteARebours({ objectifs, plan }, date) {
+    const course = Objectifs.principal(objectifs, 'course') || (plan && plan.course);
+    const jours = course ? Outils.ecartJours(date, course.date) : -1;
+    const pastille = el('compte-a-rebours');
+    pastille.hidden = jours < 0;
+    if (jours < 0) return;
+    const quand = jours === 0 ? 'C\'est aujourd\'hui' : jours === 1 ? 'Demain' : 'Dans ' + jours + ' jours';
+    el('compte-a-rebours-texte').textContent = jours ? 'J-' + jours : 'Jour J';
+    pastille.setAttribute('aria-label', quand + ' : ' + course.nom);
+    pastille.onclick = () => Panneau.ouvrir('course', course.nom, [
+      creer('p', 'grand-chiffre', quand),
+      creer('p', '', [Outils.formaterDate(course.date, true), course.distanceKm ? Objectifs.nommerDistance(course.distanceKm) : ''].filter(Boolean).join(' · ') + (course.dateConfirmee ? '' : ' (date à confirmer)')),
+      creerBouton('bouton-secondaire bouton-carte', 'Mes objectifs', () => afficherPage('objectifs'))
+    ]);
   }
 
-  function heureDe(instant) {
-    return new Date(instant).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  }
+  // --- La semaine ---
 
-  function afficherCartes(jour) {
-    el('ma-nuit').replaceChildren(
-      creerLigne('Durée', existe(jour.sommeilSec) ? Activites.formaterHeures(jour.sommeilSec) : null),
-      creerLigne('Score', existe(jour.sommeilScore) ? jour.sommeilScore + '/100' : null)
-    );
-    el('ma-forme').replaceChildren(
-      creerLigne('Variabilité cardiaque', existe(jour.vfc) ? jour.vfc + ' ms' : null, comparerHabitude(jour)),
-      creerLigne('Cœur au repos', existe(jour.fcRepos) ? jour.fcRepos + ' bpm' : null),
-      creerLigne('Body Battery au réveil', existe(jour.batterieReveil) ? jour.batterieReveil + '/100' : null)
-    );
-    el('mes-pas').replaceChildren(
-      creerLigne('Aujourd\'hui', existe(jour.pas) ? jour.pas.toLocaleString('fr-FR') : null, jour.pasLusLe ? 'Lu chez Garmin à ' + heureDe(jour.pasLusLe) : '')
-    );
-    el('pas-aide').hidden = !existe(jour.pas);
-  }
-
-  function afficherActivites(liste) {
-    el('activites-vide').hidden = liste.length > 0;
-    el('activites-du-jour').replaceChildren(...liste.map((a) => {
-      const ligne = creer('li');
-      const infos = [
-        a.distanceKm ? Activites.formaterDistance(a.distanceKm) : null,
-        a.dureeSec ? Activites.formaterDuree(a.dureeSec) : null,
-        a.fcMoyenne ? a.fcMoyenne + ' bpm' : null
-      ].filter(Boolean).join(' · ');
-      ligne.append(creer('span', 'activite-nom', Activites.nom(a.type) + (a.heure ? ' à ' + a.heure : '')), creer('span', 'sortie-infos', infos));
-      return ligne;
+  function afficherSemaine(donnees, date) {
+    const lireJour = Semaine.preparer(donnees, date);
+    const lundi = Outils.lundiDe(date);
+    el('semaine').replaceChildren(...LETTRES.map((lettre, i) => {
+      const jour = lireJour(Outils.decalerDate(lundi, i));
+      const estAujourdhui = jour.date === date;
+      const bouton = creerBouton('jour-semaine' + (estAujourdhui ? ' jour-present' : ''), undefined, () => {
+        if (estAujourdhui && donnees.plan) CoachEcran.ouvrir();
+        else ouvrirJour(jour, donnees);
+      });
+      bouton.setAttribute('aria-label', Outils.formaterJour(jour.date, true) + (estAujourdhui ? ', aujourd\'hui' : '') + ' : ' + [jour.mot, ...jour.seances.map((s) => s.titre)].join(', '));
+      if (estAujourdhui) bouton.setAttribute('aria-current', 'date');
+      bouton.append(creer('span', '', lettre), Semaine.creerRond(jour), creer('span', 'jour-numero', String(Number(jour.date.slice(8)))));
+      const element = creer('li');
+      element.append(bouton);
+      return element;
     }));
   }
 
+  function ouvrirJour({ date, mot, seances, faites }, donnees) {
+    const contenu = seances.flatMap((s) => {
+      const bloc = creer('div', 'coach-seance');
+      bloc.append(creer('p', 'coach-seance-titre', s.titre), creer('p', 'coach-seance-infos', [Plan.GENRES[s.genre], Plan.resumer(s)].filter(Boolean).join(' · ')));
+      if (s.detail) bloc.append(creer('p', 'coach-seance-texte', s.detail));
+      return [bloc, creerBouton('bouton-secondaire bouton-carte', 'Déplacer ou changer', () => document.dispatchEvent(new CustomEvent('foulee:ouvrir-seance', { detail: s.id })))];
+    });
+    if (!seances.length) contenu.push(creer('p', '', donnees.plan ? 'Repos prévu.' : 'Pas encore de plan. Importe-le dans les Réglages, partie « Mon plan ».'));
+    if (faites.length) contenu.push(creer('h3', '', 'Fait'), creerActivites(faites));
+    Panneau.ouvrir('jour', Outils.formaterDate(date, true) + (seances.length ? ' · ' + mot : ''), contenu);
+  }
+
+  // --- Les activités du jour ---
+
+  function creerActivites(liste) {
+    const zone = creer('ul', 'lignes');
+    zone.append(...[...liste].sort(Activites.plusRecente).reverse().map((a) => {
+      const course = Activites.estCourse(a.type);
+      const infos = [a.distanceKm ? Activites.formaterDistance(a.distanceKm) : null, a.dureeSec ? Activites.formaterHeures(a.dureeSec) : null].filter(Boolean).join(' · ');
+      const ligne = course ? creerBouton('', undefined, () => document.dispatchEvent(new CustomEvent('foulee:ouvrir-sortie', { detail: a.id }))) : creer('p', 'activite-courte');
+      ligne.append(Icones.creer(Icones.pourActivite(a.type)), creer('span', 'activite-nom', Activites.nom(a.type)), creer('span', 'aliment-infos', infos));
+      const element = creer('li');
+      element.append(ligne);
+      return element;
+    }));
+    return zone;
+  }
+
+  // --- Affichage ---
+
+  // Une phrase seulement s'il y a quelque chose à régler.
   function afficherEtat() {
-    const { texte, estErreur } = Garmin.resume();
-    let message = texte;
-    if (!Garmin.estConnecte()) message = 'Connecte Garmin dans les Réglages pour remplir cet écran.';
-    else if (Garmin.relaisAncien() && !estErreur) message = 'Ton relais doit être mis à jour. Voir les Réglages.';
-    el('aujourdhui-etat').textContent = message;
-    el('aujourdhui-etat').classList.toggle('erreur', estErreur);
-    el('aujourdhui-actualiser').hidden = !Garmin.estConnecte();
-    el('aujourdhui-actualiser').disabled = Garmin.enMiseAJour();
+    const probleme = Garmin.probleme();
+    el('aujourdhui-etat').textContent = !Garmin.estConnecte() ? 'Connecte Garmin dans les Réglages pour remplir ces tuiles.'
+      : probleme || (Garmin.relaisAncien() ? 'Ton relais doit être mis à jour. Voir les Réglages.' : '');
+    el('aujourdhui-etat').classList.toggle('attention', Boolean(probleme));
   }
 
   function afficher() {
@@ -71,22 +96,23 @@
     afficherEtat();
     try {
       const donnees = Stockage.lire();
-      afficherCartes(donnees.jours.find((j) => j.date === date) || { date });
-      afficherActivites([...donnees.sorties, ...donnees.activites].filter((a) => a.date === date).sort(Activites.plusRecente).reverse());
+      afficherCompteARebours(donnees, date);
+      CoachEcran.afficher(donnees, date);
+      afficherSemaine(donnees, date);
+      Tuiles.afficher(el('tuiles'), donnees);
+      const activites = [...donnees.sorties, ...donnees.activites].filter((a) => a.date === date);
+      el('activites-du-jour').replaceChildren(...(activites.length ? [creerActivites(activites)] : []));
       el('aujourdhui-objectifs').replaceChildren(...ObjectifsEcran.creerInvitations(donnees, date, false));
       Assistant.afficherCartes(donnees, date);
-      CoachEcran.afficher(donnees, date);
-      el('carte-coach').hidden = false;
+      el('aujourdhui-contenu').hidden = false;
       el('aujourdhui-erreur').textContent = '';
     } catch (erreur) {
-      el('carte-coach').hidden = true;
+      el('aujourdhui-contenu').hidden = true;
       el('aujourdhui-erreur').textContent = erreur.message;
     }
   }
 
-  el('aujourdhui-actualiser').addEventListener('click', () => Garmin.actualiser());
-  document.querySelector('.onglets [data-page="aujourdhui"]').addEventListener('click', afficher);
-  el('bouton-retour').addEventListener('click', afficher);
+  document.addEventListener('foulee:page', () => { if (!el('page-aujourdhui').hidden) afficher(); });
   ['foulee:garmin', 'foulee:donnees-restaurees', 'foulee:plan', 'foulee:coach', 'foulee:assistant', 'foulee:objectifs'].forEach((nom) => document.addEventListener(nom, () => {
     if (!el('page-aujourdhui').hidden) afficher();
   }));

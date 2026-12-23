@@ -22,140 +22,114 @@
 <body>
 
   <header class="barre-haut">
-    <button id="bouton-retour" class="bouton-icone" type="button" aria-label="Retour" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-    </button>
-    <button id="bouton-reglages" class="bouton-icone a-droite" type="button" aria-label="Réglages">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="3"/>
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.18-2.8l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.18l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-      </svg>
-    </button>
+    <button id="bouton-retour" class="bouton-icone" type="button" aria-label="Retour" data-icone="precedent" hidden></button>
   </header>
+  <div id="tirer" class="tirer" hidden><span data-icone="actualiser"></span><span id="tirer-texte" role="status"></span></div>
 
   <main>
     <section class="page" id="page-aujourdhui">
-      <h1>Aujourd'hui</h1>
-      <p id="aujourdhui-date"></p>
-      <p id="compte-a-rebours" class="compte-a-rebours" hidden></p>
-
-      <div id="aujourdhui-objectifs"></div>
-      <div id="aujourdhui-repas"></div>
-      <div id="assistant-cartes"></div>
-      <div class="garmin boite-recherche" hidden>
-        <p class="aide" role="status"></p>
-        <button type="button" class="bouton-texte">Chercher un message</button>
+      <div class="tete">
+        <div>
+          <p id="aujourdhui-date" class="tete-date"></p>
+          <h1>Aujourd'hui</h1>
+        </div>
+        <div class="tete-actions">
+          <button type="button" id="compte-a-rebours" class="pastille-course" data-icone="drapeau" hidden><span id="compte-a-rebours-texte"></span></button>
+          <button id="bouton-reglages" class="bouton-icone" type="button" aria-label="Réglages" data-icone="reglages"></button>
+        </div>
       </div>
 
-      <section id="carte-coach" class="carte" aria-labelledby="titre-coach" hidden>
-        <div class="coach-entete">
-          <h2 id="titre-coach">Coach du matin</h2>
-          <span id="coach-couleur" class="pastille"></span>
-        </div>
-        <div role="status">
-          <p id="coach-titre" class="coach-titre"></p>
-          <p id="coach-explication"></p>
-          <p id="coach-changement" class="coach-changement"></p>
-        </div>
-        <p id="coach-consulter" class="message attention"></p>
-        <p id="coach-choix-fait" class="message"></p>
-        <p id="coach-avertissement" class="message erreur"></p>
-        <div id="coach-seances"></div>
-        <p id="coach-faite" class="message seance-etat faite"></p>
-        <div id="coach-propositions"></div>
-        <div id="coach-choix" class="coach-choix"></div>
-        <p id="coach-demain" class="coach-demain"></p>
+      <div id="aujourdhui-contenu">
+        <ol id="semaine" class="semaine" aria-label="Ma semaine"></ol>
 
-        <form id="point-formulaire" class="point" novalidate autocomplete="off">
-          <fieldset class="champ">
-            <legend>Comment tu te sens ?</legend>
-            <div class="choix choix-cinq">
-              <label><input type="radio" name="ressenti" value="1" aria-label="1, très mal"><span>1</span></label>
-              <label><input type="radio" name="ressenti" value="2"><span>2</span></label>
-              <label><input type="radio" name="ressenti" value="3"><span>3</span></label>
-              <label><input type="radio" name="ressenti" value="4"><span>4</span></label>
-              <label><input type="radio" name="ressenti" value="5" aria-label="5, très bien"><span>5</span></label>
-            </div>
-            <p class="aide echelle"><span>Très mal</span><span>Très bien</span></p>
-          </fieldset>
-          <fieldset class="champ">
-            <legend>Une douleur ?</legend>
-            <div class="choix">
-              <label><input type="radio" name="point-douleur" value="non"><span>Non</span></label>
-              <label><input type="radio" name="point-douleur" value="oui"><span>Oui</span></label>
-            </div>
-          </fieldset>
-          <div id="point-details" class="sous-champs" hidden>
-            <div class="champ">
-              <label for="point-endroit">Endroit</label>
-              <select id="point-endroit"><option value="">Choisir</option></select>
-            </div>
-            <div class="champ">
-              <div class="ligne-curseur">
-                <label for="point-intensite">Intensité</label>
-                <output id="point-intensite-valeur" for="point-intensite"></output>
+        <section id="carte-coach" class="coach" aria-label="Coach du matin">
+          <div id="coach-decision" hidden>
+            <div class="coach-ligne">
+              <span id="coach-icone" class="coach-rond"></span>
+              <div class="coach-textes" role="status">
+                <h2><button type="button" id="coach-ouvrir"></button></h2>
+                <p id="coach-sous"></p>
               </div>
-              <input type="range" id="point-intensite" min="1" max="10" step="1" value="1">
+              <span class="coach-fleche" data-icone="suivant"></span>
             </div>
-            <fieldset class="champ">
-              <legend>Même en marchant ?</legend>
-              <div class="choix">
-                <label><input type="radio" name="point-marche" value="non" checked><span>Non</span></label>
-                <label><input type="radio" name="point-marche" value="oui"><span>Oui</span></label>
-              </div>
-            </fieldset>
-            <p id="point-erreur" class="message erreur" role="alert"></p>
-            <button type="button" id="point-enregistrer" class="bouton-principal">Noter la douleur</button>
+            <ul id="coach-pastilles" class="raisons" aria-label="Les raisons"></ul>
           </div>
-          <button type="button" id="point-fermer" class="bouton-texte" hidden>Fermer</button>
-        </form>
-        <div id="point-resume" class="garmin" hidden>
-          <p id="point-texte" class="aide"></p>
-          <button type="button" id="point-modifier" class="bouton-texte">Modifier</button>
-        </div>
-        <p id="coach-erreur" class="message erreur" role="alert"></p>
-      </section>
+          <div id="coach-questions">
+            <form id="point-formulaire" class="point" data-reserve novalidate autocomplete="off">
+              <fieldset id="point-ressenti" class="champ">
+                <legend>Comment tu te sens ?</legend>
+                <div class="visages">
+                  <label><input type="radio" name="ressenti" value="1"><span data-icone="visage-1">Très mal</span></label>
+                  <label><input type="radio" name="ressenti" value="2"><span data-icone="visage-2">Mal</span></label>
+                  <label><input type="radio" name="ressenti" value="3"><span data-icone="visage-3">Moyen</span></label>
+                  <label><input type="radio" name="ressenti" value="4"><span data-icone="visage-4">Bien</span></label>
+                  <label><input type="radio" name="ressenti" value="5"><span data-icone="visage-5">Très bien</span></label>
+                </div>
+              </fieldset>
+              <fieldset id="point-douleur" class="champ" hidden>
+                <legend>Une douleur ?</legend>
+                <div class="choix">
+                  <label><input type="radio" name="point-douleur" value="non"><span>Non</span></label>
+                  <label><input type="radio" name="point-douleur" value="oui"><span>Oui</span></label>
+                </div>
+              </fieldset>
+              <div id="point-details" class="sous-champs" hidden>
+                <div class="champ">
+                  <label for="point-endroit">Endroit</label>
+                  <select id="point-endroit"><option value="">Choisir</option></select>
+                </div>
+                <div class="champ">
+                  <div class="ligne-curseur">
+                    <label for="point-intensite">Intensité</label>
+                    <output id="point-intensite-valeur" for="point-intensite"></output>
+                  </div>
+                  <input type="range" id="point-intensite" min="1" max="10" step="1" value="1">
+                </div>
+                <fieldset class="champ">
+                  <legend>Même en marchant ?</legend>
+                  <div class="choix">
+                    <label><input type="radio" name="point-marche" value="non" checked><span>Non</span></label>
+                    <label><input type="radio" name="point-marche" value="oui"><span>Oui</span></label>
+                  </div>
+                </fieldset>
+                <p id="point-erreur" class="message erreur" role="alert"></p>
+                <button type="button" id="point-enregistrer" class="bouton-principal">Noter la douleur</button>
+              </div>
+            </form>
+            <p id="coach-prevu" class="coach-prevu"></p>
+          </div>
+        </section>
+        <p id="coach-avertissement" class="message erreur"></p>
+        <button type="button" id="coach-sante" class="alerte-sante" data-icone="alerte" hidden><span id="coach-sante-texte"></span><span data-icone="suivant"></span></button>
+        <div id="coach-propositions"></div>
 
-      <div class="garmin">
+        <div id="tuiles" class="tuiles"></div>
         <p id="aujourdhui-etat" class="aide" role="status"></p>
-        <button type="button" id="aujourdhui-actualiser" class="bouton-texte" hidden>Actualiser</button>
+        <div id="activites-du-jour" class="activites-du-jour"></div>
+        <div id="aujourdhui-objectifs"></div>
+        <div id="assistant-cartes"></div>
+        <div id="coach-choix" class="coach-choix"></div>
+        <p id="coach-erreur" class="message erreur" role="alert"></p>
       </div>
       <p id="aujourdhui-erreur" class="message erreur" role="alert"></p>
-
-      <section class="carte" aria-labelledby="titre-nuit">
-        <h2 id="titre-nuit">Ma nuit</h2>
-        <dl id="ma-nuit" class="chiffres"></dl>
-      </section>
-      <section class="carte" aria-labelledby="titre-forme">
-        <h2 id="titre-forme">Ma forme</h2>
-        <dl id="ma-forme" class="chiffres"></dl>
-      </section>
-      <section class="carte" aria-labelledby="titre-pas">
-        <h2 id="titre-pas">Mes pas</h2>
-        <dl id="mes-pas" class="chiffres"></dl>
-        <p id="pas-aide" class="aide" hidden>Un écart ? Synchronise ta montre dans Garmin Connect, puis touche Actualiser.</p>
-      </section>
-      <section class="carte" aria-labelledby="titre-activites">
-        <h2 id="titre-activites">Mes activités du jour</h2>
-        <p id="activites-vide">Rien pour l'instant.</p>
-        <ul id="activites-du-jour" class="activites-du-jour"></ul>
-      </section>
     </section>
     <section class="page" id="page-courir" hidden>
-      <h1>Courir</h1>
+      <div class="tete">
+        <h1>Courir</h1>
+        <div class="tete-actions">
+          <button type="button" id="courir-plus" class="bouton-icone bouton-plus" aria-label="J'ai couru" data-icone="plus" hidden></button>
+        </div>
+      </div>
 
       <div id="courir-liste">
         <button type="button" id="bouton-jai-couru" class="bouton-principal bouton-vedette">J'ai couru</button>
         <div id="courir-brouillon" class="brouillon" hidden></div>
-        <div id="courir-garmin" class="garmin" hidden>
-          <p id="garmin-etat" class="aide" role="status"></p>
-          <button type="button" id="garmin-actualiser" class="bouton-texte">Actualiser</button>
-        </div>
+        <p id="garmin-etat" class="message attention" role="status"></p>
         <p id="courir-rappel" class="message"></p>
         <div id="garmin-doublons"></div>
         <p id="courir-message" class="message" role="status"></p>
         <p id="courir-vide" hidden>Aucune sortie pour l'instant. Après ta prochaine course, touche « J'ai couru » et raconte-la ici.</p>
-        <fieldset class="choix choix-vue">
+        <fieldset class="segments">
           <legend class="cache">Activités à afficher</legend>
           <label><input type="radio" name="courir-vue" value="courses" checked><span>Courses</span></label>
           <label><input type="radio" name="courir-vue" value="tout"><span>Tout</span></label>
@@ -165,21 +139,18 @@
           <p id="plan-vide">Aucun plan pour l'instant. Importe-le dans les Réglages, partie « Mon plan ».</p>
           <div id="plan-semaine">
             <div class="jour">
-              <button type="button" id="plan-precedente" class="bouton-icone" aria-label="Semaine précédente">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-              </button>
+              <button type="button" id="plan-precedente" class="bouton-icone" aria-label="Semaine précédente" data-icone="precedent"></button>
               <h2 id="plan-titre" aria-live="polite"></h2>
-              <button type="button" id="plan-suivante" class="bouton-icone" aria-label="Semaine suivante">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-              </button>
+              <button type="button" id="plan-suivante" class="bouton-icone" aria-label="Semaine suivante" data-icone="suivant"></button>
             </div>
             <p id="plan-phase" class="jour-total"></p>
             <div id="plan-alertes"></div>
-            <ul id="plan-jours" class="historique plan-jours" aria-label="Séances de la semaine"></ul>
+            <ul id="plan-jours" class="carte plan-jours" aria-label="Séances de la semaine"></ul>
           </div>
         </div>
-        <div id="historique" role="group" aria-label="Historique des sorties"></div>
-        <button type="button" id="courir-voir-plus" class="bouton-secondaire voir-plus" hidden>Voir plus</button>
+        <div id="courir-mois"></div>
+        <ul id="historique" class="carte courses" aria-label="Sorties du mois"></ul>
+        <button type="button" id="courir-voir-plus" class="bouton-contour voir-plus" hidden></button>
       </div>
 
       <form id="courir-formulaire" class="formulaire" novalidate autocomplete="off" hidden>
@@ -287,39 +258,37 @@
       </div>
     </section>
     <section class="page" id="page-manger" hidden>
-      <h1>Manger</h1>
+      <div class="tete">
+        <h1>Manger</h1>
+        <div class="tete-actions"></div>
+      </div>
 
       <div id="manger-liste">
-        <div id="manger-repas"></div>
-        <div class="garmin boite-recherche" hidden>
-          <p class="aide" role="status"></p>
-          <button type="button" class="bouton-texte">Chercher un message</button>
-        </div>
         <div id="manger-brouillon" class="brouillon" hidden></div>
         <div id="aliment-brouillon" class="brouillon" hidden></div>
         <p id="manger-message" class="message" role="status"></p>
 
-        <fieldset class="choix choix-mode manger-choix">
+        <fieldset class="segments">
           <legend class="cache">Afficher</legend>
           <label><input type="radio" name="manger-mode" value="journee" checked><span>Ma journée</span></label>
           <label><input type="radio" name="manger-mode" value="tendances"><span>Mes tendances</span></label>
         </fieldset>
 
         <div id="manger-journee">
+        <section class="carte carte-jour" aria-labelledby="jour-titre">
         <div class="jour">
-          <button type="button" id="jour-precedent" class="bouton-icone" aria-label="Jour précédent">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-          </button>
-          <h2 id="jour-titre" aria-live="polite"></h2>
-          <button type="button" id="jour-suivant" class="bouton-icone" aria-label="Jour suivant">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-          </button>
+          <button type="button" id="jour-precedent" class="bouton-icone" aria-label="Jour précédent" data-icone="precedent"></button>
+          <div class="jour-nom">
+            <h2 id="jour-titre" aria-live="polite"></h2>
+            <div id="jour-complet"></div>
+          </div>
+          <button type="button" id="jour-suivant" class="bouton-icone" aria-label="Jour suivant" data-icone="suivant"></button>
         </div>
         <div id="jour-total" class="jour-total"></div>
         <div id="jour-besoin" class="jour-besoin"></div>
-        <div id="jour-parties"></div>
-        <div id="jour-complet" class="jour-complet"></div>
-        <p class="aide source">Valeurs moyennes. Source : Anses. 2025. Table de composition nutritionnelle des aliments Ciqual, version du 3 novembre 2025. Détails dans les Réglages.</p>
+        </section>
+        <div id="manger-repas"></div>
+        <div id="jour-parties" class="carte jour-parties"></div>
         </div>
 
         <div id="manger-tendances" hidden>
@@ -381,6 +350,7 @@
           <button type="button" id="ajout-creer" class="bouton-secondaire">Créer mon aliment</button>
           <button type="button" id="ajout-calories" class="bouton-secondaire">Calories seulement</button>
         </div>
+        <p class="aide source">Valeurs moyennes. Source : Anses. 2025. Table de composition nutritionnelle des aliments Ciqual, version du 3 novembre 2025. Détails dans les Réglages.</p>
       </div>
 
       <form id="manger-poids" class="formulaire" novalidate autocomplete="off" hidden>
@@ -598,7 +568,10 @@
       </div>
     </section>
     <section class="page" id="page-progres" hidden>
-      <h1>Progrès</h1>
+      <div class="tete">
+        <h1>Progrès</h1>
+        <div class="tete-actions"></div>
+      </div>
       <p id="progres-erreur" class="message erreur" role="alert"></p>
       <div id="progres-contenu">
         <button type="button" id="progres-objectifs" class="bouton-secondaire voir-plus">Mes objectifs</button>
@@ -813,6 +786,9 @@
         <p id="garmin-relais" class="message"></p>
         <p id="garmin-relais-ancien" class="message" hidden>Ton relais doit être mis à jour, pour recevoir aussi tes autres activités, tes pas et ton sommeil. Tes courses continuent d'arriver.
           <a href="https://github.com/Vincalee/foulee/blob/main/relais/GUIDE.md" target="_blank" rel="noopener">Voir le guide</a></p>
+        <div class="pile">
+          <button type="button" id="garmin-actualiser" class="bouton-secondaire">Actualiser</button>
+        </div>
         <h3>Historique</h3>
         <p id="historique-etat"></p>
         <p id="historique-erreur" class="message erreur" role="alert"></p>
@@ -848,6 +824,10 @@
         <button type="button" id="assistant-arreter" class="bouton-secondaire danger" hidden>Arrêter</button>
       </div>
       <p id="assistant-message" class="message" role="status"></p>
+      <div class="garmin boite-recherche" hidden>
+        <p class="aide" role="status"></p>
+        <button type="button" class="bouton-texte">Chercher un message</button>
+      </div>
     </section>
 
     <div id="annulation" class="annulation" role="status" hidden>
@@ -856,33 +836,44 @@
     </div>
   </main>
 
+  <dialog id="panneau" class="panneau page" aria-labelledby="panneau-titre">
+    <div class="panneau-feuille">
+      <div id="panneau-entete" class="panneau-entete">
+        <h2 id="panneau-titre" tabindex="-1"></h2>
+        <button type="button" id="panneau-fermer" class="bouton-icone" aria-label="Fermer" data-icone="fermer"></button>
+      </div>
+      <div id="panneau-contenu" class="panneau-contenu"></div>
+    </div>
+  </dialog>
+  <div id="reserve" hidden>
+    <div id="repas-message" data-reserve></div>
+  </div>
+
   <nav class="onglets" aria-label="Navigation principale">
-    <button type="button" data-page="aujourdhui" aria-current="page">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+    <button type="button" data-page="aujourdhui" aria-current="page" data-icone="aujourdhui">
       <span>Aujourd'hui</span>
     </button>
-    <button type="button" data-page="courir">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M12 2.5V6M18 6.5l1.5 1.5"/></svg>
+    <button type="button" data-page="courir" data-icone="courir">
       <span>Courir</span>
     </button>
-    <button type="button" data-page="manger">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18M18 21v-7M18 14h-3V8c0-3 1.5-5 3-5z"/></svg>
+    <button type="button" data-page="manger" data-icone="manger">
       <span>Manger</span>
     </button>
-    <button type="button" data-page="progres">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg>
+    <button type="button" data-page="progres" data-icone="progres">
       <span>Progrès</span>
     </button>
   </nav>
 
   <script src="outils.js"></script>
   <script src="activites.js"></script>
+  <script src="icones.js"></script>
   <script src="plan.js"></script>
   <script src="coach.js"></script>
   <script src="objectifs.js"></script>
   <script src="progres.js"></script>
   <script src="portions.js"></script>
   <script src="aliments.js"></script>
+  <script src="noms.js"></script>
   <script src="repas.js"></script>
   <script src="besoin.js"></script>
   <script src="tendances.js"></script>
@@ -890,8 +881,10 @@
   <script src="photos.js"></script>
   <script src="brouillons.js"></script>
   <script src="app.js"></script>
+  <script src="panneau.js"></script>
   <script src="garmin.js"></script>
   <script src="plan-ecran.js"></script>
+  <script src="semaine.js"></script>
   <script src="coach-ecran.js"></script>
   <script src="objectifs-ecran.js"></script>
   <script src="graphiques.js"></script>
@@ -899,14 +892,18 @@
   <script src="boite.js"></script>
   <script src="repas-propose.js"></script>
   <script src="assistant.js"></script>
+  <script src="tuiles.js"></script>
   <script src="aujourdhui.js"></script>
+  <script src="calendrier.js"></script>
   <script src="courir.js"></script>
   <script src="aliment-ecran.js"></script>
   <script src="graphiques-repas.js"></script>
   <script src="profil-ecran.js"></script>
+  <script src="jauge.js"></script>
   <script src="tendances-ecran.js"></script>
   <script src="manger.js"></script>
   <script src="sauvegarde.js"></script>
   <script src="reglages.js"></script>
+  <script src="tirer.js"></script>
 </body>
 </html>

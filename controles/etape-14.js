@@ -1,6 +1,6 @@
 // Étape 14 : besoin en calories, profil, pesées et tendances. Profil, repas et séances inventés.
 const fs=require('fs');
-require('./commun.js')(async({b,t,G,R,T,PORT,ouvrir,donnees,etat,exemple,plan})=>{
+require('./commun.js')(async({fermer,compter,lire,chercher,b,t,G,R,T,PORT,ouvrir,donnees,etat,exemple,plan})=>{
 const AUJ='2026-12-22'; // un mardi : footing de 40 min dans le plan d'exemple
 const PROFIL={sexe:'homme',dateNaissance:'1990-06-15',tailleCm:180,activite:'mixte'};
 const vide={version:9,sorties:[],repas:[],favoris:[],garminIgnorees:[],activites:[],jours:[],plan:null,changements:[],points:[],objectifs:[],alimentsPerso:[],unitesPerso:[],profil:null,pesees:[],joursComplets:[]};
@@ -19,7 +19,7 @@ const jour=(p,d,date=AUJ,auj=AUJ)=>p.evaluate(([d,date,auj])=>{const j=Besoin.pr
 const sport=async(p,d,date,auj)=>{const j=await jour(p,d,date,auj);return j.besoin.total-j.besoin.base};
 const texte=(p,z)=>p.locator(z).innerText();
 const plat=s=>s.replace(/[\u00a0\u202f]/g,' ');
-const tendances=async p=>{await p.click('[data-page=manger]');await p.locator('#manger-journee').waitFor();await p.locator('.manger-choix label',{hasText:'Mes tendances'}).click()};
+const tendances=async p=>{await p.click('[data-page=manger]');await p.locator('#manger-journee').waitFor();await p.locator('#page-manger .segments label',{hasText:'Mes tendances'}).click()};
 
 if(G===1){ // calculs du besoin
  const {p,s}=await ouvrir();
@@ -141,7 +141,7 @@ if(G===3){ // tendances : calculs
 }
 if(G===4){ // Réglages : profil et pesées
  const {p,s}=await ouvrir({donnees:D({}) });
- await p.click('[data-page=manger]');t('invitation',(await texte(p,'#jour-besoin')).includes('remplir ton profil'));
+ await p.click('[data-page=manger]');t('invitation',(await texte(p,'#jour-besoin')).includes('remplis ton profil'));
  await p.locator('#jour-besoin button').click();t('réglages ouverts',await p.locator('#profil-formulaire').isVisible());
  await p.fill('#profil-taille','90');await p.getByRole('button',{name:'Enregistrer mon profil'}).click();t('taille absurde',(await texte(p,'#profil-message')).includes('100 à 250'));
  await p.fill('#profil-taille','180');await p.fill('#profil-naissance','2030-01-01');await p.getByRole('button',{name:'Enregistrer mon profil'}).click();t('naissance future',(await texte(p,'#profil-message')).includes('naissance'));
@@ -173,19 +173,20 @@ const riche=()=>P({plan:longues,pesees:[[80,73.4],[60,72.8],[41,73.1],[30,72.2],
  sorties:[2,4,7,10,12,15,18,21,25].map(n=>sortie('c'+n,avant(n),8,50))});
 if(G===5){ // Ma journée
  const d=riche();d.pesees=[{date:'2026-12-01',kg:72}];d.sorties=[];const {p,s}=await ouvrir({donnees:d});
- await p.click('[data-page=manger]');let x=plat(await texte(p,'#jour-besoin'));
- t('ligne',x.includes("Besoin estimé aujourd'hui : 2 700 à 3 300 kcal, avec ton footing de 40 min."),x);
+ await p.click('[data-page=manger]');let x=plat(await texte(p,'#page-manger'));
+ t('ligne',x.includes('Ton besoin : 2 700 à 3 300'),x);
  t('demain',x.includes('Demain, sortie longue : pense aux glucides.'),x);
- await p.locator('#jour-besoin summary').click();x=plat(await texte(p,'#jour-besoin'));t('calcul',/1 670 kcal, × 1,55/.test(x)&&x.includes('Estimation')&&x.includes('360 à 505 g')&&x.includes('100 à 130 g'),x);
+ await p.click('.jauge');x=plat(await texte(p,'#panneau'));t('avec quel sport',x.includes("Aujourd'hui, avec ton footing de 40 min.")&&x.includes('2 700 à 3 300 kcal'),x);t('calcul',/1 670 kcal, × 1,55/.test(x)&&x.includes('Estimation')&&x.includes('360 à 505 g')&&x.includes('100 à 130 g'),x);
  await p.screenshot({path:T+'/journee.png',fullPage:true});
- t('bouton complet',await p.locator('#jour-complet').getByRole('button',{name:'Journée complète'}).isVisible());
+ await fermer(p);t('bouton complet',await p.locator('#jour-complet').getByRole('button',{name:'Journée complète'}).isVisible());
  await p.locator('#jour-complet button').click();t('marquée',(await donnees(p)).joursComplets.join()===AUJ);
- t('détail resté ouvert',await p.locator('#jour-besoin details').evaluate(e=>e.open));
- await p.locator('#jour-complet').getByRole('button',{name:'Annuler'}).click();t('démarquée',(await donnees(p)).joursComplets.length===0);
- await p.click('#jour-precedent');t('hier',plat(await texte(p,'#jour-besoin')).includes('ce jour-là')&&!(await texte(p,'#jour-besoin')).includes('Demain'));
- t('trois repas',(await texte(p,'#jour-complet')).includes('sont notés'));
+ t('dite marquée',await p.locator('#jour-complet button').getAttribute('aria-pressed')==='true'&&(await texte(p,'#manger-message')).includes('compte dans tes moyennes'));
+ await p.click('.jauge');await p.evaluate(()=>document.dispatchEvent(new Event('foulee:garmin')));t('détail resté ouvert',await p.locator('#panneau').isVisible()&&(await texte(p,'#panneau')).includes('Estimation'));await fermer(p);
+ await p.locator('#jour-complet button').click();t('démarquée',(await donnees(p)).joursComplets.length===0);
+ await p.click('#jour-precedent');await p.click('.jauge');t('hier',(await texte(p,'#panneau')).includes('Lundi 21')&&!(await texte(p,'#jour-besoin')).includes('Demain'));
+ await fermer(p);await p.locator('#jour-complet button').click();t('trois repas',(await texte(p,'#panneau')).includes('sont notés'));await fermer(p);
  // minuit
- await p.click('#jour-suivant');await p.clock.setFixedTime(new Date('2026-12-23T00:01:00+01:00'));await p.click('[data-page=aujourdhui]');await p.click('[data-page=manger]');x=plat(await texte(p,'#jour-besoin'));t('après minuit',x.includes('ta sortie longue de 100 min')||x.includes('sortie longue de'),x);
+ await p.click('#jour-suivant');await p.clock.setFixedTime(new Date('2026-12-23T00:01:00+01:00'));await p.click('[data-page=aujourdhui]');await p.click('[data-page=manger]');await p.click('.jauge');x=plat(await texte(p,'#panneau'));t('après minuit',x.includes('ta sortie longue de 100 min')||x.includes('sortie longue de'),x);
  t('erreurs',!s.erreurs.length,s.erreurs);
 }
 if(G===6){ // Mes tendances
@@ -199,8 +200,8 @@ if(G===6){ // Mes tendances
  const b1=await p.locator('#tendances-calories svg').boundingBox();await p.mouse.move(0,0);
  await p.locator('#tendances-calories svg').click({position:{x:b1.width-70,y:100}});x=plat(await texte(p,'#tendances-calories'));t('détail du jour',x.includes('Déjeuner :')&&x.includes('Besoin estimé :'),x);
  await p.screenshot({path:T+'/detail.png',fullPage:true});
- await p.getByRole('button',{name:'Voir cette journée'}).click();t('va au jour',await p.locator('#manger-journee').isVisible()&&!(await texte(p,'#jour-besoin')).includes('aujourd'));
- await p.locator('.manger-choix label',{hasText:'Mes tendances'}).click();await p.locator('.manger-choix label',{hasText:'30 jours'}).click();
+ await p.getByRole('button',{name:'Voir cette journée'}).click();t('va au jour',await p.locator('#manger-journee').isVisible()&&!(await texte(p,'#jour-titre')).includes('Aujourd'));
+ await p.locator('#page-manger .segments label',{hasText:'Mes tendances'}).click();await p.locator('#page-manger label',{hasText:'30 jours'}).click();
  t('30 barres',await p.locator('#tendances-calories path').count()===30);
  await p.locator('#tendances-calories summary').click();await p.locator('#tendances-calories table').waitFor();t('tableau',await p.locator('#tendances-calories tr').count()===31);await p.locator('#tendances-calories summary').click();
  for(const n of ['1 an','Tout','3 mois']){await p.locator('#tendances-periode-poids label',{hasText:n}).click();t('poids '+n,await p.locator('#tendances-poids .point-course').count()===9)}
@@ -218,14 +219,14 @@ if(G===7){ // tendances sans rien, et proposition de profil
  await p.screenshot({path:T+'/vide.png',fullPage:true});t('erreurs',!s.erreurs.length,s.erreurs);
  const F=props=>({application:'foulee-propositions',version:1,propositions:props}),pp=(profil,x={})=>({id:'p1',creeLe:'2026-12-22T20:00:00+01:00',titre:'Ton profil',profil,...x});
  ({p,s}=await ouvrir({donnees:P({pesees:[{date:AUJ,kg:72}]}),props:F([pp({tailleCm:181,sexe:'homme',activite:'physique',dateNaissance:'1991-06-15',poids:{date:AUJ,kg:71.5}})])}));
- const z='#assistant-cartes';x=plat(await texte(p,z));t('valeurs et remplacements',x.includes('Taille : 181 cm (remplace : 180 cm)')&&x.includes('homme (inchangé)')&&x.includes('15 juin 1991')&&x.includes('71,5 kg (remplace : 72 kg)'),x);
+ const z='#panneau';await lire(p,'Ton profil');x=plat(await texte(p,z));t('valeurs et remplacements',x.includes('Taille : 181 cm (remplace : 180 cm)')&&x.includes('homme (inchangé)')&&x.includes('15 juin 1991')&&x.includes('71,5 kg (remplace : 72 kg)'),x);
  t('rien avant accord',(await donnees(p)).profil.tailleCm===180);await p.screenshot({path:T+'/carte.png'});
  await p.locator(z).getByRole('button',{name:'Accepter'}).click();let d=await donnees(p);t('acceptée',d.profil.tailleCm===181&&d.profil.activite==='physique'&&d.pesees.length===1&&d.pesees[0].kg===71.5,d.profil);t('réponse',(await etat(p)).reponses[0].reponse==='acceptee');
  await p.clock.runFor(601000);await p.waitForTimeout(300);const r=s.envois.filter(e=>e[0]==='/boite/recent').pop();
  t('recent.json',r&&r[1].profil.tailleCm===181&&r[1].pesees[0].kg===71.5&&Array.isArray(r[1].joursComplets)&&r[1].besoins.length===90&&r[1].besoins[89].bas>2000&&r[1].besoins[89].seance===null,r&&Object.keys(r[1]));
- ({p,s}=await ouvrir({donnees:P(),props:F([pp({tailleCm:190})])}));await p.locator(z).getByRole('button',{name:'Refuser'}).click();t('refusée',(await donnees(p)).profil.tailleCm===180&&(await etat(p)).reponses[0].reponse==='refusee');
- const lire=props=>p.evaluate(f=>Boite.verifierPropositions(f).propositions.length,F([pp({tailleCm:180},{id:'bon'}),...props]));
- for(const [n,m] of Object.entries({vide:pp({}),'taille 99':pp({tailleCm:99}),'taille texte':pp({tailleCm:'180'}),'poids 20':pp({poids:{date:AUJ,kg:20}}),'poids sans date':pp({poids:{kg:70}}),'poids null':pp({poids:null}),'clé inconnue':pp({tailleCm:180,imc:20}),'sexe':pp({sexe:'x'}),'__proto__':pp({activite:'toString'}),'date':pp({dateNaissance:'1990-02-30'}),'tableau':pp([]),'avec changements':pp({tailleCm:180},{changements:[{seanceId:'a',action:'passer'}]})}))t('ignorée : '+n,await lire([m])===1);
+ ({p,s}=await ouvrir({donnees:P(),props:F([pp({tailleCm:190})])}));await lire(p,'Ton profil');await p.locator(z).getByRole('button',{name:'Refuser'}).click();t('refusée',(await donnees(p)).profil.tailleCm===180&&(await etat(p)).reponses[0].reponse==='refusee');
+ const valides=props=>p.evaluate(f=>Boite.verifierPropositions(f).propositions.length,F([pp({tailleCm:180},{id:'bon'}),...props]));
+ for(const [n,m] of Object.entries({vide:pp({}),'taille 99':pp({tailleCm:99}),'taille texte':pp({tailleCm:'180'}),'poids 20':pp({poids:{date:AUJ,kg:20}}),'poids sans date':pp({poids:{kg:70}}),'poids null':pp({poids:null}),'clé inconnue':pp({tailleCm:180,imc:20}),'sexe':pp({sexe:'x'}),'__proto__':pp({activite:'toString'}),'date':pp({dateNaissance:'1990-02-30'}),'tableau':pp([]),'avec changements':pp({tailleCm:180},{changements:[{seanceId:'a',action:'passer'}]})}))t('ignorée : '+n,await valides([m])===1);
  t('synonymes',await p.evaluate(f=>JSON.stringify(Boite.verifierPropositions(f).propositions[0].profil),F([pp({sexe:'H',activite:'Debout ou mixte'})]))==='{"sexe":"homme","activite":"mixte"}');
  t('pesée future',await p.evaluate(()=>Boite.essayer({changements:[],profil:{poids:{date:'2026-12-23',kg:70}}},null,[],'2026-12-22').raison!==''));
  t('erreurs',!s.erreurs.length,s.erreurs);
@@ -237,6 +238,6 @@ if(G===8){ // la phrase à l'écran, les exemples, sans connexion
  const e=JSON.parse(fs.readFileSync(R+'/exemples/recent-exemple.json'));t('exemple recent',e.profil&&e.pesees&&e.joursComplets&&e.besoins&&e.besoins[0].bas<e.besoins[0].haut);
  t('erreurs',!s.erreurs.length,s.erreurs);
  ({p,s}=await ouvrir({donnees:P(),sw:true}));await p.evaluate(()=>navigator.serviceWorker.ready);
- const manque=await p.evaluate(async()=>{const c=await caches.open('foulee-v13');const n=[...document.querySelectorAll('script[src]')].map(x=>x.src);const r=[];for(const u of n)if(!await c.match(u))r.push(u);return r});t('tous les scripts en copie',manque.length===0,manque);
+ const manque=await p.evaluate(async()=>{const c=await caches.open('foulee-v14');const n=[...document.querySelectorAll('script[src]')].map(x=>x.src);const r=[];for(const u of n)if(!await c.match(u))r.push(u);return r});t('tous les scripts en copie',manque.length===0,manque);
 }
 });

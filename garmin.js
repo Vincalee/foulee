@@ -420,6 +420,17 @@ const Garmin = (() => {
     return { texte: 'Garmin mis à jour le ' + quand + '.', estErreur: false };
   }
 
+  // Ce qui mérite d'être dit sur les écrans : une erreur, ou une mise à jour de plus de 24 h. Sinon, rien.
+  function probleme() {
+    const etat = lireEtat();
+    if (!etat || enCours || parcours) return '';
+    if (erreurActuelle) return erreurActuelle;
+    const heures = etat.derniereMaj ? (Date.now() - etat.derniereMaj) / 3600000 : 0;
+    if (heures <= 24) return '';
+    const jours = Math.floor(heures / 24);
+    return 'Garmin n\'est pas à jour depuis ' + jours + (jours > 1 ? ' jours.' : ' jour.') + ' Tire l\'écran vers le bas.';
+  }
+
   // --- La partie « Garmin » des Réglages ---
 
   const el = (id) => document.getElementById(id);
@@ -520,7 +531,11 @@ const Garmin = (() => {
     }
   });
 
-  document.addEventListener('foulee:garmin', afficherReglages);
+  el('garmin-actualiser').addEventListener('click', () => actualiser());
+  document.addEventListener('foulee:garmin', () => {
+    el('garmin-actualiser').disabled = Boolean(enCours || parcours);
+    afficherReglages();
+  });
 
   // Après une restauration, on relit les 30 derniers jours pour compléter,
   // et l'historique peut être importé à nouveau.
@@ -541,5 +556,5 @@ const Garmin = (() => {
   window.addEventListener('load', actualiserSiBesoin);
   afficherReglages();
 
-  return { estConnecte, demanderAuRelais, relaisAncien, enMiseAJour: () => Boolean(enCours || parcours), actualiser, propositions, decider, rappelExpiration, resume };
+  return { estConnecte, demanderAuRelais, relaisAncien, enMiseAJour: () => Boolean(enCours || parcours), actualiser, propositions, decider, rappelExpiration, resume, probleme };
 })();

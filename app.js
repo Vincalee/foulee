@@ -1,5 +1,5 @@
 // Navigation entre les onglets et les pages Réglages et Mes objectifs, qui ont une flèche de retour.
-const pages = document.querySelectorAll('.page');
+const pages = document.querySelectorAll('main > .page');
 const onglets = document.querySelectorAll('.onglets button');
 const boutonReglages = document.getElementById('bouton-reglages');
 const boutonRetour = document.getElementById('bouton-retour');
@@ -26,7 +26,9 @@ function afficherPage(nom, enRevenant) {
     }
   });
 
+  // Le bouton Réglages suit l'écran affiché, à côté de son titre.
   boutonReglages.hidden = sousPage;
+  if (!sousPage) document.querySelector('#page-' + nom + ' .tete-actions').append(boutonReglages);
   boutonRetour.hidden = !sousPage;
   window.scrollTo(0, 0);
   document.dispatchEvent(new Event('foulee:page'));

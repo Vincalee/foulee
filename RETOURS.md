@@ -2,6 +2,135 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 23 décembre 2026 — Étape 15 : nouvelle interface, première partie
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+Le relais n'a pas changé : rien à refaire chez Cloudflare. Les données restent en version 9.
+
+### Ce qui a été fait
+
+- **Aujourd'hui, Courir et Manger (Ma journée)** suivent la maquette. Progrès, Réglages et Mes tendances gardent leur contenu.
+- **Les explications** passent dans un panneau qui monte du bas.
+- **Tirer l'écran vers le bas** actualise Garmin et cherche un message de l'assistant.
+- **Aucun calcul et aucune règle du coach n'ont changé.** `coach.js` renvoie seulement en plus la liste des données absentes, pour les « ? » des pastilles.
+
+**Captures, avec des données inventées :** [`maquettes/etape-15/`](maquettes/etape-15/)
+
+### Mots et hauteurs
+
+Mesurés à 414 x 896, avec les mêmes données inventées avant et après. Un écran = 896 px, barre du bas comprise.
+
+| Écran | Audit de la consigne | Avant, données inventées | Maintenant | Cible |
+|---|---|---|---|---|
+| Aujourd'hui | 154 mots, 1,7 écran | 101 mots, 1,6 écran | **33 mots, 1 écran** | 70 mots, 1 écran |
+| Courir | 458 mots, 3,9 écrans | 67 mots, 1,6 écran | **35 mots, 1,1 écran** | Calendrier et liste courte |
+| Manger | 314 mots, 3,3 écrans | 143 mots, 2,4 écrans | **40 mots, 1 écran** | 1 écran |
+
+Mon comptage ignore les nombres et les mots d'une lettre. Il n'est donc pas directement comparable à celui de l'audit. Avec quatre messages de l'assistant, Aujourd'hui tient encore sur un écran.
+
+### Avant → où c'est maintenant
+
+| Avant | Maintenant |
+|---|---|
+| **Aujourd'hui** | |
+| Compte à rebours en phrase | Pastille « J-19 » ; la toucher donne le détail et Mes objectifs |
+| Séance, avis et raisons en phrases | Carte du coach ; la toucher montre tout |
+| Séance de demain | Même panneau, et la semaine en haut |
+| Modifier mes réponses | Panneau du coach |
+| Faire quand même la séance prévue | Panneau du coach |
+| Conseil de voir un médecin | Ligne à part ; la toucher explique pourquoi |
+| Sommeil, Body Battery, variabilité, pas | Quatre tuiles ; les toucher montre 14 jours |
+| Cœur au repos | Tuile Variabilité |
+| Messages de l'assistant ouverts | Une carte repliée, bouton « Lire » |
+| Chercher un message | Tirer l'écran, ou Réglages |
+| Garmin mis à jour, Actualiser | Tirer l'écran, ou Réglages |
+| **Courir** | |
+| J'ai couru | « + » en haut ; gros bouton sans Garmin |
+| Liste de toutes les courses | Calendrier, puis 5 lignes et « Voir les N autres » |
+| Courses des mois passés | Flèches, glissement, ou le titre du mois |
+| Raconte ta sortie | Bulle à droite de la course |
+| C'était ta séance ? | Une ligne, boutons « Non » et « Oui » |
+| **Manger** | |
+| Total du jour et besoin en phrases | Jauge ; la toucher montre le calcul |
+| Protéines, glucides, lipides | Trois barres sous la jauge |
+| Aliments de tous les repas | Toucher un repas |
+| Photo ou note, favori, copier | « … » du repas ouvert |
+| Journée complète | Coche à côté du jour |
+| Nom officiel de l'aliment | Sa fiche, et sous le nom court dans la recherche |
+| Mention de la table de l'Anses | Écran d'ajout et Réglages |
+
+### 40 exemples de noms courts
+
+| Nom officiel | Nom affiché |
+|---|---|
+| Banane, chair sans peau, crue | Banane |
+| Thon, au naturel, appertisé, égoutté | Thon au naturel |
+| Pâtes sèches, standard, crues | Pâtes crues |
+| Fromage blanc, nature, 0% MG | Fromage blanc 0 % |
+| Olive verte, en saumure, égouttée | Olives vertes |
+| Olive noire, en saumure, égouttée | Olives noires |
+| Riz blanc, cuit, sans sel ajouté | Riz blanc cuit |
+| Riz blanc, cru | Riz blanc cru |
+| Pomme de terre, bouillie/cuite à l'eau | Pomme de terre cuite à l'eau |
+| Poulet, filet sans peau grillé/poêlé | Poulet, filet sans peau grillé |
+| Poulet, cuisse, viande et peau rôtie/cuite au four | Poulet, cuisse, viande et peau cuite au four |
+| Oeuf dur | Œuf dur |
+| Oeuf cru | Œuf cru |
+| Pain blanc (par ex. : baguette, boule…) | Pain blanc |
+| Pain complet au seigle, préemballé | Pain complet au seigle |
+| Lait demi-écrémé (aliment moyen) | Lait demi-écrémé |
+| Lait entier (aliment moyen) | Lait entier |
+| Yaourt à la grecque nature, au lait de brebis | Yaourt à la grecque nature au lait de brebis |
+| Emmental de Savoie ou emmenthal de Savoie | Emmental de Savoie |
+| Camembert, sans précision sur le type de lait (pasteurisé ou cru) | Camembert |
+| Beurre de cacahuète ou pâte d'arachide | Beurre de cacahuète |
+| Huile d'olive vierge extra | Huile d'olive vierge extra |
+| Saumon, élevage, cru | Saumon cru |
+| Saumon fumé, aux cinq baies | Saumon fumé aux cinq baies |
+| Cabillaud, cru | Cabillaud cru |
+| Jambon cuit, fumé | Jambon cuit fumé |
+| Boeuf, steak ou bifteck grillé/poêlé | Bœuf, steak ou bifteck grillé |
+| Lentille, bouillie/cuite à l'eau (aliment moyen) | Lentille cuite à l'eau |
+| Pois chiche, bouilli/cuit à l'eau | Pois chiche cuit à l'eau |
+| Haricot vert, cuit | Haricot vert cuit |
+| Carotte, crue | Carotte crue |
+| Carotte, bouillie/cuite à l'eau, croquante | Carotte cuite à l'eau, croquante |
+| Tomate, chair et peau, cuite (aliment moyen) | Tomate cuite |
+| Tomate cerise, crue | Tomate cerise crue |
+| Courgette, chair et peau, cuite | Courgette cuite |
+| Avocat, chair sans peau, sans noyau, cru | Avocat |
+| Pomme, chair et peau, crue | Pomme crue |
+| Orange, chair sans peau, sans pépins, crue | Orange |
+| Chocolat noir 50 % de cacao environ, tablette | Chocolat noir 50 % de cacao environ |
+| Amande, avec peau, sans sel ajouté | Amande |
+
+« Cru » ou « cuit » reste écrit pour tous les aliments où la table le dit. Seules exceptions au nom : cinq fruits (banane, orange, kiwi, clémentine, avocat). « Cru » est alors écrit à côté du poids.
+
+### À relire en priorité : là où la consigne laissait un choix
+
+1. **Les pastilles** : Cœur = variabilité et cœur au repos. Énergie = Body Battery et effort de la veille. Corps = ressenti, douleur et prudence après une douleur.
+2. **Rond du jour** : il prend la couleur du coach. Toujours vert, il aurait contredit une carte rouge.
+3. **Deux courses le même jour** : un seul rond avec « 2 » ; le toucher propose les deux.
+4. **Plus de deux gestes dans trois cas** : le 3e message de l'assistant et les suivants, les actions de « … » si le repas est replié, et déplacer une séance depuis le plan.
+5. **Restent visibles, seulement s'il y en a** : doublons, clé du relais qui expire, brouillons, et « Demain, sortie longue : pense aux glucides ».
+6. **Texte agrandi** : suivi jusqu'à 1,65 fois la taille normale. Au-delà, il ne grandit plus.
+7. **Barre du bas** : son texte grandit un peu seulement, pour que les quatre noms tiennent.
+
+### Ce qui a été contrôlé
+
+- **708 contrôles automatiques, tous réussis** : 315 des étapes 13 et 14, 393 nouveaux. Pour les lancer : [`controles/`](controles/LISEZMOI.md).
+- Les contrôles 13 et 14 ont été adaptés aux nouveaux gestes. Quelques vérifications ont changé de forme avec l'écran.
+- Tous les cas de la liste « À vérifier » sont couverts, dont les couleurs du coach avec et sans alerte, et 375 et 414 px avec texte agrandi.
+
+### Ce qui n'a pas été contrôlé
+
+- **Un vrai iPhone** : le geste pour tirer l'écran, la fluidité et la taille de texte du système ont seulement été simulés.
+- **VoiceOver à l'oreille** : j'ai vérifié que chaque bouton et chaque dessin a un nom.
+- **Le vrai relais, le vrai Garmin et la version en ligne.**
+- **Les contrôles des étapes 5 à 12**, absents du dépôt.
+- Certains noms courts restent longs ou un peu raides, comme « Flocons d'avoine bouillis/cuits à l'eau ». La liste d'exceptions est en haut de [`noms.js`](noms.js).
+
 ## 22 décembre 2026 — Étape 14 : mes tendances et mon besoin en calories
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/

@@ -167,7 +167,11 @@ const AlimentEcran = (() => {
     const bouton = creerBouton('', '', () => ouvrirPoids(aliment, null));
     const infos = creer('span', 'aliment-infos');
     infos.append(...creerMarques(aliment), creer('span', '', ecrireKcal(aliment.pour100[0]) + ' pour 100 g' + (precision ? ' · ' + precision : '')));
-    bouton.append(creer('span', 'aliment-nom', aliment.nom), infos);
+    // Deux aliments proches peuvent avoir le même nom court : ici, le nom officiel suit.
+    const court = Noms.ecrire(aliment);
+    bouton.append(creer('span', 'aliment-nom', court));
+    if (court.toLowerCase() !== aliment.nom.toLowerCase()) bouton.append(creer('span', 'nom-officiel', aliment.nom));
+    bouton.append(infos);
     ligne.append(bouton);
     return ligne;
   }
@@ -328,7 +332,7 @@ const AlimentEcran = (() => {
     uniteModifiee = modifiee;
     el('unite-titre').textContent = modifiee ? 'Mon poids pour une unité' : 'Créer une unité';
     el('unite-aide').textContent = !modifiee || modifiee.source === 'creee'
-      ? 'Pour « ' + choisi.nom + ' ».'
+      ? 'Pour « ' + Noms.ecrire(choisi) + ' ».'
       : 'Unité : ' + modifiee.nom + '. Ton poids servira partout où cette unité est proposée.';
     el('unite-nom-champ').hidden = Boolean(modifiee) && modifiee.source !== 'creee';
     el('unite-nom').value = modifiee ? modifiee.nom : '';
@@ -436,7 +440,7 @@ const AlimentEcran = (() => {
     }
     const ligne = { id: Repas.nouvelId(), source: choisi.source, ref: choisi.ref, nom: choisi.nom, ...quantite, pour100: choisi.pour100 };
     if (changer((liste) => Repas.ajouterLignes(liste, lieu.date, lieu.moment, [ligne]), 'Ajouté.', 'poids-erreur')) {
-      fermerPoids(ligne.nom + ', ' + Portions.ecrireLigne(ligne) + ' : ' + ecrireKcal(Aliments.calculer(ligne)[0]) + '.');
+      fermerPoids(Noms.ecrire(ligne) + ', ' + Portions.ecrireLigne(ligne) + ' : ' + ecrireKcal(Aliments.calculer(ligne)[0]) + '.');
     }
   });
 
@@ -677,7 +681,7 @@ const AlimentEcran = (() => {
     corrige = null;
     lignesFavori = Repas.copierLignes(Repas.dansPartie(Stockage.lire().repas, date, moment));
     el('favori-nom').value = '';
-    el('favori-lignes').replaceChildren(...lignesFavori.map((l) => creer('li', '', l.nom + (l.source === 'calories' ? ', ' + ecrireKcal(l.kcal) : ', ' + Portions.ecrireLigne(l)))));
+    el('favori-lignes').replaceChildren(...lignesFavori.map((l) => creer('li', '', Noms.ecrire(l) + (l.source === 'calories' ? ', ' + ecrireKcal(l.kcal) : ', ' + Portions.ecrireLigne(l)))));
     el('favori-erreur').textContent = '';
     montrerVue('favori');
     el('favori-titre').focus({ preventScroll: true });

@@ -29,16 +29,10 @@ const PlanEcran = (() => {
   // --- La course du jour est-elle la séance ? ---
 
   function creerProposition(seance, sortie, apres) {
-    const carte = creer('div', 'brouillon');
-    const chiffres = [
-      sortie.distanceKm ? Activites.formaterDistance(sortie.distanceKm) : null,
-      sortie.dureeSec ? Activites.formaterDuree(sortie.dureeSec) : null
-    ].filter(Boolean).join(' en ');
-    carte.append(
-      creer('p', 'doublon-titre', 'C\'était ta séance ?'),
-      creer('p', '', 'Prévu : ' + seance.titre),
-      creer('p', '', 'Couru : ' + (chiffres || 'sortie sans chiffres') + (sortie.heure ? ', à ' + sortie.heure : ''))
-    );
+    const carte = creer('div', 'brouillon question-seance');
+    const chiffres = sortie.distanceKm ? Activites.formaterDistance(sortie.distanceKm) : sortie.dureeSec ? Activites.formaterHeures(sortie.dureeSec) : '';
+    const question = creer('p', '', 'C\'était ta séance ?');
+    question.append(creer('span', 'precision', [seance.titre, chiffres ? chiffres + ' courus' : ''].filter(Boolean).join(' · ')));
     const erreur = creer('p', 'message erreur');
     const repondre = (action) => () => {
       try {
@@ -50,14 +44,15 @@ const PlanEcran = (() => {
       }
     };
     const boutons = creer('div', 'boutons');
-    boutons.append(creerBouton('bouton-secondaire', 'Non', repondre('refuser')), creerBouton('bouton-secondaire', 'Oui, faite', repondre('faire')));
-    carte.append(boutons, erreur);
+    boutons.append(creerBouton('bouton-secondaire', 'Non', repondre('refuser')), creerBouton('bouton-secondaire', 'Oui', repondre('faire')));
+    carte.append(question, boutons, erreur);
     return carte;
   }
 
   // --- La semaine ---
 
   function afficherSemaine() {
+    const donnees = Stockage.lire();
     const { plan, seances, sorties } = lirePlan();
     el('plan-vide').hidden = Boolean(plan);
     el('plan-semaine').hidden = !plan;
@@ -84,31 +79,34 @@ const PlanEcran = (() => {
       .map(([a, b]) => creer('p', 'message attention', '⚠︎ Deux séances exigeantes se suivent : « ' + a.titre + ' » et « ' + b.titre + ' ».')));
 
     const propositions = Plan.proposerSorties(seances, sorties);
+    const lireJour = Semaine.preparer(donnees, Outils.dateDuJour());
     const jours = [];
     for (let i = 0; i < 7; i++) {
-      const date = Outils.decalerDate(debut, i);
-      jours.push(creerJour(date, seances.filter((s) => s.date === date), propositions));
+      jours.push(creerJour(lireJour(Outils.decalerDate(debut, i)), propositions));
     }
     el('plan-jours').replaceChildren(...jours);
   }
 
-  function creerJour(date, seances, propositions) {
-    const ligne = creer('li', date === Outils.dateDuJour() ? 'jour-actuel' : '');
-    const nom = formaterDate(date) + (date === Outils.dateDuJour() ? ' · aujourd\'hui' : '');
-    if (!seances.length) {
-      ligne.append(creer('p', 'sortie-date', nom), creer('p', 'plan-repos', 'Repos'));
-      return ligne;
-    }
-    ligne.append(creer('p', 'sortie-date', nom));
+  function creerJour(jour, propositions) {
+    const { date, seances } = jour;
+    const present = date === Outils.dateDuJour();
+    const ligne = creer('li', present ? 'plan-jour jour-present' : 'plan-jour');
+    const contenu = creer('div', 'plan-seances');
+    ligne.append(Semaine.creerRond(jour), contenu);
+    contenu.append(creer('p', 'plan-date', Outils.formaterCourt(date) + (present ? ' · aujourd\'hui' : '')));
+    if (!seances.length) contenu.append(creer('p', 'plan-repos', 'Repos'));
     seances.forEach((s) => {
       const bouton = creerBouton(s.etat === 'passee' ? 'seance-passee' : '', undefined, () => ouvrirSeance(s.id));
-      bouton.append(creer('span', 'sortie-titre', s.titre));
-      const infos = [Plan.GENRES[s.genre], Plan.resumer(s)].filter(Boolean).join(' · ');
-      bouton.append(creer('span', 'sortie-infos', infos));
-      const etat = [decrireEtat(s), s.date !== s.jourPrevu ? 'déplacée, prévue ' + Outils.formaterJour(s.jourPrevu, true) : ''].filter(Boolean).join(' · ');
+      const textes = creer('span', 'course-textes');
+      textes.append(creer('b', '', s.titre));
+      const infos = [Plan.resumer(s), s.date !== s.jourPrevu ? 'déplacée, prévue ' + Outils.formaterJour(s.jourPrevu, true) : ''].filter(Boolean).join(' · ');
+      if (infos) textes.append(creer('span', '', infos));
+      bouton.append(textes);
+      const etat = decrireEtat(s);
       if (etat) bouton.append(creer('span', s.etat === 'faite' ? 'seance-etat faite' : 'seance-etat', etat));
-      ligne.append(bouton);
-      if (propositions.has(s.id)) ligne.append(creerProposition(s, propositions.get(s.id), () => {}));
+      bouton.append(Icones.creer('suivant'));
+      contenu.append(bouton);
+      if (propositions.has(s.id)) contenu.append(creerProposition(s, propositions.get(s.id), () => {}));
     });
     return ligne;
   }
@@ -261,5 +259,5 @@ const PlanEcran = (() => {
   });
   document.querySelector('.onglets [data-page="courir"]').addEventListener('click', () => { semaineAffichee = null; });
 
-  return { afficherSemaine, creerProposition, decrirePlan, confirmerPlan };
+  return { afficherSemaine, ouvrirSeance, creerProposition, decrirePlan, confirmerPlan };
 })();

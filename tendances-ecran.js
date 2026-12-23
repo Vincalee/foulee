@@ -12,7 +12,6 @@ const TendancesEcran = (() => {
   let mode = 'journee';
   let nombre = 7;
   let periodePoids = 'trois';
-  let besoinOuvert = false;
   const choisis = { calories: null, prevu: null, poids: null, proteines: null, glucides: null, lipides: null };
 
   const majuscule = (texte) => texte.charAt(0).toUpperCase() + texte.slice(1);
@@ -45,65 +44,103 @@ const TendancesEcran = (() => {
     return 'Repos ou séance courte';
   }
 
-  function creerBesoin(jour, donnees) {
-    const aujourdhui = jour.date === dateDuJour();
+  // Le calcul du besoin, dans le panneau.
+  function creerCalcul(jour, donnees) {
     const { besoin } = jour;
+    const lignes = creer('dl', 'chiffres');
+    const { activite } = donnees.profil;
+    lignes.append(
+      creerLigne('Ta journée, sans le sport', environ(besoin.base), 'Au repos ' + environ(besoin.repos) + ', ×\u00a0' + Besoin.REGLAGES.activite[activite].toLocaleString('fr-FR')),
+      ...besoin.sport.map((e) => creerLigne(majuscule(e.texte.replace(/^(ton|ta) /, '')), e.kcal === null ? 'Non comptée' : '+ ' + environ(e.kcal),
+        (e.faite ? 'Faite' : 'Prévue') + (e.kcal === null ? ', sans donnée pour l\'estimer' : e.estime ? ', ' + Plan.formaterKm(e.km) + ' environ' : ''))),
+      creerLigne('Estimation', ecrireFourchette(besoin, 'kcal'), environ(besoin.total) + ', à 10 % près'),
+      creerLigne('Glucides', ecrireFourchette(jour.glucides, 'g'), expliquerGlucides(jour)),
+      creerLigne('Protéines', ecrireFourchette(jour.proteines, 'g'), 'Tous les jours')
+    );
+    return ['Besoin estimé', [
+      creer('p', 'fort', (jour.date === dateDuJour() ? 'Aujourd\'hui' : jourCourt(jour.date)) + (besoin.sport.length ? ', avec ' + Besoin.decrireSport(besoin.sport) : ', jour de repos') + '.'),
+      lignes,
+      creer('p', 'aide', 'Estimation pour garder ton poids, calculée avec ' + ProfilEcran.enKg(jour.kg) + '. Formule de Mifflin-St Jeor (1990). Repères : ACSM (2016) et ISSN (2017). Ce sont des ordres de grandeur, pas un avis médical.'),
+      creer('p', 'aide', 'La zone grise montre ton besoin sur la jauge, et tes repères de protéines et de glucides sur les barres. Les lipides n\'ont pas de repère.')
+    ]];
+  }
+
+  // La dernière jauge montrée : elle ne s'anime que si son chiffre ou son jour a changé.
+  let derniereJauge = '';
+
+  function creerTotal(jour, total, donnees) {
+    const { besoin } = jour;
+    const chiffre = Math.round(total.kcal.valeur).toLocaleString('fr-FR');
+    const sous = total.vide ? 'kcal notées' : total.kcal.inconnus.length ? 'kcal, au moins' : 'kcal';
     const contenu = [];
     if (besoin) {
-      const details = creer('details', 'besoin-detail');
-      details.open = besoinOuvert;
-      details.addEventListener('toggle', () => { besoinOuvert = details.open; });
-      const lignes = creer('dl', 'chiffres');
-      const { activite } = donnees.profil;
-      lignes.append(
-        creerLigne('Ta journée, sans le sport', environ(besoin.base), 'Au repos ' + environ(besoin.repos) + ', ×\u00a0' + Besoin.REGLAGES.activite[activite].toLocaleString('fr-FR')),
-        ...besoin.sport.map((e) => creerLigne(majuscule(e.texte.replace(/^(ton|ta) /, '')), e.kcal === null ? 'Non comptée' : '+ ' + environ(e.kcal),
-          (e.faite ? 'Faite' : 'Prévue') + (e.kcal === null ? ', sans donnée pour l\'estimer' : e.estime ? ', ' + Plan.formaterKm(e.km) + ' environ' : ''))),
-        creerLigne('Estimation', ecrireFourchette(besoin, 'kcal'), environ(besoin.total) + ', à 10 % près'),
-        creerLigne('Glucides', ecrireFourchette(jour.glucides, 'g'), expliquerGlucides(jour)),
-        creerLigne('Protéines', ecrireFourchette(jour.proteines, 'g'), 'Tous les jours')
-      );
-      details.append(
-        creer('summary', '', 'Besoin estimé ' + (aujourdhui ? 'aujourd\'hui' : 'ce jour-là') + ' : ' + ecrireFourchette(besoin, 'kcal')
-          + (besoin.sport.length ? ', avec ' + Besoin.decrireSport(besoin.sport) : ', jour de repos') + '.'),
-        lignes,
-        creer('p', 'aide', 'Estimation pour garder ton poids, calculée avec ' + ProfilEcran.enKg(jour.kg) + '. Formule de Mifflin-St Jeor (1990). Repères : ACSM (2016) et ISSN (2017). Ce sont des ordres de grandeur, pas un avis médical.')
-      );
-      contenu.push(details);
-    } else if (aujourdhui) {
-      const manque = !Besoin.profilComplet(donnees.profil) ? 'remplir ton profil' : 'noter ton poids';
-      contenu.push(creerBouton('bouton-texte', 'Pour voir ton besoin estimé : ' + manque, ProfilEcran.ouvrir));
+      const cle = jour.date + chiffre;
+      const jauge = creerBouton('jauge', undefined, () => Panneau.ouvrir('besoin', ...creerCalcul(jour, donnees)));
+      jauge.setAttribute('aria-label', (total.vide ? 'Rien de compté' : Aliments.ecrireTotal(total.kcal, 'kcal')) + '. Besoin estimé : ' + ecrireFourchette(besoin, 'kcal') + '. Voir le calcul');
+      const legende = creer('span', 'jauge-besoin');
+      legende.append(creer('span', 'cle-zone'), 'Ton besoin : ' + ecrireFourchette(besoin, '').trim());
+      jauge.append(Jauge.dessinerArc(total.kcal.valeur, sous, besoin, cle !== derniereJauge), legende);
+      derniereJauge = cle;
+      contenu.push(jauge);
+      Panneau.actualiser('besoin', ...creerCalcul(jour, donnees));
+    } else {
+      const seul = creer('p', 'chiffre-seul', chiffre);
+      seul.append(' ', creer('small', '', sous));
+      contenu.push(seul);
+      if (Panneau.montre('besoin')) Panneau.fermer();
+    }
+    if (besoin || !total.vide) contenu.push(Jauge.creerBarres(total, { proteines: jour.proteines, glucides: jour.glucides }, besoin));
+    return contenu;
+  }
+
+  function creerRappels(jour, total, donnees) {
+    const aujourdhui = jour.date === dateDuJour();
+    const contenu = [];
+    if (total.nonComptes) contenu.push(creer('p', 'aide', total.nonComptes === 1 ? 'Un repas noté sans calories n\'est pas compté.' : total.nonComptes + ' repas notés sans calories ne sont pas comptés.'));
+    if (aujourdhui && !jour.besoin) {
+      contenu.push(creerBouton('bouton-texte', 'Voir ton besoin : ' + (!Besoin.profilComplet(donnees.profil) ? 'remplis ton profil' : 'note ton poids'), ProfilEcran.ouvrir));
     }
     if (aujourdhui && jour.lendemain) contenu.push(creer('p', 'veille', 'Demain, ' + jour.lendemain.nom.replace(/^(ton|ta) /, '') + ' : pense aux glucides.'));
     return contenu;
   }
 
+  // La petite coche à côté du jour. Allumée toute seule quand les trois repas sont notés.
   function creerComplet(jour) {
     if (!jour.mange) return [];
-    if (jour.troisRepas) return [creer('p', 'aide', '✓ Journée complète : petit-déjeuner, déjeuner et dîner sont notés.')];
-    const marquer = (complet) => () => {
-      try {
-        Stockage.marquerJour(jour.date, complet);
-      } catch (erreur) {
-        el('jour-complet').replaceChildren(creer('p', 'message erreur', erreur.message));
+    const bouton = creerBouton('bouton-icone coche-jour', undefined, () => {
+      if (jour.troisRepas) {
+        Panneau.ouvrir('complet', 'Journée complète', [creer('p', '', 'Petit-déjeuner, déjeuner et dîner sont notés : ce jour compte dans tes moyennes.')]);
         return;
       }
+      const zone = el('manger-message');
+      zone.classList.remove('erreur');
+      try {
+        Stockage.marquerJour(jour.date, !jour.marque);
+      } catch (erreur) {
+        zone.classList.add('erreur');
+        zone.textContent = erreur.message;
+        return;
+      }
+      zone.textContent = jour.marque ? 'Ce jour n\'est plus marqué complet.' : 'Journée complète : ce jour compte dans tes moyennes.';
       document.dispatchEvent(new Event('foulee:profil'));
-    };
-    if (jour.marque) {
-      const ligne = creer('div', 'garmin');
-      ligne.append(creer('p', 'aide', '✓ Journée complète'), creerBouton('bouton-texte', 'Annuler', marquer(false)));
-      return [ligne];
-    }
-    return [creerBouton('bouton-secondaire', 'Journée complète', marquer(true)), creer('p', 'aide', 'À toucher quand tu as tout noté. Seuls les jours complets comptent dans tes moyennes.')];
+      const nouveau = el('jour-complet').querySelector('button');
+      if (nouveau) nouveau.focus({ preventScroll: true });
+    });
+    bouton.setAttribute('aria-label', 'Journée complète');
+    bouton.setAttribute('aria-pressed', String(jour.complet));
+    const rond = creer('span', 'rond');
+    rond.append(Icones.creer('coche'));
+    bouton.append(rond);
+    return [bouton];
   }
 
   // Appelé par manger.js, à chaque affichage de la journée.
-  function afficherJour(date) {
+  function afficherJour(date, total) {
     const donnees = Stockage.lire();
     const calcul = Besoin.preparer(donnees, dateDuJour());
     const jour = Tendances.listerJours(donnees, calcul, date, 1)[0];
-    el('jour-besoin').replaceChildren(...creerBesoin(jour, donnees));
+    el('jour-total').replaceChildren(...creerTotal(jour, total, donnees));
+    el('jour-besoin').replaceChildren(...creerRappels(jour, total, donnees));
     el('jour-complet').replaceChildren(...creerComplet(jour));
     if (mode === 'tendances') afficher();
   }

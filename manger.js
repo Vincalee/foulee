@@ -11,6 +11,7 @@
   const formulaire = vues.formulaire;
   const champs = { texte: el('repas-texte'), date: el('repas-date'), heure: el('repas-heure'), calories: el('repas-calories') };
 
+  let repasDeplie = null;      // le repas ouvert dans la journée : « dejeuner »…
   let jourAffiche = null;      // null veut dire « aujourd'hui », même si minuit passe
   let repasOuvert = null;      // le repas affiché en détail
   let repasModifie = null;     // le repas en cours de modification, ou null pour un nouveau
@@ -63,10 +64,9 @@
     try {
       const repas = Stockage.listerRepas(date);
       const veille = Stockage.listerRepas(Outils.decalerDate(date, -1));
-      afficherTotal(Aliments.totaliser(repas));
       el('jour-parties').replaceChildren(...Object.keys(MOMENTS).map((moment) => creerPartie(date, moment,
         Repas.dansPartie(repas, date, moment), Repas.dansPartie(veille, Outils.decalerDate(date, -1), moment))));
-      TendancesEcran.afficherJour(date);
+      TendancesEcran.afficherJour(date, Aliments.totaliser(repas));
     } catch (erreur) {
       el('jour-total').replaceChildren();
       ['jour-parties', 'jour-besoin', 'jour-complet'].forEach((id) => el(id).replaceChildren());
@@ -74,70 +74,97 @@
     }
   }
 
-  function creerMacros(total) {
-    const ligne = creer('dl', 'macros');
-    ligne.append(...MACROS.map((n) => {
-      const bloc = creer('div');
-      const nom = Aliments.NOMS[n];
-      bloc.append(creer('dt', '', nom.charAt(0).toUpperCase() + nom.slice(1)), creer('dd', '', Aliments.ecrireTotal(total[n], n)));
-      return bloc;
-    }));
-    return ligne;
-  }
-
-  function afficherTotal(total) {
-    const contenu = [creer('p', 'grand-chiffre', total.vide ? 'Rien de compté' : Aliments.ecrireTotal(total.kcal, 'kcal'))];
-    if (!total.vide) contenu.push(creerMacros(total));
-    if (total.nonComptes) {
-      contenu.push(creer('p', 'aide', total.nonComptes === 1 ? 'Un repas noté sans calories n\'est pas compté.' : total.nonComptes + ' repas notés sans calories ne sont pas comptés.'));
-    }
-    el('jour-total').replaceChildren(...contenu);
-  }
-
   // « Pizza au restaurant : protéines, glucides, lipides inconnus. »
-  function decrireInconnus(total) {
+  function decrireInconnus(total, noms) {
     const parAliment = new Map();
     MACROS.forEach((n) => total[n].inconnus.forEach((nom) => parAliment.set(nom, [...(parAliment.get(nom) || []), Aliments.NOMS[n]])));
-    return [...parAliment].map(([nom, valeurs]) => nom + ' : ' + valeurs.join(', ') + (valeurs.length === 1 && valeurs[0] === 'protéines' ? ' inconnues.' : ' inconnus.'));
+    return [...parAliment].map(([nom, valeurs]) => (noms.get(nom) || nom) + ' : ' + valeurs.join(', ') + (valeurs.length === 1 && valeurs[0] === 'protéines' ? ' inconnues.' : ' inconnus.'));
   }
 
+  // Un repas : une ligne repliée. Un seul est ouvert à la fois.
   function creerPartie(date, moment, repas, veille) {
-    const carte = creer('section', 'carte partie');
     const total = Aliments.totaliser(repas);
+    const lignes = repas.flatMap((r) => (r.aliments || []).map((ligne) => ({ repas: r, ligne })));
+    const notes = repas.filter((r) => r.texte || r.photoId || aDesCalories(r));
+    const vide = !lignes.length && !notes.length;
+    const ouvert = repasDeplie === moment;
+    const partie = creer('section', 'partie');
+    partie.dataset.moment = moment;
+
     const entete = creer('div', 'partie-entete');
-    const titre = creer('h2', '', MOMENTS[moment]);
-    titre.id = 'partie-' + moment;
-    carte.setAttribute('aria-labelledby', titre.id);
-    entete.append(titre);
-    if (!total.vide) entete.append(creer('p', 'partie-total', Aliments.ecrireTotal(total.kcal, 'kcal')));
-    carte.append(entete);
+    const bouton = creerBouton('partie-ouvrir', undefined, () => {
+      repasDeplie = ouvert ? null : moment;
+      afficherJour();
+      el('partie-' + moment).focus({ preventScroll: true });
+    });
+    bouton.id = 'partie-' + moment;
+    bouton.setAttribute('aria-expanded', String(ouvert));
+    const icone = creer('span', vide ? 'case-icone' : 'case-icone case-remplie');
+    icone.append(Icones.creer(moment));
+    const textes = creer('span', 'course-textes');
+    const apercu = [...lignes.slice(0, 4).map(({ ligne }) => Noms.ecrire(ligne)), ...notes.map((r) => r.texte || 'Photo')].join(', ');
+    textes.append(creer('b', '', MOMENTS[moment]), creer('span', '', vide ? 'Rien de noté' : apercu));
+    bouton.append(icone, textes);
+    if (!total.vide) {
+      const kcal = creer('span', 'partie-total', (total.kcal.inconnus.length ? '≥ ' : '') + Math.round(total.kcal.valeur).toLocaleString('fr-FR'));
+      kcal.append(' ', creer('small', '', 'kcal'));
+      bouton.append(kcal);
+    }
+    entete.append(bouton);
+    if (vide) {
+      const ajouter = creerBouton('bouton-icone bouton-plus', undefined, () => commencerAjout(date, moment));
+      ajouter.setAttribute('aria-label', 'Ajouter un aliment, ' + MOMENTS[moment].toLowerCase());
+      ajouter.append(Icones.creer('plus'));
+      entete.append(ajouter);
+    } else bouton.append(Icones.creer(ouvert ? 'bas' : 'suivant'));
+    partie.append(entete);
+    if (!ouvert) return partie;
 
-    const lignes = repas.flatMap((r) => (r.aliments || []).map((l) => creerLigne(r, l)));
-    const notes = repas.filter((r) => r.texte || r.photoId || aDesCalories(r)).map(creerNote);
-    if (!total.vide) carte.append(creerMacros(total));
-    if (lignes.length || notes.length) {
+    const contenu = creer('div', 'partie-contenu');
+    if (!vide) {
       const liste = creer('ul', 'lignes');
-      liste.append(...lignes, ...notes);
-      carte.append(liste);
+      liste.append(...lignes.map((l) => creerLigne(l.repas, l.ligne)), ...notes.map(creerNote));
+      contenu.append(liste);
     }
-    carte.append(...decrireInconnus(total).map((t) => creer('p', 'aide', t)));
+    if (!total.vide) contenu.append(Jauge.creerBarres(total));
+    const noms = new Map(lignes.map(({ ligne }) => [ligne.nom, Noms.ecrire(ligne)]));
+    contenu.append(...decrireInconnus(total, noms).map((t) => creer('p', 'aide', t)));
 
-    carte.append(creerBouton('bouton-secondaire bouton-carte', 'Ajouter un aliment', () => AlimentEcran.ouvrir(date, moment)));
-    const autres = creer('div', 'partie-autres');
-    autres.append(creerBouton('bouton-texte', 'Photo ou note', () => commencer(null, { date, moment })));
-    if (!total.vide) autres.append(creerBouton('bouton-texte', 'Garder en favori', () => AlimentEcran.garderEnFavori(date, moment)));
+    // Les autres actions : dans « … » pour un repas rempli, directement là pour un repas vide.
+    const autres = [['Photo ou note', () => commencer(null, { date, moment })]];
+    if (!total.vide) autres.push(['Garder en favori', () => AlimentEcran.garderEnFavori(date, moment)]);
     if (veille.some((r) => (r.aliments && r.aliments.length) || r.calories)) {
-      autres.append(creerBouton('bouton-texte', 'Copier depuis ' + (date === Outils.dateDuJour() ? 'hier' : 'la veille'), () => AlimentEcran.copierDepuisHier(date, moment)));
+      autres.push(['Copier depuis ' + (date === Outils.dateDuJour() ? 'hier' : 'la veille'), () => AlimentEcran.copierDepuisHier(date, moment)]);
     }
-    carte.append(autres);
-    return carte;
+    const boutons = creer('div', 'partie-boutons');
+    boutons.append(creerBouton('bouton-secondaire', 'Ajouter un aliment', () => commencerAjout(date, moment)));
+    if (vide) {
+      contenu.append(boutons, ...autres.map(([nom, action]) => creerBouton('bouton-texte', nom, action)));
+    } else {
+      const plus = creerBouton('bouton-secondaire bouton-points', undefined, () => {
+        const pile = creer('div', 'pile');
+        pile.append(...autres.map(([nom, action]) => creerBouton('bouton-secondaire', nom, () => { Panneau.fermer(); action(); })));
+        Panneau.ouvrir('repas-actions', MOMENTS[moment], [pile]);
+      });
+      plus.setAttribute('aria-label', 'Autres actions, ' + MOMENTS[moment].toLowerCase());
+      plus.append(Icones.creer('points'));
+      boutons.append(plus);
+      contenu.append(boutons);
+    }
+    partie.append(contenu);
+    return partie;
+  }
+
+  function commencerAjout(date, moment) {
+    repasDeplie = moment; // au retour, le repas est ouvert
+    AlimentEcran.ouvrir(date, moment);
   }
 
   function creerLigne(repas, ligne) {
     const bouton = creerBouton('', '', () => AlimentEcran.corriger(repas, ligne));
     const infos = [ligne.source === 'calories' ? 'Calories seulement' : Portions.ecrireLigne(ligne), ligne.source === 'calories' ? '' : Aliments.trouverCuisson(ligne.nom)];
     const textes = creer('span');
-    textes.append(creer('span', 'aliment-nom', ligne.nom), creer('span', 'aliment-infos', infos.filter(Boolean).join(' · ')));
+    textes.append(creer('span', 'aliment-nom', Noms.ecrire(ligne)), creer('span', 'aliment-infos', infos.filter(Boolean).join(' · ')));
     bouton.append(textes, creer('span', 'ligne-kcal', ecrireKcal(Aliments.calculer(ligne)[0])));
     const element = creer('li');
     element.append(bouton);
@@ -165,6 +192,7 @@
   function changerJour(decalage) {
     const nouveau = Outils.decalerDate(jour(), decalage);
     jourAffiche = nouveau >= Outils.dateDuJour() ? null : nouveau;
+    repasDeplie = null;
     AlimentEcran.fermerAnnulation();
     el('manger-message').textContent = '';
     afficherJour();

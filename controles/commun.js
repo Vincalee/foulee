@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 const R=path.join(__dirname,'..'),T=process.env.CAPTURES||fs.mkdtempSync(path.join(require('os').tmpdir(),'foulee-'));
 const srv=http.createServer((q,r)=>{let p=path.join(R,decodeURI(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';
  try{const b=fs.readFileSync(p);r.setHeader('Content-Type',{'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'}[path.extname(p)]||'application/octet-stream');r.end(b)}catch(e){r.statusCode=404;r.end()}});
-const G=Number(process.argv[2]),PORT=(require.main.filename.includes('14')?8160:8130)+G;let ok=0,ko=0;const t=(n,c,x)=>{c?ok++:(ko++,console.log('ECHEC',n,x===undefined?'':JSON.stringify(x)))};
+const G=Number(process.argv[2]),PORT=8130+30*['13','14','15'].findIndex(e=>require.main.filename.includes('etape-'+e))+G;let ok=0,ko=0;const t=(n,c,x)=>{c?ok++:(ko++,console.log('ECHEC',n,x===undefined?'':JSON.stringify(x)))};
 
 module.exports=async(essais)=>{
 let b;
@@ -34,7 +34,22 @@ async function ouvrir(o={}){
  return {p,s,c};}
 const donnees=p=>p.evaluate(()=>Stockage.lire());
 const etat=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('foulee-assistant')));
-await essais({b,t,G,R,T,PORT,ouvrir,donnees,etat,exemple,plan});
+// --- Les messages de l'assistant, repliés depuis l'étape 15 ---
+const fermer=async p=>{if(await p.locator('#panneau').isVisible())await p.click('#panneau-fermer')};
+// Combien de messages attendent dans cette zone.
+const compter=async(p,zone='#assistant-cartes')=>{await fermer(p);if(!await p.locator(zone+' .message-replie').count())return 0;
+ const n=p.locator(zone+' .message-nombre');return await n.count()?Number((await n.innerText()).match(/sur (\d+)/)[1]):1};
+// Ouvre le message voulu : un titre, l'identifiant d'un repas, ou le premier.
+const lire=async(p,voulu,zone='#assistant-cartes')=>{const total=await compter(p,zone);
+ for(let i=0;i<total;i++){await p.locator(zone+' .bouton-lire').click();
+  if(!voulu||await p.innerText('#panneau-titre')===voulu||await p.locator(`#repas-message [data-id="${voulu}"]`).count())return true;
+  await fermer(p);if(total>1)await p.locator(zone+' .message-nombre').click()}
+ return false};
+// « Chercher un message », dans les Réglages. Renvoie la réponse et revient à l'écran d'avant.
+const chercher=async(p,attente=250)=>{await fermer(p);await p.click('#bouton-reglages');await p.locator('.boite-recherche button').waitFor();await p.evaluate(()=>document.querySelector('.boite-recherche button').click());
+ await p.waitForTimeout(attente);
+ const x=await p.locator('.boite-recherche p').innerText();await p.click('#bouton-retour');return x};
+await essais({fermer,compter,lire,chercher,b,t,G,R,T,PORT,ouvrir,donnees,etat,exemple,plan});
 }catch(e){ko++;console.log('ECHEC interrompu',e.message)}
 console.log('groupe',G,ok+' réussis, '+ko+' échecs');if(b)await b.close();srv.close();process.exitCode=ko?1:0;
 };
