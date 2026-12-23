@@ -2,6 +2,82 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 15 — 23 décembre 2026 — Nouvelle interface, première partie
+
+**Statut : à faire**
+
+### Retour sur l'étape 14
+
+- Essayé avec le profil, les courses et le plan de Vincent, en local : besoin, tendances et poids sont justes. **Tes 12 choix sont validés.** Très bonne idée, le dossier `controles`.
+
+### Le but
+
+Vincent trouve qu'il y a trop de texte. Audit fait sur des captures de 414 x 896, avec ses vraies données :
+
+| Écran | Aujourd'hui | Problème principal | Cible |
+|---|---|---|---|
+| Aujourd'hui | 154 mots, 1,7 écran | La décision est noyée. « Pas de douleur » et « parle à un médecin » se contredisent côte à côte. | 1 écran, 70 mots |
+| Courir | 458 mots, 3,9 écrans | Une liste de dates sans rien de visuel. « Raconte ta sortie » répété. | Calendrier et liste courte |
+| Manger | 314 mots, 3,3 écrans | Tous les aliments ouverts, 4 actions répétées par repas, noms techniques. | 1 écran, repas repliés |
+
+**La maquette est dans `maquettes/nouvelle-interface.html`**, avec des données inventées. Ouvre-la à 414 px par écran et suis sa mise en page, ses tailles et ses couleurs. Elle montre 5 écrans : **cette étape ne construit que Aujourd'hui, Courir et Manger (Ma journée)**. Progrès, Réglages et Mes tendances viendront après l'essai de Vincent. **Aucun calcul, aucune donnée et aucune règle du coach ne changent.**
+
+### Les règles, partout
+
+1. **Une chose importante par écran**, visible sans défiler. Le chiffre d'abord, le mot après.
+2. **Pas de phrase si une icône, une jauge ou un chiffre suffit.** Les explications passent derrière un appui, dans un panneau qui monte du bas.
+3. **Rien n'est supprimé** : chaque information et chaque action reste accessible en deux gestes au plus. Donne la liste « avant → où c'est maintenant » dans le compte rendu.
+4. **Jamais la couleur seule** : toujours une icône ou un mot avec. Orange = effort et actions, bleu lavande `#93A5FF` = sommeil, vert, jaune et rouge = états seulement.
+5. **Dates courtes** : « mar. 22 », avec le mois en titre. L'année seulement si ce n'est pas l'année en cours.
+6. **« Garmin mis à jour… » et « Actualiser » disparaissent** des écrans : tirer l'écran vers le bas actualise, avec un petit indicateur. Un message n'apparaît que s'il y a un problème, ou si la mise à jour date de plus de 24 h. Garde aussi un bouton Actualiser dans les Réglages.
+7. Textes à 13 px minimum, zones de toucher de 44 px, contraste suffisant, un nom VoiceOver sur chaque icône et un résumé sur chaque dessin. Respecte la taille de texte de l'iPhone et « Réduire les animations ».
+8. Animations courtes (200 à 300 ms) : la jauge qui se remplit, le panneau qui monte. Rien qui clignote, pas de confettis, de badges ni de séries.
+9. Icônes en SVG dans un seul fichier, au trait, comme dans la maquette.
+
+### 1. Aujourd'hui
+
+- **Date, compte à rebours en pastille** (« J-134 », le détail en touchant) et **la semaine en 7 jours** : fait, aujourd'hui, prévu, repos. Toucher un jour ouvre sa séance.
+- **La carte du coach** en couleur pleine, avec une grande icône et la séance en gros :
+  - vert, coche : la séance ;
+  - jaune `#ffc46b`, icône « moins » : la version allégée ;
+  - rouge doux `#ff8a80`, icône « pause » : « Repos », avec ce qui reste possible.
+  - Rien de prévu : carte grise, lune, « Repos prévu ».
+- Sous le titre, **les raisons en pastilles** : Nuit, Cœur, Énergie, Corps. Une pastille en cause est marquée d'une icône d'alerte, une donnée absente d'un « ? ». Toucher la carte ouvre le détail de la séance, les raisons en phrases, demain, et « Modifier mes réponses ».
+- **Avant les réponses du matin**, la carte pose les deux questions : cinq visages au trait pour le ressenti (avec leur mot), puis « Une douleur ? Non / Oui ».
+- **L'alerte santé, à part**, en une ligne : « Tibia : vois un médecin avant de recourir ». Toucher explique pourquoi. Elle garde exactement ses règles actuelles et ne peut pas être masquée. **Quand elle est affichée, la carte n'écrit jamais « aucun signal » ni « pas de douleur ».**
+- **Quatre tuiles** : Nuit (anneau du score et durée), Énergie (Body Battery), Variabilité (position dans la zone habituelle), Pas (7 jours). Toucher une tuile montre 14 jours et l'explication. Le cœur au repos va dans la tuile Variabilité. Donnée absente : tuile grise, « — ».
+- **Les messages de l'assistant** : une carte repliée à la fois, avec son titre et une action. Si plusieurs, « 1 sur 3 ». Le contenu complet s'ouvre dans le panneau, **et rien ne s'accepte sans l'avoir ouvert**.
+- « Je ne le sens pas » reste en bas. Les activités du jour s'ajoutent en ligne courte seulement s'il y en a.
+
+### 2. Courir
+
+- « J'ai couru » devient **« + »** en haut, puisque Garmin apporte les courses. S'il n'y a pas de Garmin connecté, garde le gros bouton.
+- **Le mois en calendrier** : un rond par jour couru, plus grand si la distance est plus longue, avec un anneau rouge en cas de douleur. Total de km, nombre de courses, allure moyenne pondérée. Flèches et glissement pour changer de mois. Toucher un jour ouvre la course.
+- **Liste courte** du mois affiché : distance en gros, date, durée et allure. À droite, la douleur avec son icône, ou une bulle pour les récits à faire (toujours seulement les 30 derniers jours).
+- « Tout » utilise le même calendrier avec une icône par type d'activité. « Plan » montre la semaine avec les mêmes icônes et les états. « C'était ta séance ? » reste, en une ligne et deux boutons.
+
+### 3. Manger, Ma journée
+
+- **Une jauge en arc** : calories du jour au centre, zone du besoin en gris clair sur l'arc. Toujours orange, même au-dessus de la zone. **Aucune notion de reste, de dépassement ou de réussite.** L'arc va jusqu'à 1,25 fois le haut du besoin ; au-dessus, il reste plein. Sans profil : le chiffre seul.
+- Protéines, glucides et lipides en trois petites barres, avec leur zone repère. Toucher la jauge ouvre le calcul du besoin.
+- **Quatre repas repliés** : icône, nom, calories, et les premiers aliments. Toucher ouvre le repas avec ses aliments. « Photo ou note », « Garder en favori » et « Copier depuis hier » vont dans un bouton « … » du repas ouvert. Repas vide : « + ».
+- **Noms courts** à l'affichage : « Banane », « Thon au naturel », « Pâtes crues », « Fromage blanc 0 % », « Olives vertes ». Écris une fonction qui raccourcit les noms de la table, avec une liste d'exceptions pour les aliments courants. **« Cru » et « cuit » restent toujours visibles.** Le nom officiel complet reste dans la fiche, et la recherche continue de l'utiliser. Donne 40 exemples dans le compte rendu.
+- « Journée complète » devient une petite coche à côté du jour.
+
+### À vérifier avant de terminer
+
+- Refais tous les contrôles des étapes 13 et 14, et ajoute ceux de cette étape.
+- Chaque couleur du coach, avec et sans alerte santé, avant et après les réponses, sans Garmin, sans plan, sans profil, première utilisation.
+- 0, 1 et 25 courses dans le mois, deux courses le même jour, mois à 6 semaines.
+- 0, 1 500 et 5 000 kcal, noms très longs, 15 aliments dans un repas.
+- Texte iPhone agrandi, 375 et 414 px de large, VoiceOver, réduction des animations.
+- Compte les mots et les hauteurs des trois écrans, comme dans le tableau.
+- Données et sauvegardes inchangées. Dépôt public : aucune vraie donnée de Vincent.
+
+### Pour finir
+
+Mets à jour le statut et ajoute le compte rendu en haut de `RETOURS.md`. Mets les captures avec données inventées dans `maquettes/etape-15/`.
+
 ## Consigne 14 — 22 décembre 2026 — Mes tendances et mon besoin en calories
 
 **Statut : faite**
