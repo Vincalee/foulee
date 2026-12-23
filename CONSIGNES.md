@@ -12,11 +12,11 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
 ### Le but
 
-Vincent trouve qu'il y a trop de texte. Audit fait sur des captures de 414 x 896, avec ses vraies données :
+Vincent trouve qu'il y a trop de texte. Audit fait sur des captures de 414 x 896 :
 
 | Écran | Aujourd'hui | Problème principal | Cible |
 |---|---|---|---|
-| Aujourd'hui | 154 mots, 1,7 écran | La décision est noyée. « Pas de douleur » et « parle à un médecin » se contredisent côte à côte. | 1 écran, 70 mots |
+| Aujourd'hui | 154 mots, 1,7 écran | La décision est noyée. Deux messages sur la douleur peuvent se contredire côte à côte. | 1 écran, 70 mots |
 | Courir | 458 mots, 3,9 écrans | Une liste de dates sans rien de visuel. « Raconte ta sortie » répété. | Calendrier et liste courte |
 | Manger | 314 mots, 3,3 écrans | Tous les aliments ouverts, 4 actions répétées par repas, noms techniques. | 1 écran, repas repliés |
 
@@ -44,7 +44,7 @@ Vincent trouve qu'il y a trop de texte. Audit fait sur des captures de 414 x 896
   - Rien de prévu : carte grise, lune, « Repos prévu ».
 - Sous le titre, **les raisons en pastilles** : Nuit, Cœur, Énergie, Corps. Une pastille en cause est marquée d'une icône d'alerte, une donnée absente d'un « ? ». Toucher la carte ouvre le détail de la séance, les raisons en phrases, demain, et « Modifier mes réponses ».
 - **Avant les réponses du matin**, la carte pose les deux questions : cinq visages au trait pour le ressenti (avec leur mot), puis « Une douleur ? Non / Oui ».
-- **L'alerte santé, à part**, en une ligne : « Tibia : vois un médecin avant de recourir ». Toucher explique pourquoi. Elle garde exactement ses règles actuelles et ne peut pas être masquée. **Quand elle est affichée, la carte n'écrit jamais « aucun signal » ni « pas de douleur ».**
+- **L'alerte santé, à part**, en une ligne : « Mollet : vois un médecin avant de recourir » (exemple inventé). Toucher explique pourquoi. Elle garde exactement ses règles actuelles et ne peut pas être masquée. **Quand elle est affichée, la carte n'écrit jamais « aucun signal » ni « pas de douleur ».**
 - **Quatre tuiles** : Nuit (anneau du score et durée), Énergie (Body Battery), Variabilité (position dans la zone habituelle), Pas (7 jours). Toucher une tuile montre 14 jours et l'explication. Le cœur au repos va dans la tuile Variabilité. Donnée absente : tuile grise, « — ».
 - **Les messages de l'assistant** : une carte repliée à la fois, avec son titre et une action. Si plusieurs, « 1 sur 3 ». Le contenu complet s'ouvre dans le panneau, **et rien ne s'accepte sans l'avoir ouvert**.
 - « Je ne le sens pas » reste en bas. Les activités du jour s'ajoutent en ligne courte seulement s'il y en a.
