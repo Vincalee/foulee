@@ -152,7 +152,7 @@ const Coach = (() => {
 
   // --- Décision ---
 
-  // donnees : { date, seances (celles du jour, sans les séances passées), jours, points, sorties, activites }
+  // donnees : { date, seances (celles du jour, sans les séances sautées), jours, points, sorties, activites }
   // Réponse : { couleur, motif, titre, seances, signaux, explication, consulter }
   function decider(donnees) {
     const { seances } = donnees;

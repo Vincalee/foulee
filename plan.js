@@ -2,11 +2,13 @@
 // Ces fonctions ne lisent et n'enregistrent rien. L'affichage est dans plan-ecran.js.
 //
 // Le plan d'origine n'est jamais modifié. Les changements sont rangés à part, un par séance :
-//   { id, date (nouveau jour), etat ('faite' ou 'passee'), sortieId (la course faite), refus (courses refusées) }
+//   { id, date (nouveau jour), etat ('faite' ou 'passee'), sortieId (la course faite), activiteId (l'autre activité Garmin faite),
+//     refus (courses et activités refusées) }
+// « passee » s'affiche « sautée ».
 const Plan = (() => {
   const GENRES = {
     footing: 'Footing', qualite: 'Qualité', longue: 'Sortie longue', test: 'Test',
-    course: 'Course', renfo: 'Renforcement', gainage: 'Gainage'
+    course: 'Course', renfo: 'Renforcement', gainage: 'Gainage', velo: 'Vélo'
   };
   const GENRES_COURUS = ['footing', 'qualite', 'longue', 'test', 'course'];
   const GENRES_ESPACES = ['qualite', 'longue', 'test']; // à ne pas enchaîner deux jours de suite
@@ -134,6 +136,7 @@ const Plan = (() => {
       && (absent(c.date) || dateValide(c.date))
       && (absent(c.etat) || c.etat === 'faite' || c.etat === 'passee')
       && (absent(c.sortieId) || typeof c.sortieId === 'string')
+      && (absent(c.activiteId) || typeof c.activiteId === 'string')
       && (absent(c.refus) || (Array.isArray(c.refus) && c.refus.every((r) => typeof r === 'string')));
   }
 
@@ -147,7 +150,7 @@ const Plan = (() => {
       const c = parId.get(s.id) || {};
       return {
         ...s, semaine: semaine.debut, jourPrevu: s.date, date: c.date || s.date,
-        etat: c.etat || null, sortieId: c.sortieId || null, refus: c.refus || []
+        etat: c.etat || null, sortieId: c.sortieId || null, activiteId: c.activiteId || null, refus: c.refus || []
       };
     })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   }
@@ -188,18 +191,52 @@ const Plan = (() => {
     return propositions;
   }
 
+  const convient = (genre, type) => (genre === 'velo' ? Activites.estVelo(type) : !GENRES_COURUS.includes(genre) && Activites.estRenforcement(type));
+
+  // L'activité Garmin de chaque séance qui n'est pas une course : celle confirmée, sinon la durée la plus proche le même jour.
+  // Une activité ne sert qu'une fois. Renvoie une Map : id de la séance → activité.
+  function associerActivites(seances, activites) {
+    const parId = new Map(activites.map((a) => [a.id, a]));
+    const parJour = new Map();
+    activites.forEach((a) => parJour.set(a.date, [...(parJour.get(a.date) || []), a]));
+    const liens = new Map(seances.filter((s) => parId.has(s.activiteId)).map((s) => [s.id, parId.get(s.activiteId)]));
+    const prises = new Set([...liens.values()].map((a) => a.id));
+    const ecart = (s, a) => (s.dureeMin && a.dureeSec ? Math.abs(a.dureeSec / 60 - s.dureeMin) : 100000);
+    seances.filter((s) => s.etat !== 'passee' && !liens.has(s.id))
+      .flatMap((s) => (parJour.get(s.date) || []).filter((a) => convient(s.genre, a.type) && !s.refus.includes(a.id)).map((a) => ({ s, a, ecart: ecart(s, a) })))
+      .sort((x, y) => x.ecart - y.ecart || (y.s.etat === 'faite') - (x.s.etat === 'faite'))
+      .forEach(({ s, a }) => {
+        if (liens.has(s.id) || prises.has(a.id)) return;
+        liens.set(s.id, a);
+        prises.add(a.id);
+      });
+    return liens;
+  }
+
+  // « C'était ta séance ? » : pour chaque séance sans réponse, la course ou l'activité Garmin qui lui ressemble.
+  function proposerFaites(seances, { sorties, activites }) {
+    const activitesTrouvees = associerActivites(seances, activites);
+    return new Map([
+      ...proposerSorties(seances, sorties),
+      ...seances.filter((s) => !s.etat && activitesTrouvees.has(s.id)).map((s) => [s.id, activitesTrouvees.get(s.id)])
+    ]);
+  }
+
+  // De quoi garder, dans une adaptation, la course ou l'activité faite.
+  const lier = (faite) => (!faite ? {} : Activites.estCourse(faite.type) ? { sortieId: faite.id } : { activiteId: faite.id });
+
   // --- Adapter ---
 
-  // Une adaptation : { seanceId, action, date, sortieId }. Un futur chat pourra en proposer sous cette même forme.
+  // Une adaptation : { seanceId, action, date, sortieId, activiteId }. Un futur chat pourra en proposer sous cette même forme.
   //   deplacer  vers « date », dans la même semaine
-  //   passer    la séance ne sera pas faite
-  //   faire     la séance est faite, avec « sortieId » si on connaît la course
-  //   refuser   la course « sortieId » n'est pas cette séance
-  //   remettre  plus faite ni passée, mais le jour choisi reste
+  //   passer    la séance est sautée
+  //   faire     la séance est faite, avec « sortieId » ou « activiteId » si on sait laquelle
+  //   refuser   cette course ou cette activité n'est pas la séance
+  //   remettre  plus faite ni sautée, mais le jour choisi reste
   //   retablir  comme dans le plan d'origine
   // Renvoie la nouvelle liste de changements, sans modifier l'ancienne.
   function adapter(plan, changements, adaptation) {
-    const { seanceId, action, date, sortieId } = estObjet(adaptation) ? adaptation : {};
+    const { seanceId, action, date, sortieId, activiteId } = estObjet(adaptation) ? adaptation : {};
     const seance = listerSeances(plan, changements).find((s) => s.id === seanceId);
     if (!seance) throw new Error('Cette séance n\'existe plus dans le plan.');
     if (!ACTIONS.includes(action)) throw new Error('Ce changement n\'est pas possible.');
@@ -212,15 +249,18 @@ const Plan = (() => {
       if (date === seance.jourPrevu) delete c.date;
       else c.date = date;
     } else if (action === 'refuser') {
-      if (typeof sortieId !== 'string') throw new Error('Cette course n\'existe plus.');
-      c.refus = [...new Set([...(c.refus || []), sortieId])];
+      const refusee = sortieId || activiteId;
+      if (typeof refusee !== 'string') throw new Error('Cette activité n\'existe plus.');
+      c.refus = [...new Set([...(c.refus || []), refusee])];
     } else {
       delete c.etat;
       delete c.sortieId;
+      delete c.activiteId;
       if (action === 'passer') c.etat = 'passee';
       if (action === 'faire') {
         c.etat = 'faite';
         if (typeof sortieId === 'string') c.sortieId = sortieId;
+        else if (typeof activiteId === 'string') c.activiteId = activiteId;
       }
     }
     return Object.keys(c).length > 1 ? [...autres, c] : autres;
@@ -285,6 +325,6 @@ const Plan = (() => {
 
   return {
     GENRES, GENRES_COURUS, verifierFichier, estDejaLa, estValide, changementValide, listerSeances, resumer, formaterKm,
-    trouverEnchainements, proposerSorties, adapter, remplacer
+    trouverEnchainements, proposerSorties, associerActivites, proposerFaites, lier, adapter, remplacer
   };
 })();

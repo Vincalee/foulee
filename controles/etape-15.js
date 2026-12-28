@@ -3,6 +3,9 @@ const D=require('./inventees.js'),fs=require('fs');
 require('./commun.js')(async({b,t,G,R,T,ouvrir,donnees,fermer,compter,lire,exemple})=>{
 const {AUJ,avant,vide,complet,jour,serie,sortie,activite,aliment,repas,PROFIL,plan}=D;
 const plat=s=>s.replace(/[\u00a0\u202f]/g,' '),texte=async(p,z)=>plat(await p.locator(z).innerText());
+// Le titre de la carte : un grand titre, ou les lignes de séances depuis l'étape 16.
+const titreCarte=async p=>(await p.locator('#coach-ouvrir:visible, .coach-seance-textes button:visible').allInnerTexts()).map(plat).join(' + ');
+const avis=async p=>(await p.locator('#coach-sous:visible, #coach-mention:visible').allInnerTexts()).map(plat).join(' ');
 const page=async(p,nom)=>{await fermer(p);await p.click('[data-page='+nom+']')};
 const mots=(p,nom)=>p.evaluate(n=>[...document.querySelector('#page-'+n).querySelectorAll('*')].length&&document.querySelector('#page-'+n).innerText.split(/\s+/).filter(x=>/\p{L}{2}/u.test(x)).length,nom);
 const hauteur=p=>p.evaluate(()=>{const v=[...document.querySelectorAll('main > .page')].find(x=>!x.hidden);return Math.round(v.getBoundingClientRect().bottom+scrollY)+76});
@@ -27,8 +30,8 @@ if(G===1){ // la carte du coach
   const n=nom+(alerte?', avec alerte':''),d=complet({sorties:[],...x});if(alerte)d.points=[...d.points,...anciennes];
   const {p,s,c}=await ouvrir({donnees:d});
   t('couleur : '+n,(await p.getAttribute('#carte-coach','class')).endsWith('coach-'+couleurs[nom]),await p.getAttribute('#carte-coach','class'));
-  t('titre : '+n,await texte(p,'#coach-ouvrir')===titre,await texte(p,'#coach-ouvrir'));
-  t('icône : '+n,await p.locator('#coach-icone .icone-'+icone).count()===1);
+  t('titre : '+n,await titreCarte(p)===titre,await titreCarte(p));
+  t('icône : '+n,await p.locator('#coach-icone .icone-'+icone).count()===1&&(nom==='vert'||await p.locator('#coach-decision .icone-'+icone+':visible').count()>0));
   if(nom!=='repos prévu')t('rond du jour de la même couleur : '+n,await p.locator('.jour-present .rond').evaluate(e=>getComputedStyle(e).backgroundColor)===await p.locator('#carte-coach').evaluate(e=>getComputedStyle(e).backgroundColor));
   t('alerte : '+n,await p.locator('#coach-sante').isVisible()===alerte);
   if(alerte){t('texte de l\'alerte : '+n,/: vois un médecin avant de recourir$/.test(await texte(p,'#coach-sante')),await texte(p,'#coach-sante'));
@@ -47,7 +50,7 @@ if(G===1){ // la carte du coach
 if(G===2){ // les questions du matin, le choix, le lendemain
  const {p,s}=await ouvrir({donnees:complet({points:[]}),heure:'2026-12-22T07:30:00+01:00'});
  t('questions',await p.locator('.visages label').count()===5&&(await texte(p,'.visages')).replace(/\s+/g,' ')==='Très mal Mal Moyen Bien Très bien'&&!await p.locator('#coach-decision').isVisible());
- t('une question à la fois',!await p.locator('#point-douleur').isVisible());t('séance annoncée',(await texte(p,'#coach-prevu')).includes('Footing tranquille'));
+ t('une question à la fois',!await p.locator('#point-douleur').isVisible());t('séance annoncée',(await texte(p,'#coach-seances')).includes('Footing tranquille'));
  await p.locator('.visages label').nth(3).click();t('douleur ensuite',await p.locator('#point-douleur').isVisible()&&!await p.locator('#point-ressenti').isVisible());
  await p.locator('#point-douleur label',{hasText:'Oui'}).click();t('détails',await p.locator('#point-details').isVisible());
  await p.evaluate(()=>document.dispatchEvent(new Event('foulee:garmin')));t('saisie gardée',await p.locator('#point-details').isVisible());
@@ -56,16 +59,16 @@ if(G===2){ // les questions du matin, le choix, le lendemain
  let d=(await donnees(p)).points[0];t('réponses notées',d.ressenti===4&&d.douleur.endroit==='genou'&&d.douleur.intensite===2,d);
  t('allégée',(await p.getAttribute('#carte-coach','class')).includes('orange'));
  // corriger
- await p.click('#coach-ouvrir');await p.getByRole('button',{name:'Modifier mes réponses'}).click();
+ await p.locator('.coach-seance-textes button').click();await p.getByRole('button',{name:'Modifier mes réponses'}).click();
  t('les deux questions',await p.locator('#panneau #point-ressenti').isVisible()&&await p.locator('#panneau #point-douleur').isVisible());
  await p.locator('#point-douleur label',{hasText:'Non'}).click();await p.locator('.visages label').nth(4).click();d=(await donnees(p)).points[0];t('corrigées',d.douleur===false&&d.ressenti===5,d);
  await p.getByRole('button',{name:'Terminé'}).click();t('retour au détail',(await texte(p,'#panneau')).includes('Ressenti 5/5'));
- await p.keyboard.press('Escape');t('Échap ferme',!await p.locator('#panneau').isVisible());t('focus rendu',await p.evaluate(()=>document.activeElement.id)==='coach-ouvrir',await p.evaluate(()=>document.activeElement.outerHTML.slice(0,80)));
+ await p.keyboard.press('Escape');t('Échap ferme',!await p.locator('#panneau').isVisible());await p.waitForFunction(()=>document.activeElement.id==='seance-ouvrir-s1-mar',null,{timeout:2000}).catch(()=>{});t('focus rendu',await p.evaluate(()=>document.activeElement.id)==='seance-ouvrir-s1-mar',await p.evaluate(()=>document.activeElement.outerHTML.slice(0,80)));
  t('vert',(await p.getAttribute('#carte-coach','class')).includes('vert'));
  // je ne le sens pas
  for(const [nom,titre] of [['Repos','Repos'],['Version légère','Footing tranquille']]){
   await p.getByRole('button',{name:'Je ne le sens pas'}).click();await p.locator('#panneau').getByRole('button',{name:nom}).click();
-  t('choix '+nom,await texte(p,'#coach-ouvrir')===titre&&(await texte(p,'#coach-sous')).includes('Ton choix')&&!await p.locator('#panneau').isVisible(),await texte(p,'#coach-sous'));
+  t('choix '+nom,await titreCarte(p)===titre&&(await avis(p)).includes('Ton choix')&&!await p.locator('#panneau').isVisible(),await avis(p));
   await p.getByRole('button',{name:'Revenir à l\'avis du coach'}).click();t('retour après '+nom,(await p.getAttribute('#carte-coach','class')).includes('vert'));}
  // le lendemain
  await p.clock.setFixedTime(new Date('2026-12-23T07:00:00+01:00'));await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
@@ -99,7 +102,7 @@ if(G===3){ // semaine, tuiles, première utilisation
  t('activité du jour',(await texte(q.p,'#activites-du-jour')).replace(/\s+/g,' ').includes('Course 8 km · 56 min'),await texte(q.p,'#activites-du-jour'));
  t('« C\'était ta séance ? »',(await texte(q.p,'#coach-propositions')).includes('Footing tranquille · 8 km courus'));
  await q.p.locator('#activites-du-jour button').click();t('ouvre la course',await q.p.locator('#courir-detail').isVisible());await q.p.click('#bouton-retour-liste');t('et revient',await q.p.locator('#page-aujourdhui').isVisible());
- await q.p.locator('#coach-propositions').getByRole('button',{name:'Oui'}).click();t('reliée',(await donnees(q.p)).changements[0].etat==='faite'&&(await texte(q.p,'#coach-sous')).startsWith('Faite'),await texte(q.p,'#coach-sous'));
+ await q.p.locator('#coach-propositions').getByRole('button',{name:'Oui'}).click();t('reliée',(await donnees(q.p)).changements[0].etat==='faite'&&(await texte(q.p,'#coach-seances')).includes('Faite'),await texte(q.p,'#coach-seances'));
  // sans Garmin, sans plan, sans rien
  q=await ouvrir({});await q.p.evaluate(()=>localStorage.clear());await q.p.evaluate(()=>localStorage.setItem('init','1'));await q.p.reload();await q.p.waitForTimeout(300);
  t('première fois',await q.p.locator('#point-ressenti').isVisible()&&await q.p.locator('.tuile-absente').count()===4&&(await texte(q.p,'#aujourdhui-etat')).includes('Connecte Garmin'));
@@ -188,10 +191,10 @@ if(G===8){ // tailles, texte agrandi, VoiceOver, contraste, animations
   for(const [i,aller] of etats.entries()){await aller(p);const n=w+' px, texte '+px+', vue '+i;t('largeur : '+n,await largeur(p)<=0,await largeur(p));
    const r=await p.evaluate(()=>{const vus=[...document.querySelectorAll('main > .page:not([hidden]) *,.onglets *')].filter(e=>e.checkVisibility()&&!e.closest('.cache'));
     const petits=vus.filter(e=>[...e.childNodes].some(x=>x.nodeType===3&&x.data.trim())&&!e.closest('svg,option')&&parseFloat(getComputedStyle(e).fontSize)<13).map(e=>e.outerHTML.slice(0,80));
-    const cibles=vus.filter(e=>e.matches('button,select,input,summary')&&e.id!=='coach-ouvrir').map(e=>[e.closest('label')&&e.matches('input')?e.closest('label'):e,e]).filter(([z])=>{const r=z.getBoundingClientRect();return r.height<43.5||r.width<43.5}).map(([,e])=>e.outerHTML.slice(0,90)+' '+Math.round(e.getBoundingClientRect().width)+'x'+Math.round(e.getBoundingClientRect().height));
+    const cibles=vus.filter(e=>e.matches('button,select,input,summary')&&!e.matches('.coach-textes button')).map(e=>[e.closest('label')&&e.matches('input')?e.closest('label'):e,e]).filter(([z])=>{const r=z.getBoundingClientRect();return r.height<43.5||r.width<43.5}).map(([,e])=>e.outerHTML.slice(0,90)+' '+Math.round(e.getBoundingClientRect().width)+'x'+Math.round(e.getBoundingClientRect().height));
     const muets=vus.filter(e=>e.matches('button')&&!(e.getAttribute('aria-label')||e.innerText.trim())).map(e=>e.outerHTML.slice(0,80));
     const dessins=vus.filter(e=>e.matches('svg')&&!e.getAttribute('aria-hidden')&&!e.getAttribute('aria-label')).length;
-    const coupes=vus.filter(e=>e.matches('.raison,.coach-textes button,.tuile-valeur,.segments span,.barre-valeur,.totaux b,.onglets span,.jour-semaine')&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline').map(e=>e.className+e.textContent);
+    const coupes=vus.filter(e=>e.matches('.raison,.coach-textes button,.coach-seance-textes button,.coach-fait,.tuile-valeur,.segments span,.barre-valeur,.totaux b,.onglets span,.jour-semaine')&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline').map(e=>e.className+e.textContent);
     return {petits,cibles,muets,dessins,coupes}});
    t('textes de 13 px : '+n,!r.petits.length,r.petits.slice(0,3));t('zones de 44 px : '+n,!r.cibles.length,r.cibles.slice(0,4));t('noms lus : '+n,!r.muets.length&&!r.dessins,r.muets.slice(0,3));t('rien de coupé : '+n,!r.coupes.length,r.coupes.slice(0,3));
    if(process.env.CAPTURES)await p.screenshot({path:T+'/taille-'+w+'-'+px+'-'+i+'.png',fullPage:true});}
@@ -206,7 +209,7 @@ if(G===9){ // données intactes, mots et hauteurs, captures
  for(const e of ['aujourdhui','courir','manger']){await page(p,e);await p.waitForTimeout(350);m[e]=[await mots(p,e),await hauteur(p)];}
  console.log('mots et hauteurs',JSON.stringify(m));t('Aujourd\'hui : 70 mots, 1 écran',m.aujourdhui[0]<=70&&m.aujourdhui[1]<=896-81,m.aujourdhui);t('Manger : 1 écran',m.manger[1]<=896-34,m.manger);
  for(const x of ['Tout','Plan','Courses']){await page(p,'courir');await segment(p,'courir',x)}await page(p,'manger');for(const x of ['petit-dejeuner','dejeuner','diner'])await p.click('#partie-'+x);
- t('données inchangées',ligne(await donnees(p))===av);t('version 9',(await donnees(p)).version===9);
+ t('données inchangées',ligne(await donnees(p))===av);t('version 10, reprise de la 9',(await donnees(p)).version===10);
  t('sauvegarde relue',await p.evaluate(async()=>{const {fichier}=await Sauvegarde.creer();const r=Sauvegarde.verifier(await fichier.text()).donnees;return JSON.stringify(r)===JSON.stringify(Stockage.lire())}));
  t('icônes dans un seul fichier',!/<svg/.test(fs.readFileSync(R+'/index.html','utf8')));t('sans erreur',!s.erreurs.length,s.erreurs);
 }

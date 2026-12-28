@@ -36,9 +36,15 @@ const Activites = (() => {
 
   const estCourse = (type) => Object.hasOwn(COURSES, type || 'route');
 
+  const simplifier = (type) => type.replace(/_(v\d+|ws)$/, ''); // Garmin ajoute parfois « _v2 » ou « _ws »
+  const RENFORCEMENTS = ['strength_training', 'fitness_equipment', 'indoor_cardio', 'cardio_training', 'hiit', 'pilates', 'mobility'];
+  const estRenforcement = (type) => RENFORCEMENTS.includes(simplifier(type));
+  // Tous les vélos, mais pas la moto (« motorcycling »).
+  const estVelo = (type) => /(^|_)(cycling|biking|bike|bmx|cyclocross)(_|$)|^virtual_ride/.test(type);
+
   function nom(type) {
     if (estCourse(type)) return COURSES[type || 'route'];
-    const simple = type.replace(/_(v\d+|ws)$/, ''); // Garmin ajoute parfois « _v2 » ou « _ws »
+    const simple = simplifier(type);
     return Object.hasOwn(NOMS, simple) ? NOMS[simple] : 'Autre activité';
   }
 
@@ -76,5 +82,5 @@ const Activites = (() => {
   const comparer = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   const plusRecente = (a, b) => comparer(b.date, a.date) || comparer(b.heure || '', a.heure || '');
 
-  return { estCourse, nom, formaterDistance, formaterDuree, formaterAllure, formaterHeures, plusRecente };
+  return { estCourse, estRenforcement, estVelo, simplifier, nom, formaterDistance, formaterDuree, formaterAllure, formaterHeures, plusRecente };
 })();

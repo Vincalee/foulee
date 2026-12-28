@@ -135,8 +135,8 @@ if(G===3){ // tendances : calculs
  // données
  const v=x=>p.evaluate(x=>{try{localStorage.setItem('foulee-donnees',JSON.stringify(x));const d=Stockage.lire();return d.version}catch(e){return 'refus'}},x);
  for(const [n,x] of Object.entries({'poids 29,9':{pesees:[{date:AUJ,kg:29.9}]},'poids 301':{pesees:[{date:AUJ,kg:301}]},'poids texte':{pesees:[{date:AUJ,kg:'70'}]},'date fausse':{pesees:[{date:'2026-02-30',kg:70}]},'même jour deux fois':{pesees:[{date:AUJ,kg:70},{date:AUJ,kg:71}]},'taille 99':{profil:{tailleCm:99}},'sexe inconnu':{profil:{sexe:'constructor'}},'profil tableau':{profil:[]},'jour double':{joursComplets:[AUJ,AUJ]}}))t('refusé : '+n,await v(D(x))==='refus');
- const v8={...vide,version:8};delete v8.profil;delete v8.pesees;delete v8.joursComplets;t('version 8 reprise',await v(v8)===9);
- t('version 1 reprise',await v({version:1,sorties:[]})===9);
+ const v8={...vide,version:8};delete v8.profil;delete v8.pesees;delete v8.joursComplets;t('version 8 reprise',await v(v8)===10);
+ t('version 1 reprise',await v({version:1,sorties:[]})===10);
  t('erreurs',!s.erreurs.length,s.erreurs);
 }
 if(G===4){ // Réglages : profil et pesées
@@ -238,6 +238,6 @@ if(G===8){ // la phrase à l'écran, les exemples, sans connexion
  const e=JSON.parse(fs.readFileSync(R+'/exemples/recent-exemple.json'));t('exemple recent',e.profil&&e.pesees&&e.joursComplets&&e.besoins&&e.besoins[0].bas<e.besoins[0].haut);
  t('erreurs',!s.erreurs.length,s.erreurs);
  ({p,s}=await ouvrir({donnees:P(),sw:true}));await p.evaluate(()=>navigator.serviceWorker.ready);
- const manque=await p.evaluate(async()=>{const c=await caches.open('foulee-v14');const n=[...document.querySelectorAll('script[src]')].map(x=>x.src);const r=[];for(const u of n)if(!await c.match(u))r.push(u);return r});t('tous les scripts en copie',manque.length===0,manque);
+ const manque=await p.evaluate(async()=>{const c=await caches.open('foulee-v15');const n=[...document.querySelectorAll('script[src]')].map(x=>x.src);const r=[];for(const u of n)if(!await c.match(u))r.push(u);return r});t('tous les scripts en copie',manque.length===0,manque);
 }
 });

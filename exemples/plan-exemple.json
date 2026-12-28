@@ -25,6 +25,7 @@
       "debut": "2027-01-04", "phase": "Semaine de course", "allegee": true,
       "seances": [
         { "id": "s3-mer", "date": "2027-01-06", "genre": "footing", "titre": "Footing court", "detail": "", "dureeMin": 25, "distanceKm": null, "fcMax": 145, "facultative": false, "legere": "15 min." },
+        { "id": "s3-ven", "date": "2027-01-08", "genre": "velo", "titre": "Vélo tranquille", "detail": "Sans forcer.", "dureeMin": 30, "distanceKm": null, "fcMax": 130, "facultative": true, "legere": "" },
         { "id": "s3-dim", "date": "2027-01-10", "genre": "course", "titre": "Course inventée", "detail": "Pars doucement.", "dureeMin": null, "distanceKm": 10, "fcMax": null, "facultative": false, "legere": "" }
       ]
     }

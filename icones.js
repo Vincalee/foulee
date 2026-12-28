@@ -53,7 +53,7 @@ const Icones = (() => {
     collation: '<path d="M12 8c-2-1.500-7-1.200-7 4.500 0 4 3 7.500 5 7.500 1 0 1.300-.5 2-.5s1 .5 2 .5c2 0 5-3.500 5-7.500C19 6.800 14 6.500 12 8zM12 8c0-2 1-3.800 3-4.200"/>'
   };
 
-  const GENRES = { footing: 'chaussure', qualite: 'eclair', longue: 'route', test: 'courir', course: 'drapeau', renfo: 'haltere', gainage: 'haltere' };
+  const GENRES = { footing: 'chaussure', qualite: 'eclair', longue: 'route', test: 'courir', course: 'drapeau', renfo: 'haltere', gainage: 'haltere', velo: 'velo' };
 
   // « nom » : lu par VoiceOver. Sans nom, l'icône est décorative et VoiceOver l'ignore.
   function creer(icone, nom) {
@@ -73,7 +73,7 @@ const Icones = (() => {
     if (Activites.estCourse(type)) return 'chaussure';
     if (/hiking|rucking|snow_?shoe|mountaineering|climbing/.test(type)) return 'montagne';
     if (/walking/.test(type)) return 'marche';
-    if (/cycling|biking|bmx/.test(type)) return 'velo';
+    if (Activites.estVelo(type)) return 'velo';
     if (/swimming|rowing|paddl|surf|kayak/.test(type)) return 'vagues';
     if (/strength|fitness|cardio|hiit|pilates|yoga|mobility/.test(type)) return 'haltere';
     return 'activite';

@@ -45,7 +45,9 @@ const Panneau = (() => {
     cle = null;
     fenetre.style.transform = '';
     document.body.classList.remove('panneau-ouvert', 'saisie-en-cours');
-    if (retour && retour.isConnected) retour.focus({ preventScroll: true });
+    // La carte a pu être redessinée entre-temps : le même bouton porte le même identifiant.
+    const cible = retour && !retour.isConnected && retour.id ? el(retour.id) : retour;
+    if (cible && cible.isConnected) cible.focus({ preventScroll: true });
     retour = null;
     document.dispatchEvent(new Event('foulee:panneau-ferme'));
   }

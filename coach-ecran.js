@@ -8,7 +8,11 @@ const CoachEcran = (() => {
 
   let jourAffiche = null;
   let douleurEnCours = false;  // « Oui » touché, mais douleur pas encore enregistrée
-  let vue = null;              // ce qui est affiché : { decision, point, seances, plan, toutes, douleurs }
+  let vue = null;              // ce qui est affiché : { decision, point, seances, plan, toutes, douleurs, trouvees }
+  let recente = null;          // le dernier geste, qu'on peut annuler quelques secondes : { id, action, le }
+  let minuterie;
+  const SECONDES_POUR_ANNULER = 8;
+  const DOUBLE_APPUI_MS = 600; // un double appui sur « C'est fait » ne doit pas annuler aussitôt
 
   function creerBouton(classe, nom, action) {
     const bouton = creer('button', classe, nom);
@@ -25,13 +29,14 @@ const CoachEcran = (() => {
       douleurEnCours = false;
       if (Panneau.montre('reponses')) Panneau.fermer();
     }
-    const { plan, sorties } = donnees;
+    const { plan } = donnees;
     const toutes = Plan.listerSeances(plan, donnees.changements);
     const seances = toutes.filter((s) => s.date === date && s.etat !== 'passee');
     const decision = Coach.decider({ ...donnees, date, seances });
     const point = garderDecision(donnees.points.find((p) => p.date === date) || { date }, decision, seances, plan);
     const douleurs = Coach.listerDouleurs(donnees, Outils.decalerDate(date, 1 - Coach.SEUILS.consulterJours), date);
-    vue = { decision, point, seances, plan, toutes, douleurs };
+    const trouvees = Plan.proposerFaites(toutes, donnees); // séance → course ou activité Garmin qui lui ressemble
+    vue = { decision, point, seances, plan, toutes, douleurs, trouvees };
 
     afficherQuestions();
     afficherCarte();
@@ -40,9 +45,9 @@ const CoachEcran = (() => {
     Panneau.actualiser('coach', ...creerExplications());
     if (Panneau.montre('sante')) decision.consulter ? Panneau.actualiser('sante', ...creerSante()) : Panneau.fermer();
 
-    const duJour = Plan.proposerSorties(toutes, sorties);
-    el('coach-propositions').replaceChildren(...seances.filter((s) => duJour.has(s.id))
-      .map((s) => PlanEcran.creerProposition(s, duJour.get(s.id), () => {})));
+    el('coach-propositions').replaceChildren(...seances.filter((s) => trouvees.has(s.id))
+      .map((s) => PlanEcran.creerProposition(s, trouvees.get(s.id), () => {})));
+    afficherHier();
   }
 
   // Garde la décision du jour, pour pouvoir dire pourquoi elle a changé. N'écrit que si quelque chose change.
@@ -62,9 +67,8 @@ const CoachEcran = (() => {
 
   const estRougeDouleur = (decision) => decision.couleur === 'rouge' && decision.motif === 'douleur';
   const aRepondu = ({ ressenti, douleur }) => existe(ressenti) && douleur !== undefined;
-  const mesurer = (s) => [s.dureeMin ? s.dureeMin + ' min' : null, s.distanceKm ? Plan.formaterKm(s.distanceKm) : null].filter(Boolean).join(' · ');
   const nommer = (seances) => seances.map((s) => s.titre).join(' + ');
-  const prevues = (seances) => seances.map((s) => ({ titre: s.titre, infos: Plan.resumer(s), texte: s.detail }));
+  const prevues = (seances) => seances.map((s) => ({ id: s.id, titre: s.titre, infos: Plan.resumer(s), texte: s.detail }));
 
   // Les séances retenues, après l'avis du coach et le choix de Vincent.
   function listerRetenues({ decision, point, seances }) {
@@ -75,45 +79,181 @@ const CoachEcran = (() => {
     return { choix, liste: decision.seances };
   }
 
-  // La carte en trois informations : { couleur, icone, titre, sous }.
+  // La carte : { couleur, icone, titre, sous }, au-dessus des lignes de séances.
+  // Sans « titre », une petite mention suffit : ce sont les séances qui comptent.
   function resumerCarte({ decision, point, seances, plan }) {
     const { choix, liste } = listerRetenues({ decision, point, seances });
-    const faites = seances.filter((s) => s.etat === 'faite').length;
-    const etat = !faites ? '' : faites === seances.length ? 'Faite' : faites + ' faite sur ' + seances.length;
-    const ecrire = (couleur, icone, titre, ...sous) => ({ couleur, icone, titre, sous: [etat, ...sous].filter(Boolean).join(' · ') });
+    const ecrire = (couleur, icone, titre, sous = '') => ({ couleur, icone, titre, sous });
 
     if (choix === 'repos') return ecrire('repos', 'lune', 'Repos', 'Ton choix');
-    if (choix === 'prevue') return ecrire(decision.couleur, 'alerte', nommer(seances), 'Ton choix, pas l\'avis du coach');
+    if (choix === 'prevue') return ecrire(decision.couleur, 'alerte', '', 'Ton choix, pas l\'avis du coach');
     if (decision.couleur === 'rouge') {
       const reste = decision.motif === 'fatigue' ? 'Marche tranquille possible'
         : liste.length ? 'Pas de course, gainage possible' : 'Pas de course ni de renforcement';
       return ecrire('rouge', 'pause', 'Repos', reste);
     }
     if (!seances.length) return plan ? ecrire('repos', 'lune', 'Repos prévu') : ecrire('repos', 'lune', 'Pas encore de plan', 'Importe-le dans les Réglages');
-    if (decision.couleur === 'vert' && !choix) return ecrire('vert', 'coche', nommer(seances), seances.map(mesurer).filter(Boolean).join(' + '));
-    const titre = liste.map((s) => s.titre.replace(/, version légère$/, '')).join(' + ');
-    const seule = liste.length === 1 ? (liste[0].version === 'facile' ? liste[0].infos : liste[0].texte) : '';
-    return ecrire('orange', 'moins', titre, choix ? 'Ton choix' : '', liste.some((s) => s.version) ? 'Version légère' : '', seule);
+    if (decision.couleur === 'vert' && !choix) return ecrire('vert', 'coche', '');
+    return ecrire('orange', 'moins', '', choix ? 'Ton choix : version légère' : decision.titre);
+  }
+
+  // --- Une ligne par séance ---
+
+  // Les séances retenues, et celles déjà faites. Une séance mise de côté par le coach n'a pas de ligne.
+  // Avant les réponses du matin, le coach n'a pas encore d'avis : ce sont les séances du plan.
+  function listerLignes(pret) {
+    const { seances } = vue;
+    const liste = pret ? listerRetenues(vue).liste : prevues(seances);
+    return seances.map((seance) => ({ seance, retenue: liste.find((x) => x.id === seance.id) }))
+      .filter(({ seance, retenue }) => retenue || seance.etat === 'faite');
+  }
+
+  // Durée et cœur. Pour une version légère, son texte passe avant.
+  function decrireLigne({ version, infos, texte }) {
+    return (version === 'legere' ? [texte.replace(/\.$/, ''), infos] : [infos]).filter(Boolean).join(' · ');
+  }
+
+  function creerLigne({ seance, retenue }) {
+    const faite = seance.etat === 'faite';
+    const ligne = creer('li', 'coach-seance-ligne');
+    const textes = creer('div', 'coach-seance-textes');
+    const titre = creer('h2');
+    const nom = !faite && retenue ? retenue.titre.replace(/, version légère$/, '') : seance.titre;
+    const detail = creerBouton('', nom, ouvrir);
+    detail.id = 'seance-ouvrir-' + seance.id;
+    titre.append(detail);
+    const infos = faite ? 'Faite' : decrireLigne(retenue);
+    textes.append(titre, ...(infos ? [creer('p', '', infos)] : []));
+    ligne.append(textes);
+    if (faite) {
+      if (recente && recente.id === seance.id) {
+        const annuler = creerBouton('coach-annuler', 'Annuler', annulerGeste);
+        annuler.id = 'seance-annuler-' + seance.id;
+        annuler.setAttribute('aria-label', 'Annuler, remettre ' + seance.titre + ' à faire');
+        ligne.append(annuler);
+      }
+      const coche = creerBouton('coach-coche', undefined, () => ouvrirFaite(seance));
+      coche.id = 'seance-fait-' + seance.id;
+      coche.setAttribute('aria-label', seance.titre + ' : faite. Remettre à faire');
+      coche.append(Icones.creer('coche'));
+      ligne.append(coche);
+    } else if (!(estCourue(seance) && vue.trouvees.has(seance.id))) { // sinon, « C'était ta séance ? » suffit
+      const fait = creerBouton('coach-fait', 'C\'est fait', () => (estCourue(seance) ? raconter(seance) : marquerFaite(seance.id, Plan.lier(vue.trouvees.get(seance.id)))));
+      fait.id = 'seance-fait-' + seance.id;
+      fait.setAttribute('aria-label', 'Marquer ' + nom + ' comme fait');
+      ligne.append(fait);
+    }
+    return ligne;
+  }
+
+  const estCourue = (s) => Plan.GENRES_COURUS.includes(s.genre);
+  const raconter = (s) => document.dispatchEvent(new CustomEvent('foulee:raconter-seance', { detail: s.id }));
+
+  // Redessine sans perdre la place de VoiceOver ou du clavier.
+  function remplacer(zone, elements) {
+    const id = zone.contains(document.activeElement) ? document.activeElement.id : '';
+    zone.replaceChildren(...elements);
+    const cible = id && (el(id) || el(id.replace('seance-annuler-', 'seance-fait-')));
+    if (cible) cible.focus({ preventScroll: true });
+  }
+
+  // --- Faite, sautée, annulée ---
+
+  // Renvoie faux si rien n'a changé. Une séance qui a déjà cet état n'est pas touchée : un double appui ne compte qu'une fois.
+  function changerSeance(id, action, lien = {}) {
+    const { plan, changements } = Stockage.lire();
+    const seance = Plan.listerSeances(plan, changements).find((s) => s.id === id);
+    if (seance && seance.etat === { faire: 'faite', passer: 'passee', remettre: null }[action]) return false;
+    try {
+      Stockage.adapterPlan({ seanceId: id, action, ...lien });
+      Outils.demanderConservation();
+      el('coach-erreur').textContent = '';
+    } catch (erreur) {
+      el('coach-erreur').textContent = erreur.message;
+      return false;
+    }
+    clearTimeout(minuterie);
+    recente = null;
+    if (action !== 'remettre') {
+      recente = { id, action, titre: seance.titre, le: Date.now() };
+      minuterie = setTimeout(() => {
+        recente = null;
+        if (!el('page-aujourdhui').hidden) actualiser();
+      }, SECONDES_POUR_ANNULER * 1000);
+    }
+    el('coach-annonce').textContent = seance.titre + ' : ' + { faire: 'faite', passer: 'sautée', remettre: 'à faire' }[action] + '.';
+    document.dispatchEvent(new Event('foulee:plan'));
+    return true;
+  }
+
+  const vientDeToucher = () => recente !== null && Date.now() - recente.le < DOUBLE_APPUI_MS;
+  const marquerFaite = (id, lien) => changerSeance(id, 'faire', lien);
+
+  function annulerGeste() {
+    if (!recente || vientDeToucher()) return;
+    changerSeance(recente.id, 'remettre');
+  }
+
+  function ouvrirFaite(seance) {
+    if (vientDeToucher()) return;
+    Panneau.ouvrir('faite', seance.titre, [
+      creer('p', '', 'Cette séance est notée comme faite.' + (seance.sortieId ? ' Si tu la remets à faire, ta sortie reste dans Courir.' : '')),
+      creerBouton('bouton-secondaire bouton-carte', 'Remettre à faire', () => {
+        Panneau.fermer();
+        changerSeance(seance.id, 'remettre');
+      })
+    ]);
+  }
+
+  // Une séance d'hier oubliée : une seule question à la fois, et seulement le lendemain.
+  function afficherHier() {
+    const hier = Outils.decalerDate(jourAffiche, -1);
+    const repondue = recente && vue.toutes.find((s) => s.id === recente.id && s.date === hier);
+    const oubliee = vue.toutes.find((s) => s.date === hier && !s.etat);
+    const ligne = creer('div', 'coach-hier');
+    if (repondue) {
+      const annuler = creerBouton('bouton-texte', 'Annuler', annulerGeste);
+      annuler.id = 'hier-annuler';
+      ligne.append(creer('p', '', 'Hier : ' + repondue.titre + '. ' + (repondue.etat === 'faite' ? 'Faite.' : 'Sautée.')), annuler);
+    } else if (oubliee) {
+      const trouvee = vue.trouvees.get(oubliee.id);
+      const reponse = (nom, action) => {
+        const bouton = creerBouton('bouton-secondaire', nom, action);
+        bouton.id = 'hier-' + nom.toLowerCase();
+        bouton.setAttribute('aria-label', nom + ', ' + oubliee.titre + ' d\'hier');
+        return bouton;
+      };
+      ligne.append(creer('p', '', 'Hier : ' + oubliee.titre + '. Fait ?'),
+        reponse('Non', () => changerSeance(oubliee.id, 'passer')),
+        reponse('Oui', () => (estCourue(oubliee) && !trouvee ? raconter(oubliee) : marquerFaite(oubliee.id, Plan.lier(trouvee)))));
+    }
+    remplacer(el('coach-hier'), repondue || oubliee ? [ligne] : []);
   }
 
   function afficherCarte() {
-    const { decision, point, seances } = vue;
+    const { decision, point } = vue;
     const pret = aRepondu(point) && !douleurEnCours;
     const carte = el('carte-coach');
     el('coach-decision').hidden = !pret;
+    remplacer(el('coach-seances'), listerLignes(pret).map(creerLigne));
+    // Les lignes viennent entre l'avis et ses raisons, ou sous les questions.
+    // Déplacées seulement si besoin : déplacer un bouton lui fait perdre la place de VoiceOver.
+    const place = pret ? el('coach-place-seances') : carte;
+    if (el('coach-seances').parentElement !== place) place.append(el('coach-seances'), el('coach-propositions'));
     document.body.dataset.coach = ''; // le rond du jour prend la couleur du coach
     if (!pret) {
       carte.className = 'coach coach-questions';
-      const prevu = seances.filter((s) => s.etat !== 'faite');
-      el('coach-prevu').textContent = prevu.length ? 'Prévu : ' + nommer(prevu) + (prevu.length === 1 && mesurer(prevu[0]) ? ', ' + mesurer(prevu[0]) : '') : '';
       return;
     }
     const { couleur, icone, titre, sous } = resumerCarte(vue);
     carte.className = 'coach coach-' + couleur;
     document.body.dataset.coach = couleur;
+    el('coach-entete').hidden = !titre;
+    el('coach-mention').hidden = Boolean(titre) || !sous;
+    el('coach-mention').replaceChildren(...(titre || !sous ? [] : [Icones.creer(icone), creer('span', '', sous)]));
     el('coach-icone').replaceChildren(Icones.creer(icone));
     el('coach-ouvrir').textContent = titre;
-    el('coach-sous').textContent = sous;
+    el('coach-sous').textContent = titre ? sous : '';
     el('coach-pastilles').replaceChildren(...creerPastilles(decision));
   }
 
@@ -210,6 +350,10 @@ const CoachEcran = (() => {
 
   const ouvrir = () => Panneau.ouvrir('coach', ...creerExplications());
   el('coach-ouvrir').addEventListener('click', ouvrir);
+  // Toute la carte se touche, sauf ses boutons et ses questions.
+  el('carte-coach').addEventListener('click', (event) => {
+    if (!el('coach-decision').hidden && !vientDeToucher() && !event.target.closest('button, .question-seance')) ouvrir();
+  });
   el('coach-sante').addEventListener('click', () => Panneau.ouvrir('sante', ...creerSante()));
 
   // --- « Je ne le sens pas » ---
@@ -323,5 +467,5 @@ const CoachEcran = (() => {
     if (enregistrer({ douleur }) && corrige) ouvrir();
   });
 
-  return { afficher, ouvrir };
+  return { afficher, ouvrir, marquerFaite };
 })();

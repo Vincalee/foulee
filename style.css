@@ -1510,6 +1510,14 @@ h1 {
   background: var(--alerte);
 }
 
+/* Une séance faite sur deux : l'icône de la suivante, et la moitié du tour en orange. */
+.rond-commencee {
+  border: 3px solid var(--accent);
+  border-right-color: var(--trait-champ);
+  border-bottom-color: var(--trait-champ);
+  color: var(--texte);
+}
+
 /* Aujourd'hui : la semaine */
 .pastille-course {
   display: inline-flex;
@@ -1607,6 +1615,178 @@ h1 {
   background: rgb(255 255 255 / 0.08);
 }
 
+/* Une ligne par séance, avec « C'est fait » */
+#coach-decision {
+  cursor: pointer; /* sans cela, l'iPhone ignore un appui en dehors des boutons */
+}
+
+.page .coach-mention {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  color: inherit;
+  font-size: calc(var(--t) * 14 / 17);
+  font-weight: 700;
+}
+
+.coach-mention .icone {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.coach-seances {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coach-ligne:not([hidden]) + #coach-place-seances .coach-seances:not(:empty),
+.coach-questions .coach-seances:not(:empty) {
+  margin-top: 12px;
+  border-top: 1px solid rgb(128 128 128 / 0.35);
+}
+
+.coach-seance-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 0;
+}
+
+.coach-seance-ligne + .coach-seance-ligne {
+  border-top: 1px solid rgb(128 128 128 / 0.35);
+}
+
+.coach-seance-textes {
+  flex: 1 1 calc(var(--t) * 9);
+  min-width: 0;
+}
+
+.coach-seance-textes h2 {
+  margin: 0;
+  line-height: 1.2;
+}
+
+.coach-seance-textes button {
+  min-height: 44px;
+  margin: -8px 0 -10px;
+  padding: 0;
+  font-size: calc(var(--t) * 21 / 17);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.3px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.page .coach-seance-textes p {
+  display: -webkit-box;
+  margin-top: 2px;
+  overflow: hidden;
+  color: inherit;
+  font-size: calc(var(--t) * 15 / 17);
+  font-weight: 500;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.coach-fait,
+.coach-coche,
+.coach .question-seance .boutons button {
+  background: rgb(0 0 0 / 0.8);
+  color: var(--texte);
+}
+
+.coach-fait {
+  min-height: 46px;
+  margin-left: auto;
+  padding: 0 16px;
+  border-radius: 23px;
+  font-size: calc(var(--t) * 16 / 17);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.coach-coche {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-left: auto;
+  border-radius: 50%;
+}
+
+.coach-annuler {
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 4px;
+  font-size: calc(var(--t) * 16 / 17);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.coach-annuler + .coach-coche {
+  margin-left: 0;
+}
+
+.coach-repos .coach-fait,
+.coach-repos .coach-coche,
+.coach-questions .coach-fait,
+.coach-questions .coach-coche,
+.coach-repos .question-seance .boutons button,
+.coach-questions .question-seance .boutons button {
+  background: #3a3a40;
+}
+
+.coach .question-seance {
+  margin-top: 8px;
+  border: 0;
+  background: rgb(0 0 0 / 0.11);
+  cursor: auto;
+}
+
+.coach-repos .question-seance,
+.coach-questions .question-seance {
+  background: var(--fond-champ);
+}
+
+.page .coach .question-seance p,
+.coach .question-seance .precision {
+  color: inherit;
+}
+
+.coach-hier {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 4px;
+}
+
+.page .coach-hier p {
+  flex: 1 1 calc(var(--t) * 9);
+  min-width: 0;
+  margin: 0;
+  font-size: calc(var(--t) * 15 / 17);
+  overflow-wrap: anywhere;
+}
+
+.coach-hier .bouton-secondaire {
+  width: auto;
+  min-width: 58px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: calc(var(--t) * 15 / 17);
+}
+
 .coach-rond .icone {
   width: 34px;
   height: 34px;
@@ -1622,29 +1802,14 @@ h1 {
 }
 
 .coach-textes button {
+  min-height: 44px;
+  margin: -7px 0;
   padding: 0;
   font-size: calc(var(--t) * 26 / 17);
   line-height: 1.15;
   letter-spacing: -0.4px;
   text-align: left;
   overflow-wrap: anywhere;
-}
-
-/* Toute la carte se touche. */
-.coach-textes button::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 18px;
-}
-
-.coach-textes button:focus-visible {
-  outline: none;
-}
-
-.coach-textes button:focus-visible::after {
-  outline: 3px solid var(--texte);
-  outline-offset: 2px;
 }
 
 .page .coach-textes p {
@@ -1745,15 +1910,6 @@ h1 {
   background: var(--fond-champ);
   color: var(--accent);
   font-weight: 700;
-}
-
-.page .coach-prevu {
-  margin-top: 10px;
-  font-size: calc(var(--t) * 15 / 17);
-}
-
-.coach-prevu:empty {
-  display: none;
 }
 
 .alerte-sante {

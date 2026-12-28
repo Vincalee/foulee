@@ -2,6 +2,53 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 28 décembre 2026 — Étape 16 : « C'est fait », et le vélo dans le plan
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+Le relais n'a pas changé : rien à refaire chez Cloudflare. Les données passent en version 10, et les anciennes sont reprises toutes seules.
+
+### À relire en premier
+
+**La valeur du vélo n'existait pas.** La consigne demande d'utiliser « la valeur du vélo d'intérieur déjà prévue pour les activités ». Il n'y en a pas : jusqu'ici, un vélo sans calories Garmin n'était pas compté. J'ai donc pris celle du renforcement (3 kcal par kilo et par heure) pour une séance de vélo du plan. Elle est sans doute basse pour du vélo. Dès que Garmin donne les calories, ce sont elles qui comptent. Pour la changer : `veloParHeure`, dans `besoin.js`.
+
+### Ce qui a été fait
+
+- **« C'est fait » sur Aujourd'hui** : une ligne par séance, un seul geste. « Annuler » reste 8 secondes, puis la coche propose « Remettre à faire ».
+- **Course** : le bouton ouvre « Raconte ta sortie », puis la séance est cochée. Si Garmin a déjà la course, « C'était ta séance ? » remplace le bouton.
+- **Oubli de la veille** : « Hier : Gainage. Fait ? » sous la carte, une séance à la fois.
+- **Genre « Vélo »** : mêmes règles du coach que le renforcement. Les anciens plans restent valables.
+- **Garmin reconnaît** le vélo, le renforcement, le cardio, le Pilates et la salle de sport. Rien n'est coché tout seul, et rien n'est compté deux fois.
+- **« Passée » devient « Sautée »** à l'écran.
+
+**Captures, avec des données inventées :** [`maquettes/etape-16/`](maquettes/etape-16/)
+
+### Mes choix, à relire
+
+- **En rouge ou un jour de repos**, le grand titre (« Repos ») reste au-dessus des lignes : sans lui, on ne saurait plus pourquoi il n'y a rien à faire. En jaune, une petite mention dit « Version légère ».
+- **Avant les réponses du matin**, les lignes et leurs boutons sont déjà là, sous « Comment tu te sens ? ».
+- **Une course racontée sans distance ni durée** est complétée par la course Garmin du jour, s'il n'y en a qu'une. Sinon, l'appli demande.
+- **Appuyer sur « C'est fait » alors qu'une question Garmin attend** relie aussi l'activité.
+- **Le rond du jour** ne prend plus la coche tant que « C'était ta séance ? » attend une réponse.
+- **HIIT et mobilité** comptent aussi comme du renforcement : c'était déjà le cas dans le calcul du besoin.
+
+### Pour l'assistant
+
+- Le plan accepte `"genre": "velo"` (voir `exemples/plan-exemple.json`).
+- Dans l'envoi récent, chaque activité a maintenant un `id`. Une séance faite avec une activité Garmin porte son `activiteId`.
+
+### Ce qui a été vérifié
+
+- **920 contrôles réussis** : 708 des étapes 13 à 15 et 212 nouveaux. Une partie des anciens a été adaptée au nouvel écran, sans en retirer.
+- Ils couvrent la liste « À vérifier » : 0 à 3 séances, titres longs, 375 et 414 px, texte agrandi, chaque couleur avec et sans alerte, annulation, double appui, minuit, hors ligne, Garmin avant et après l'appui, nouveau plan.
+- Ils ont trouvé deux défauts, corrigés : un double appui ouvrait aussi le détail, et VoiceOver perdait sa place après « C'est fait ».
+
+### Ce qui n'a pas été vérifié
+
+- Un vrai iPhone, et VoiceOver à l'oreille : seuls les noms des boutons et la place du curseur sont contrôlés.
+- Le vrai Garmin et le vrai relais : tout est simulé.
+- Les étapes 5 à 12 n'ont pas de contrôles dans le dépôt.
+
 ## 23 décembre 2026 — Étape 15 : nouvelle interface, première partie
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/

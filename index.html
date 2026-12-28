@@ -44,7 +44,8 @@
 
         <section id="carte-coach" class="coach" aria-label="Coach du matin">
           <div id="coach-decision" hidden>
-            <div class="coach-ligne">
+            <p id="coach-mention" class="coach-mention"></p>
+            <div id="coach-entete" class="coach-ligne">
               <span id="coach-icone" class="coach-rond"></span>
               <div class="coach-textes" role="status">
                 <h2><button type="button" id="coach-ouvrir"></button></h2>
@@ -52,6 +53,7 @@
               </div>
               <span class="coach-fleche" data-icone="suivant"></span>
             </div>
+            <div id="coach-place-seances"></div>
             <ul id="coach-pastilles" class="raisons" aria-label="Les raisons"></ul>
           </div>
           <div id="coach-questions">
@@ -96,12 +98,14 @@
                 <button type="button" id="point-enregistrer" class="bouton-principal">Noter la douleur</button>
               </div>
             </form>
-            <p id="coach-prevu" class="coach-prevu"></p>
           </div>
+          <ul id="coach-seances" class="coach-seances" aria-label="Séances du jour"></ul>
+          <div id="coach-propositions"></div>
+          <p id="coach-annonce" class="cache" role="status"></p>
         </section>
+        <div id="coach-hier"></div>
         <p id="coach-avertissement" class="message erreur"></p>
         <button type="button" id="coach-sante" class="alerte-sante" data-icone="alerte" hidden><span id="coach-sante-texte"></span><span data-icone="suivant"></span></button>
-        <div id="coach-propositions"></div>
 
         <div id="tuiles" class="tuiles"></div>
         <p id="aujourdhui-etat" class="aide" role="status"></p>
@@ -155,6 +159,7 @@
 
       <form id="courir-formulaire" class="formulaire" novalidate autocomplete="off" hidden>
         <h2 id="formulaire-titre" tabindex="-1">Nouvelle sortie</h2>
+        <p id="formulaire-seance" hidden></p>
 
         <div class="champ">
           <label for="champ-date">Date</label>

@@ -9,7 +9,7 @@
     { "id": "exemple-1", "date": "2026-12-20", "heure": "10:00", "type": "route", "distanceKm": 8, "dureeSec": 2880, "fcMoyenne": 142, "effort": 4, "texte": "Sortie tranquille, jambes légères.", "douleur": null }
   ],
   "activites": [
-    { "date": "2026-12-21", "heure": "17:00", "type": "walking", "distanceKm": 3, "dureeSec": 2400, "fcMoyenne": 95, "calories": 150 }
+    { "id": "exemple-marche", "date": "2026-12-21", "heure": "17:00", "type": "walking", "distanceKm": 3, "dureeSec": 2400, "fcMoyenne": 95, "calories": 150 }
   ],
   "jours": [
     { "date": "2026-12-22", "pas": 3500, "sommeilSec": 27000, "sommeilScore": 80, "vfc": 55, "vfcBas": 45, "vfcHaut": 65, "fcRepos": 52, "batterieReveil": 75 }

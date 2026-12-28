@@ -31,6 +31,7 @@
   let toutAfficher = false;   // vue « Tout » au lieu de « Courses »
   let voirPlan = false;       // vue « Plan »
   let sortieModifiee = null;  // la sortie en cours de modification, ou null pour une nouvelle
+  let seanceLiee = null;      // la séance à marquer comme faite une fois la sortie racontée, ou null
   let moisAffiche = null;     // « 2026-12 », ou null pour le mois en cours
   let listeEntiere = false;   // toutes les lignes du mois, ou seulement les premières
   let positionListe = 0;      // pour revenir au même endroit après avoir lu une sortie
@@ -333,14 +334,17 @@
     ]);
   }
 
-  function ouvrirFormulaire(sortie) {
+  function ouvrirFormulaire(sortie, seance) {
     sortieModifiee = sortie;
+    seanceLiee = seance || null;
     const s = sortie || {};
     const duree = s.dureeSec || 0;
 
-    el('formulaire-titre').textContent = sortie ? 'Modifier la sortie' : 'Nouvelle sortie';
+    el('formulaire-titre').textContent = seance ? 'Raconte ta sortie' : sortie ? 'Modifier la sortie' : 'Nouvelle sortie';
+    el('formulaire-seance').hidden = !seance;
+    el('formulaire-seance').textContent = seance ? '« ' + seance.titre + ' » sera marquée comme faite.' + (Garmin.estConnecte() ? ' Garmin ajoutera la distance et la durée.' : '') : '';
     el('formulaire-erreur').textContent = '';
-    champs.date.value = s.date || dateDuJour();
+    champs.date.value = s.date || (seance && seance.date <= dateDuJour() ? seance.date : dateDuJour());
     champs.distance.value = s.distanceKm ? String(s.distanceKm).replace('.', ',') : '';
     Outils.ecrireDuree(duree, champs.heures, champs.minutes, champs.secondes);
     champs.fc.value = s.fcMoyenne || '';
@@ -368,6 +372,7 @@
     }
     Brouillons.ecrire('courir', {
       id: sortieModifiee ? sortieModifiee.id : null,
+      seanceId: seanceLiee ? seanceLiee.id : null,
       champs: Object.fromEntries(Object.entries(champs).map(([nom, champ]) => [nom, champ.value])),
       effort: curseurEffort.lire(),
       douleur: douleurChoisie(),
@@ -378,14 +383,16 @@
   function reprendreBrouillon(brouillon) {
     if (!brouillon) return afficherListe();
     let sortie = null;
+    let seance = null;
     try {
+      seance = trouverSeance(brouillon.seanceId);
       sortie = Stockage.listerSorties().find((s) => s.id === brouillon.id) || null;
     } catch (erreur) {
       el('courir-message').classList.add('erreur');
       el('courir-message').textContent = erreur.message;
       return;
     }
-    ouvrirFormulaire(sortie);
+    ouvrirFormulaire(sortie, seance);
     Object.entries(champs).forEach(([nom, champ]) => {
       if (typeof brouillon.champs[nom] === 'string') champ.value = brouillon.champs[nom];
     });
@@ -394,6 +401,19 @@
     formulaire.elements.douleur.value = brouillon.douleur ? 'oui' : 'non';
     actualiserDouleur();
     actualiserAllure();
+  }
+
+  // Une séance encore à faire, ou null.
+  function trouverSeance(id) {
+    const { plan, changements } = Stockage.lire();
+    return Plan.listerSeances(plan, changements).find((s) => s.id === id && s.etat !== 'faite') || null;
+  }
+
+  // Garmin a pu apporter la course pendant la saisie : le récit va dedans, au lieu de créer une deuxième sortie.
+  function trouverCourseArrivee(seance) {
+    const donnees = Stockage.lire();
+    const course = Plan.proposerSorties(Plan.listerSeances(donnees.plan, donnees.changements), donnees.sorties).get(seance.id);
+    return course && course.garminId && !course.texte.trim() ? course : null;
   }
 
   // Ouvre le formulaire, sauf si on préfère garder une saisie interrompue.
@@ -424,12 +444,12 @@
     if (duree !== null && !(duree > 0)) return signalerErreur('La durée n\'est pas valide. Les secondes vont de 0 à 59.', champs.minutes);
     if (fc !== null && !(fc >= 30 && fc <= 250)) return signalerErreur('La fréquence cardiaque doit être entre 30 et 250.', champs.fc);
 
+    const arrivee = seanceLiee && date === seanceLiee.date && distance === null && duree === null ? trouverCourseArrivee(seanceLiee) : null;
     const sortie = {
-      ...(sortieModifiee || {}),
+      ...(sortieModifiee || arrivee || {}),
       date,
-      distanceKm: distance,
-      dureeSec: duree,
-      fcMoyenne: fc,
+      ...(arrivee ? {} : { distanceKm: distance, dureeSec: duree }),
+      ...(arrivee && fc === null ? {} : { fcMoyenne: fc }),
       texte: champs.texte.value.trim(),
       effort: curseurEffort.lire(),
       douleur: douleurChoisie()
@@ -437,8 +457,9 @@
         : null
     };
 
+    let enregistree;
     try {
-      Stockage.enregistrerSortie(sortie);
+      enregistree = Stockage.enregistrerSortie(sortie);
     } catch (erreur) {
       // On reste sur le formulaire : rien de ce qui a été saisi n'est perdu.
       return signalerErreur(erreur.message + ' Ta saisie est toujours là.');
@@ -447,6 +468,14 @@
     Outils.demanderConservation();
     document.dispatchEvent(new Event('foulee:saisie'));
     document.activeElement.blur();
+    if (seanceLiee) {
+      const { id } = seanceLiee;
+      seanceLiee = null;
+      afficherListe('Sortie enregistrée.');
+      afficherPage('aujourdhui');
+      CoachEcran.marquerFaite(id, { sortieId: enregistree.id });
+      return;
+    }
     afficherListe(sortieModifiee ? 'Sortie modifiée.' : 'Sortie enregistrée.');
   }
 
@@ -465,7 +494,11 @@
   el('bouton-annuler').addEventListener('click', () => {
     if (etatFormulaire() !== etatInitial && !confirm('Abandonner ce que tu as saisi ?')) return;
     Brouillons.effacer('courir');
-    if (sortieModifiee) afficherDetail(sortieModifiee);
+    if (seanceLiee) {
+      seanceLiee = null;
+      afficherListe();
+      afficherPage('aujourdhui');
+    } else if (sortieModifiee) afficherDetail(sortieModifiee);
     else afficherListe();
   });
 
@@ -476,6 +509,15 @@
     const depuis = ['progres', 'aujourdhui'].includes(pageActuelle) ? pageActuelle : null;
     afficherPage('courir');
     afficherDetail(sortie, depuis);
+  });
+
+  // « C'est fait » pour une course, dans Aujourd'hui : on raconte d'abord, car la douleur compte pour la suite.
+  document.addEventListener('foulee:raconter-seance', (event) => {
+    const seance = trouverSeance(event.detail);
+    if (!seance || !Brouillons.peutCommencer('courir')) return;
+    Brouillons.effacer('courir');
+    afficherPage('courir');
+    ouvrirFormulaire(null, seance);
   });
 
   // Une séance touchée dans Aujourd'hui : elle s'ouvre dans la vue « Plan ».

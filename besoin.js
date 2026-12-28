@@ -10,6 +10,7 @@ const Besoin = (() => {
     courseParKm: 0.9,
     marcheParKm: 0.5,
     renfoParHeure: 3,           // renforcement et gainage, sans donnée de Garmin
+    veloParHeure: 3,            // vélo du plan, sans donnée de Garmin : même valeur, faute de mieux
     marcheKmParHeure: 5,        // pour une marche sans distance ni calories
     allureSec: 390,             // par km, pour une séance sans distance, si aucune course récente n'en donne une
     allureJours: 42,            // sinon : allure médiane des courses de cette période
@@ -32,10 +33,10 @@ const Besoin = (() => {
   const GENRES_EXIGEANTS = ['qualite', 'longue', 'test', 'course'];
   const MARCHES = ['walking', 'casual_walking', 'speed_walking', 'indoor_walking', 'treadmill_walking'];
   const RANDONNEES = ['hiking', 'rucking', 'snow_shoe', 'snowshoeing'];
-  const RENFORCEMENTS = ['strength_training', 'fitness_equipment', 'indoor_cardio', 'cardio_training', 'hiit', 'pilates', 'mobility'];
+  const parHeure = (genre) => (genre === 'velo' ? REGLAGES.veloParHeure : REGLAGES.renfoParHeure);
   const NOMS = {
     footing: 'ton footing', qualite: 'ta séance de qualité', longue: 'ta sortie longue', test: 'ton test', course: 'ta course',
-    renfo: 'ton renforcement', gainage: 'ton gainage', libre: 'ta course à pied'
+    renfo: 'ton renforcement', gainage: 'ton gainage', velo: 'ton vélo', libre: 'ta course à pied'
   };
 
   const existe = (v) => v !== null && v !== undefined;
@@ -98,6 +99,7 @@ const Besoin = (() => {
   function preparer(donnees, aujourdhui) {
     const seances = Plan.listerSeances(donnees.plan, donnees.changements);
     const proposees = Plan.proposerSorties(seances, donnees.sorties);
+    const associees = Plan.associerActivites(seances, donnees.activites); // confirmées ou non : jamais comptées deux fois
     const ranger = (liste) => {
       const parJour = new Map();
       liste.forEach((e) => parJour.set(e.date, [...(parJour.get(e.date) || []), e]));
@@ -148,15 +150,18 @@ const Besoin = (() => {
         if (s.sortieId && toutes.has(s.sortieId)) lier(s, sorties.find((x) => x.id === s.sortieId));
         else if (proposees.has(s.id)) lier(s, proposees.get(s.id));
       });
+      seances.filter((s) => associees.has(s.id)).forEach((s) => liees.set(associees.get(s.id).id, s));
       seances.filter((s) => s.sortieId && s.date !== date).forEach((s) => { // faite un autre jour que prévu
         if (sorties.some((x) => x.id === s.sortieId)) liees.set(s.sortieId, s);
       });
       duJour.filter((s) => s.etat === 'faite' && !remplacees.has(s.id)).concat(duJour.filter((s) => s.etat !== 'faite')).forEach((s) => {
         if (remplacees.has(s.id)) return;
-        const court = Plan.GENRES_COURUS.includes(s.genre);
-        if (court && s.etat !== 'faite') return;
-        const choix = court ? sorties.filter((x) => !liees.has(x.id) && !s.refus.includes(x.id))
-          : activites.filter((x) => !liees.has(x.id) && RENFORCEMENTS.includes(simplifier(x.type)));
+        if (!Plan.GENRES_COURUS.includes(s.genre)) {
+          if (associees.has(s.id)) remplacees.add(s.id);
+          return;
+        }
+        if (s.etat !== 'faite') return;
+        const choix = sorties.filter((x) => !liees.has(x.id) && !s.refus.includes(x.id));
         const ecart = (x) => Math.abs((x.dureeSec || 0) / 60 - (s.dureeMin || 0));
         if (choix.length) lier(s, choix.sort((a, b) => ecart(a) - ecart(b))[0]);
       });
@@ -211,7 +216,6 @@ const Besoin = (() => {
     return { jour };
   }
 
-  const simplifier = (type) => type.replace(/_(v\d+|ws)$/, '');
   const ecrireKm = (km) => Plan.formaterKm(km);
   const quantifier = (texte) => (texte ? ' de ' + texte : '');
 
@@ -226,12 +230,12 @@ const Besoin = (() => {
   }
 
   function decrireActivite(a, seance) {
-    const type = simplifier(a.type);
+    const type = Activites.simplifier(a.type);
     const marche = MARCHES.includes(type);
     const randonnee = RANDONNEES.includes(type);
-    const genre = seance ? seance.genre : RENFORCEMENTS.includes(type) ? 'renfo' : 'autre';
+    const genre = seance ? seance.genre : Activites.estRenforcement(type) ? 'renfo' : 'autre';
     const nom = seance ? NOMS[genre] : marche ? 'ta marche' : randonnee ? 'ta randonnée' : type === 'strength_training' ? NOMS.renfo
-      : /cycling|biking/.test(type) ? 'ton vélo' : 'ton activité « ' + Activites.nom(a.type) + ' »';
+      : Activites.estVelo(type) ? NOMS.velo : 'ton activité « ' + Activites.nom(a.type) + ' »';
     const heures = (a.dureeSec || 0) / 3600;
     return {
       nom, genre, faite: true, legere: false, courue: false, sport: !marche, km: a.distanceKm || null, min: a.dureeSec ? Math.round(a.dureeSec / 60) : null,
@@ -240,7 +244,7 @@ const Besoin = (() => {
         if ((marche || randonnee) && a.distanceKm) return REGLAGES.marcheParKm * kg * a.distanceKm;
         // Garmin compte aussi ce que le corps dépense au repos. Cette part est déjà dans la base.
         if (a.calories) return Math.max(0, a.calories - repos / 24 * heures);
-        if (genre === 'renfo' || genre === 'gainage') return heures ? REGLAGES.renfoParHeure * kg * heures : null;
+        if (['renfo', 'gainage', 'velo'].includes(genre)) return heures ? parHeure(genre) * kg * heures : null;
         if (marche || randonnee) return heures ? REGLAGES.marcheParKm * kg * heures * REGLAGES.marcheKmParHeure : null;
         return null;
       }
@@ -255,7 +259,7 @@ const Besoin = (() => {
     return {
       nom: NOMS[genre], genre, faite: s.etat === 'faite', legere: Boolean(version), courue, sport: true, estime: courue && estime,
       km: courue ? km : null, min, texte: NOMS[genre] + quantifier(quantite) + (version ? ', en version légère' : ''),
-      calculer: (kg) => (courue ? (km ? REGLAGES.courseParKm * kg * km : null) : min ? REGLAGES.renfoParHeure * kg * min / 60 : null)
+      calculer: (kg) => (courue ? (km ? REGLAGES.courseParKm * kg * km : null) : min ? parHeure(s.genre) * kg * min / 60 : null)
     };
   }
 

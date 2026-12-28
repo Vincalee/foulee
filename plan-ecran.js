@@ -8,8 +8,8 @@ const PlanEcran = (() => {
   let seanceOuverte = null;   // l'identifiant de la séance affichée en détail
 
   const lirePlan = () => {
-    const { plan, changements, sorties } = Stockage.lire();
-    return { plan, sorties, seances: Plan.listerSeances(plan, changements) };
+    const donnees = Stockage.lire();
+    return { ...donnees, seances: Plan.listerSeances(donnees.plan, donnees.changements) };
   };
   const prevenir = () => document.dispatchEvent(new Event('foulee:plan'));
 
@@ -22,21 +22,23 @@ const PlanEcran = (() => {
 
   function decrireEtat(s) {
     if (s.etat === 'faite') return '✓ Faite';
-    if (s.etat === 'passee') return 'Passée';
+    if (s.etat === 'passee') return 'Sautée';
     return s.date < Outils.dateDuJour() ? 'Pas faite' : '';
   }
 
-  // --- La course du jour est-elle la séance ? ---
+  // --- La course ou l'activité du jour est-elle la séance ? ---
 
-  function creerProposition(seance, sortie, apres) {
+  function creerProposition(seance, faite, apres) {
     const carte = creer('div', 'brouillon question-seance');
-    const chiffres = sortie.distanceKm ? Activites.formaterDistance(sortie.distanceKm) : sortie.dureeSec ? Activites.formaterHeures(sortie.dureeSec) : '';
-    const question = creer('p', '', 'C\'était ta séance ?');
-    question.append(creer('span', 'precision', [seance.titre, chiffres ? chiffres + ' courus' : ''].filter(Boolean).join(' · ')));
+    const course = Activites.estCourse(faite.type);
+    const duree = faite.dureeSec ? Activites.formaterHeures(faite.dureeSec).replace(/ /g, '\u00a0') : '';
+    const chiffres = faite.distanceKm ? Activites.formaterDistance(faite.distanceKm) : duree;
+    const question = creer('p', '', course ? 'C\'était ta séance ?' : [Activites.nom(faite.type), duree].filter(Boolean).join(', ') + '\u00a0: c\'était ta séance\u00a0?');
+    question.append(creer('span', 'precision', [seance.titre, course && chiffres ? chiffres + ' courus' : ''].filter(Boolean).join(' · ')));
     const erreur = creer('p', 'message erreur');
     const repondre = (action) => () => {
       try {
-        Stockage.adapterPlan({ seanceId: seance.id, action, sortieId: sortie.id });
+        Stockage.adapterPlan({ seanceId: seance.id, action, ...Plan.lier(faite) });
         apres();
         prevenir();
       } catch (e) {
@@ -53,7 +55,7 @@ const PlanEcran = (() => {
 
   function afficherSemaine() {
     const donnees = Stockage.lire();
-    const { plan, seances, sorties } = lirePlan();
+    const { plan, seances } = lirePlan();
     el('plan-vide').hidden = Boolean(plan);
     el('plan-semaine').hidden = !plan;
     if (!plan) return;
@@ -78,7 +80,7 @@ const PlanEcran = (() => {
       .filter(([a, b]) => b.date >= debut && a.date <= fin)
       .map(([a, b]) => creer('p', 'message attention', '⚠︎ Deux séances exigeantes se suivent : « ' + a.titre + ' » et « ' + b.titre + ' ».')));
 
-    const propositions = Plan.proposerSorties(seances, sorties);
+    const propositions = Plan.proposerFaites(seances, donnees);
     const lireJour = Semaine.preparer(donnees, Outils.dateDuJour());
     const jours = [];
     for (let i = 0; i < 7; i++) {
@@ -124,19 +126,22 @@ const PlanEcran = (() => {
   }
 
   function afficherSeance() {
-    const { seances, sorties } = lirePlan();
+    const donnees = lirePlan();
+    const { seances, sorties, activites } = donnees;
     const s = seances.find((x) => x.id === seanceOuverte);
     if (!s) return false;
     el('seance-titre').textContent = s.titre;
     el('seance-quand').textContent = formaterDate(s.date, true) + (s.date !== s.jourPrevu ? ' (prévue ' + Outils.formaterJour(s.jourPrevu, true) + ')' : '');
     const sortie = s.sortieId && sorties.find((x) => x.id === s.sortieId);
+    const activite = s.activiteId && activites.find((x) => x.id === s.activiteId);
     const lignes = [
       ['Genre', Plan.GENRES[s.genre] + (s.facultative ? ', facultative' : '')],
       ['Durée', s.dureeMin ? s.dureeMin + ' min' : null],
       ['Distance', s.distanceKm ? Plan.formaterKm(s.distanceKm) : null],
       ['Cœur, maximum', s.fcMax ? s.fcMax + ' bpm' : null],
       ['État', decrireEtat(s) || 'À faire'],
-      ['Course faite', sortie ? [sortie.distanceKm ? Activites.formaterDistance(sortie.distanceKm) : null, sortie.dureeSec ? Activites.formaterDuree(sortie.dureeSec) : null].filter(Boolean).join(' · ') : null]
+      ['Course faite', sortie ? [sortie.distanceKm ? Activites.formaterDistance(sortie.distanceKm) : null, sortie.dureeSec ? Activites.formaterDuree(sortie.dureeSec) : null].filter(Boolean).join(' · ') : null],
+      ['Activité faite', activite ? [Activites.nom(activite.type), activite.dureeSec ? Activites.formaterHeures(activite.dureeSec) : null].filter(Boolean).join(' · ') : null]
     ];
     el('seance-chiffres').replaceChildren(...lignes.filter((l) => l[1]).map(([nom, valeur]) => {
       const bloc = creer('div');
@@ -146,7 +151,7 @@ const PlanEcran = (() => {
     el('seance-detail').textContent = s.detail;
     el('seance-legere').textContent = s.legere ? 'Version légère : ' + s.legere : '';
 
-    const proposition = Plan.proposerSorties(seances, sorties).get(s.id);
+    const proposition = Plan.proposerFaites(seances, donnees).get(s.id);
     el('seance-proposition').replaceChildren(...(proposition ? [creerProposition(s, proposition, afficherSeance)] : []));
 
     // Le jour : seulement ceux de la même semaine.
@@ -158,12 +163,11 @@ const PlanEcran = (() => {
     }));
     choix.value = s.date;
 
-    const change = Boolean(s.etat) || s.date !== s.jourPrevu;
     const boutons = [];
     if (!s.etat) {
-      boutons.push(['Marquer comme faite', 'faire', 'Séance faite.'], ['Passer cette séance', 'passer', 'Séance passée. Elle n\'est pas ajoutée aux jours suivants.']);
-    } else if (s.date !== s.jourPrevu) boutons.push(['Remettre à faire', 'remettre', 'Séance remise à faire.']);
-    if (change) boutons.push(['Revenir au plan d\'origine', 'retablir', 'Séance remise comme dans le plan.']);
+      boutons.push(['Marquer comme faite', 'faire', 'Séance faite.'], ['Sauter cette séance', 'passer', 'Séance sautée. Elle n\'est pas ajoutée aux jours suivants.']);
+    } else boutons.push([s.etat === 'passee' ? 'Remettre cette séance' : 'Remettre à faire', 'remettre', 'Séance remise à faire.']);
+    if (s.date !== s.jourPrevu) boutons.push(['Revenir au plan d\'origine', 'retablir', 'Séance remise comme dans le plan.']);
     el('seance-boutons').replaceChildren(...boutons.map(([nom, action, message]) => creerBouton('bouton-secondaire', nom, () => changer({ action }, message))));
     return true;
   }
@@ -215,7 +219,7 @@ const PlanEcran = (() => {
   function confirmerPlan(nouveau) {
     const { plan } = Stockage.lire();
     const question = (plan ? 'Remplacer le plan actuel par ' : 'Importer ') + decrirePlan(nouveau) + ' ?'
-      + (plan ? ' Les séances passées et celles déjà faites sont gardées.' : '');
+      + (plan ? ' Les séances des jours passés et celles déjà faites sont gardées.' : '');
     if (!confirm(question)) return false;
     Stockage.remplacerPlan(nouveau);
     Outils.demanderConservation();

@@ -5,7 +5,7 @@ const Stockage = (() => {
   const CLE = 'foulee-donnees';
   const CLE_RESERVE = 'foulee-reserve';
   const PLACE_GARDEE = 300000; // en caractères
-  const VERSION = 9; // à augmenter si la forme des données change, avec une étape dans mettreAJour
+  const VERSION = 10; // à augmenter si la forme des données change, avec une étape dans mettreAJour
 
   const ENDROITS = Object.keys(Outils.ENDROITS);
   const COTES = ['gauche', 'droite', 'deux'];
@@ -153,6 +153,7 @@ const Stockage = (() => {
   // Version 7 : les aliments d'un repas ou d'un favori, et les aliments créés à la main. Les anciens repas ne changent pas.
   // Version 8 : l'unité d'un aliment compté à la pièce, et les poids d'unité réglés à la main.
   // Version 9 : le profil, les pesées, et les jours marqués « Journée complète ».
+  // Version 10 : le genre « Vélo » dans le plan, et l'activité Garmin d'une séance faite.
   function mettreAJour(donnees) {
     let d = donnees;
     if (estObjet(d) && d.version === 1) d = { ...d, version: 2, repas: [], favoris: [] };
@@ -163,6 +164,7 @@ const Stockage = (() => {
     if (estObjet(d) && d.version === 6) d = { ...d, version: 7, alimentsPerso: [] };
     if (estObjet(d) && d.version === 7) d = { ...d, version: 8, unitesPerso: [] };
     if (estObjet(d) && d.version === 8) d = { ...d, version: 9, profil: null, pesees: [], joursComplets: [] };
+    if (estObjet(d) && d.version === 9) d = { ...d, version: 10 };
     return d;
   }
 
@@ -271,13 +273,18 @@ const Stockage = (() => {
     || donnees.sorties.some((s) => s.garminId === course.id)
     || donnees.activites.some((a) => a.id === course.id);
 
-  // La sortie saisie à la main le même jour, avec la distance la plus proche.
+  const estLiee = (donnees, sortie) => donnees.changements.some((c) => c.sortieId === sortie.id);
+
+  // La sortie saisie à la main le même jour, avec la distance la plus proche. Sinon, celle d'une séance faite.
   function sortieRessemblante(donnees, course, dejaPrises) {
-    if (!course.distanceKm) return null;
+    const libres = donnees.sorties.filter((s) => !s.garminId && s.date === course.date && !dejaPrises.has(s.id));
+    return (course.distanceKm && trouverProche(libres, course)) || libres.find((s) => estLiee(donnees, s)) || null;
+  }
+
+  function trouverProche(libres, course) {
     const ecart = (s) => Math.abs(s.distanceKm - course.distanceKm);
-    return donnees.sorties
-      .filter((s) => !s.garminId && s.date === course.date && s.distanceKm && !dejaPrises.has(s.id)
-        && ecart(s) <= course.distanceKm * ECART_DOUBLON + 1e-9)
+    return libres
+      .filter((s) => s.distanceKm && ecart(s) <= course.distanceKm * ECART_DOUBLON + 1e-9)
       .sort((a, b) => ecart(a) - ecart(b))[0] || null;
   }
 
@@ -300,11 +307,17 @@ const Stockage = (() => {
       donnees.activites.push(sansVides(element));
       ajoutees++;
     });
-    elements.filter(courseValide).forEach((course) => {
+    const courses = elements.filter(courseValide);
+    const seule = (course) => !courses.some((c) => c.date === course.date && c.id !== course.id)
+      && !donnees.sorties.some((s) => s.date === course.date && s.garminId);
+    courses.forEach((course) => {
       if (vues.has(course.id) || connues.has(course.id)) return;
       vues.add(course.id);
       const sortie = sortieRessemblante(donnees, course, dejaPrises);
-      if (sortie) {
+      if (sortie && !sortie.distanceKm && !sortie.dureeSec && seule(course)) {
+        completer(sortie, course); // racontée avec « C'est fait », sans chiffre : rien à demander
+        ajoutees++;
+      } else if (sortie) {
         dejaPrises.add(sortie.id);
         attente.push({ course, sortie });
       } else {
@@ -341,16 +354,20 @@ const Stockage = (() => {
   }
 
   // Les chiffres viennent de Garmin. Le récit, l'effort et la douleur ne changent pas.
-  function reunirCourse(course, sortieId) {
-    const donnees = lire();
-    const sortie = donnees.sorties.find((s) => s.id === sortieId && !s.garminId);
-    if (!sortie) throw new Error('Cette sortie n\'existe plus.');
-    if (!courseValide(course) || dejaConnue(donnees, course)) return;
+  function completer(sortie, course) {
     sortie.garminId = course.id;
     ['type', 'heure', 'distanceKm', 'dureeSec', 'fcMoyenne'].forEach((nom) => {
       if (course[nom] !== null && course[nom] !== undefined) sortie[nom] = course[nom];
     });
     sortie.modifieLe = new Date().toISOString();
+  }
+
+  function reunirCourse(course, sortieId) {
+    const donnees = lire();
+    const sortie = donnees.sorties.find((s) => s.id === sortieId && !s.garminId);
+    if (!sortie) throw new Error('Cette sortie n\'existe plus.');
+    if (!courseValide(course) || dejaConnue(donnees, course)) return;
+    completer(sortie, course);
     ecrire(donnees);
   }
 

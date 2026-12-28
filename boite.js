@@ -103,7 +103,7 @@ const Boite = (() => {
         ...(s.test ? { test: garder(s.test, ['distanceKm', 'dureeSec']) } : {}),
         ...(s.douleur === undefined ? {} : { douleur: s.douleur && garder(s.douleur, ['endroit', 'cote', 'intensite']) })
       })),
-      activites: recents(donnees.activites).map((a) => garder(a, ['date', 'heure', 'type', 'distanceKm', 'dureeSec', 'fcMoyenne', 'calories'])),
+      activites: recents(donnees.activites).map((a) => garder(a, ['id', 'date', 'heure', 'type', 'distanceKm', 'dureeSec', 'fcMoyenne', 'calories'])),
       jours: recents(donnees.jours).map((j) => garder(j, ['date', 'pas', 'sommeilSec', 'sommeilScore', 'vfc', 'vfcBas', 'vfcHaut', 'fcRepos', 'batterieReveil'])),
       matins: recents(donnees.points).map(decrireMatin),
       repas: recents(donnees.repas).map((r) => decrireRepas(r, true)),
@@ -309,7 +309,7 @@ const Boite = (() => {
       const nom = '« ' + s.titre + ' »';
       if (s.etat === 'faite') return refuser(nom + ' est déjà faite.');
       if (s.date < aujourdhui) return refuser('le jour de ' + nom + ' est passé.');
-      if (s.etat === 'passee' && adaptation.action !== 'remettre') return refuser('tu as décidé de passer ' + nom + '.');
+      if (s.etat === 'passee' && adaptation.action !== 'remettre') return refuser('tu as décidé de sauter ' + nom + '.');
       if (s.etat !== 'passee' && adaptation.action === 'remettre') return refuser(nom + ' est déjà à faire.');
       if (adaptation.action === 'deplacer') {
         if (adaptation.date < aujourdhui) return refuser('le nouveau jour de ' + nom + ' est passé.');
@@ -324,7 +324,7 @@ const Boite = (() => {
       const infos = Plan.resumer({ ...s, fcMax: null, facultative: false });
       lignes.push(s.titre + (infos ? ', ' + infos : '') + semaine + ' : ' + (adaptation.action === 'deplacer'
         ? jour(s.date) + ' → ' + jour(adaptation.date)
-        : adaptation.action === 'passer' ? jour(s.date) + ' → pas faite' : 'de nouveau à faire ' + jour(s.date)));
+        : adaptation.action === 'passer' ? jour(s.date) + ' → sautée' : 'de nouveau à faire ' + jour(s.date)));
     }
     const touchees = new Set(proposition.changements.map((c) => c.seanceId));
     const alertes = Plan.trouverEnchainements(Plan.listerSeances(plan, actuels))
