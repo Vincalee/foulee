@@ -2,6 +2,60 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 16 — 28 décembre 2026 — « C'est fait », et le vélo dans le plan
+
+**Statut : à faire**
+
+### Retour sur l'étape 15
+
+- Essayé avec de vraies données : les trois écrans sont clairs, les contrôles passent. Beau travail.
+
+### Le but
+
+Marquer un gainage ou un vélo comme fait demande aujourd'hui quatre gestes : Courir, Plan, la séance, « Marquer comme faite ». Vincent n'a pas trouvé le bouton. **Il doit être sur Aujourd'hui, en un geste.** Aucune règle du coach ne change.
+
+### 1. « C'est fait » sur Aujourd'hui
+
+- Dans la carte du coach, **une ligne par séance** : le titre, la durée et la limite de fréquence cardiaque, puis à droite un bouton plein et sombre **« C'est fait »** (44 px de haut au moins). La grande icône et la flèche laissent la place aux lignes. Les pastilles Nuit, Cœur, Énergie et Corps restent dessous.
+- Après l'appui : une coche dans un rond sombre, « Faite » à la place de la durée, et **« Annuler »** pendant quelques secondes. Ensuite, toucher la coche propose « Remettre à faire ».
+- Toucher le reste de la ligne ouvre le détail, comme aujourd'hui.
+- Quand tout est fait, le rond du jour dans la semaine prend la coche. Avec deux séances dont une faite, il montre que la journée est commencée, sans la coche.
+- **La carte garde sa couleur et ses règles.** Le bouton existe aussi en jaune et pour les séances proposées en rouge. Une séance mise de côté par le coach n'a pas de bouton dans la carte, elle garde celui de son détail.
+- « Je ne le sens pas » disparaît quand toutes les séances du jour sont faites.
+- **Pour une course**, le bouton ouvre d'abord « Raconte ta sortie », car la douleur compte pour la suite. Si Garmin a déjà apporté la course, garde « C'était ta séance ? ».
+- **Oubli de la veille** : si une séance d'hier n'est ni faite ni sautée, une seule ligne discrète sous la carte : « Hier : Gainage. Fait ? » avec Oui et Non. « Non » la marque sautée. La question ne revient pas le jour suivant.
+
+### 2. Un genre « Vélo » dans le plan
+
+- Ajoute le genre `velo`, nom « Vélo », avec une icône de vélo au trait. Ce n'est pas un genre couru : il ne compte ni dans les kilomètres, ni dans les courses sans douleur, ni dans les jours à espacer.
+- Coach : un vélo suit **exactement les règles actuelles du renforcement**. Besoin estimé : utilise la valeur du vélo d'intérieur déjà prévue pour les activités.
+- Les anciens plans restent valables sans changement.
+
+### 3. Garmin reconnaît la séance
+
+- Quand une activité Garmin arrive le même jour qu'une séance ni faite ni sautée, propose dans la carte **« Vélo d'intérieur, 41 min : c'était ta séance ? »** avec Oui et Non. Rien n'est coché tout seul.
+- Correspondances : tous les types de vélo pour `velo` ; renforcement, cardio, Pilates et salle de sport pour `renfo` et `gainage`. Une activité ne sert qu'à une seule séance. Avec deux séances possibles, propose celle dont la durée est la plus proche.
+- **Pas de calories en double** : une séance faite et son activité Garmin comptent une seule fois dans le besoin du jour, que Vincent ait répondu à la question ou non.
+
+### 4. « Passée » devient « sautée »
+
+- Partout à l'écran : « Sauter cette séance », « Sautée ». « Pas faite » reste pour une séance oubliée. La valeur enregistrée `passee` ne change pas.
+- Une séance sautée propose « Remettre cette séance » en premier.
+
+### À vérifier avant de terminer
+
+- Zéro, une, deux et trois séances le même jour, titres longs, 375 et 414 px, texte agrandi, VoiceOver (« Marquer Gainage comme fait »).
+- Chaque couleur du coach, avant et après les réponses du matin, avec et sans alerte santé.
+- Annuler, remettre à faire, double appui, passage de minuit, hors ligne.
+- Activité Garmin arrivée avant et après l'appui sur « C'est fait » : le besoin est le même dans les deux cas.
+- Séance déplacée, puis faite. Nouveau plan importé après des séances faites : elles le restent.
+- Données et sauvegardes : version, reprise des anciennes, boîte de l'assistant (la séance faite et l'activité liée y apparaissent).
+- Tous les contrôles des étapes 13 à 15, plus ceux de cette étape. Dépôt public : données inventées uniquement.
+
+### Pour finir
+
+Mets à jour le statut et ajoute le compte rendu en haut de `RETOURS.md`, avec les captures dans `maquettes/etape-16/`.
+
 ## Consigne 15 — 23 décembre 2026 — Nouvelle interface, première partie
 
 **Statut : faite**
