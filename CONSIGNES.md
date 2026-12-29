@@ -2,6 +2,83 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 19 — 29 décembre 2026 — Une page Nicotine
+
+**Statut : à faire**
+
+### Retour sur l'étape 18
+
+- Essayé avec de vraies données : tout est bon, choix validés.
+- Un contrôle échoue souvent ailleurs que chez toi : `etape-18.js`, groupe 3, « doublons : trois boutons visibles ». Il regarde l'écran juste après l'appui. Attends que les trois boutons soient affichés avant de vérifier.
+
+### Le but
+
+Une personne qui ne fume plus, mais prend encore des pastilles de nicotine, veut **noter ses pastilles en une touche, voir sa consommation baisser à son rythme, et voir ce qu'elle a gagné sans cigarette**. Deux histoires distinctes : prendre une pastille n'enlève jamais rien à l'arrêt du tabac.
+
+**Interdit partout :** rouge, reproche, félicitation, série, badge, limite affichée, « reste », date de fin, dose conseillée, « jours de vie gagnés », goudron, nicotine non absorbée, lien de cause avec le sommeil, le cœur ou une douleur. L'appli ne bloque jamais le « + ».
+
+**Dépôt public :** produits, dates, prix et quantités sont vides par défaut. Rien de réel dans le code, les exemples, les contrôles, les captures, ni `RETOURS.md`.
+
+### 1. Les données (version 12)
+
+`nicotine: null`, ou `{ arret: { date, heure }, parJour, parPaquet, prix: [{ depuis, euros }], produits: [{ id, nom, mg }], jours: [{ date, lignes: [{ produit, mg, nombre, heures }] }], partage }`
+
+- `nombre` fait foi, `heures` est facultatif. La dose est copiée chaque jour : changer un produit ne réécrit pas le passé.
+- Un jour absent veut dire « pas noté ». « Aucune pastille » se note exprès.
+- Contrôle avant d'écrire : une valeur fausse ne doit jamais rendre l'appli illisible. Calculs dans un nouveau fichier `nicotine.js`, sans écran.
+
+### 2. Sur Aujourd'hui
+
+- **Une ligne sous les quatre tuiles**, seulement si la page est réglée : « Pastilles : 4 », dessous « dernière à 15 h 10 », à droite un **« + »** rond orange de 46 px. L'écran doit encore tenir sans défiler quand il n'y a ni alerte ni message : gagne les quelques pixels sur les espaces.
+- **« + » ajoute une pastille du dernier produit utilisé**, à l'heure de l'appui. La barre du bas dit « Notée : Produit A, 1 mg » avec **« Changer »** (s'il y a plusieurs produits) et **« Annuler »**.
+- Deux appuis en moins d'une seconde comptent une fois. La date est lue au moment de l'appui. Entre minuit et 4 h, la barre propose « Plutôt hier ».
+- Toucher le reste de la ligne ouvre la page.
+
+### 3. La page
+
+Une page avec flèche retour, comme les Réglages. Accès aussi depuis une ligne en bas de Progrès, et depuis les Réglages. De haut en bas :
+
+1. **Pastilles aujourd'hui** : le nombre en très gros, le total en mg en petit, les heures dessous, le grand « + ». Toucher le bloc ouvre le jour : chaque produit avec − et +, les heures, un autre jour, « Aucune pastille ».
+2. **Moyenne par jour** : le chiffre de la semaine, « au départ : 9 », et des barres orange sur 8 semaines. Trait pointillé gris pour le départ, qui est la moyenne des 7 premiers jours notés. Semaine en cours ou moins de 4 jours notés : contour pointillé, sans moyenne. **Si plusieurs doses ont été utilisées, les barres sont en mg**, avec le nombre de pastilles à côté. Avant 7 jours notés : « Note une semaine normale, sans rien changer. »
+3. **Sans cigarette** : « 1 an, 3 mois, 4 jours », puis « ≈ … € non dépensés » et « ≈ … cigarettes évitées ». Toucher ouvre le calcul, qui précise que le coût des pastilles n'est pas déduit.
+4. **« Besoin d'aide ou envie de fumer »** : un panneau court.
+   - Envie forte : « Une pastille maintenant vaut mieux qu'une cigarette. Si c'est plus dur ces jours-ci, tu peux remonter un peu : ce n'est pas un échec. »
+   - « Parle de ta diminution à un pharmacien ou à un médecin. Tabac info service : 39 89. » Le numéro se touche pour appeler.
+   - Nausées, palpitations ou maux de tête : ne pas en reprendre et demander conseil à un pharmacien. Malaise, gêne à respirer, convulsions, ou pastille avalée par un enfant : 15 ou 112.
+   - « La notice de ta boîte fait foi. »
+   - **« J'ai fumé »** : note la date et le nombre, sans commentaire. La date d'arrêt ne change pas toute seule. Le bloc 3 affiche alors « 199 jours sans cigarette sur 200 » et « Changer ma date d'arrêt » reste possible.
+
+### 4. Les calculs
+
+- **Durée** : ajouter des mois entiers à la date d'arrêt d'origine, puis compter les jours restants. Si le jour n'existe pas dans le mois, prendre le dernier.
+- **Argent** : temps écoulé × cigarettes par jour ÷ cigarettes par paquet × prix. Un nouveau prix vaut à partir de sa date, jamais en arrière. **Cigarettes évitées** : même temps écoulé × cigarettes par jour, moins celles notées avec « J'ai fumé ». Arrondis à la dizaine, avec « ≈ ».
+- Refuser un arrêt dans le futur, un paquet à zéro, une dose hors de 0,5 à 6 mg.
+
+### 5. L'assistant
+
+- À la première ouverture : « Partager avec mon assistant ? » Oui ou Non, modifiable dans la page. Sans accord, rien ne part, même pas les titres.
+- Avec accord, `recent.json` contient `nicotine` : arrêt, réglages, produits et jours sur 90 jours.
+- Nouvelles cartes, une seule à la fois : `"nicotine": { "reglages": { … } }` pour l'arrêt, le prix et les produits, ou `"nicotine": { "journee": { "date", "lignes": [{ "nom", "mg", "nombre" }] } }`. **Une journée remplace le total du jour**, elle ne s'ajoute pas : la carte montre « 4 → 7 ». Les heures déjà notées restent. Si le total a changé entre-temps, la carte le dit et se met à jour avant d'accepter.
+- Mets à jour les fichiers d'exemple. Le relais ne change pas.
+
+### Hors de cette étape
+
+Paliers, rappels, minuteur, prévision, coût des pastilles, widget, liens avec le sommeil ou la course. Les paliers viendront après quelques semaines de notes.
+
+### À vérifier avant de terminer
+
+- Reprise des versions 1 à 11, sauvegarde puis restauration, valeurs abîmées, un an de prises.
+- Double appui, minuit, « Plutôt hier », hors ligne, annuler, changer de produit, changement d'heure.
+- Arrêt un 31, un 29 février, il y a une heure, il y a cinq ans ; deux prix.
+- Zéro, 1, 3, 7 et 60 jours notés ; une et deux doses ; une cigarette notée.
+- Partage refusé, accordé, puis retiré ; carte acceptée une seule fois ; carte inconnue sur une ancienne version.
+- 375 et 414 px, texte agrandi, VoiceOver. Page non réglée : Aujourd'hui ne change pas.
+- Tous les contrôles existants, plus ceux de cette étape.
+
+### Pour finir
+
+Mets à jour le statut et ajoute le compte rendu en haut de `RETOURS.md`, avec les captures dans `maquettes/etape-19/`.
+
 ## Consigne 18 — 29 décembre 2026 — Retouches du repère et des cartes de repas
 
 **Statut : faite**
