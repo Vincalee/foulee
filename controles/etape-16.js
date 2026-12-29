@@ -109,7 +109,7 @@ if(G===5){ // vélo et activités Garmin
  t('km de la semaine sans le vélo',await p.evaluate(()=>{const d=Stockage.lire();const g=Progres.listerSemaines?Progres.listerSemaines(d,'2026-12-22',145).find(x=>x.actuelle):null;return !g||g.prevu===0}));
  t('ancien plan toujours valable, vélo accepté, genre inconnu refusé',await p.evaluate(([a,b])=>{const essai=(x)=>{try{Plan.verifierFichier(JSON.stringify(x));return true}catch(e){return false}};const c=structuredClone(b);c.semaines[0].seances[0].genre='natation';return essai(a)&&essai(b)&&!essai(c)},[PLAN,{...unPlan(velo),application:'foulee-plan',version:1}]));
  const types=await p.evaluate(()=>['cycling','indoor_cycling','virtual_ride','e_bike_fitness','bike_commute','mountain_biking','gravel_cycling','cyclocross','bmx','track_cycling_v2','motorcycling_v2','walking','strength_training'].filter(Activites.estVelo).length);t('types de vélo',types===10,types);
- const prevu=await besoin(p);t('besoin prévu',proche(prevu.total-(await p.evaluate(()=>Besoin.preparer(Stockage.lire(),'2026-12-22').jour('2026-12-23').besoin.total)),3*70*40/60),prevu);
+ const prevu=await besoin(p);t('besoin prévu',proche(prevu.total-(await p.evaluate(()=>Besoin.preparer(Stockage.lire(),'2026-12-22').jour('2026-12-23').besoin.total)),5*70*40/60),prevu);
  // avant l'appui
  const home=act('i1','indoor_cycling',41,{calories:300});await importer(p,[home]);const x=await texte(p,'#coach-propositions');t('question',x.includes('Vélo d\'intérieur, 41 min : c\'était ta séance ?'),x);t('rien coché tout seul',(await ch(p)).length===0&&(await rond(p)).includes('prevue'));
  const sansReponse=await besoin(p);t('comptée une fois sans réponse',sansReponse.n===1);

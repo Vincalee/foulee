@@ -272,6 +272,8 @@ const Assistant = (() => {
     const carte = creer('section', 'carte-assistant');
     const erreur = creer('p', 'message erreur');
     const zone = creer('div', 'boutons');
+    const pied = creer('div', 'carte-pied'); // reste visible en bas du panneau
+    pied.append(erreur, zone);
     boutons.forEach(([nom, action]) => {
       const bouton = creer('button', 'bouton-secondaire', nom);
       bouton.type = 'button';
@@ -285,7 +287,7 @@ const Assistant = (() => {
       });
       zone.append(bouton);
     });
-    carte.append(creer('p', 'aide', 'Ton assistant'), ...contenu, zone, erreur);
+    carte.append(creer('p', 'aide', 'Ton assistant'), ...contenu, pied);
     return carte;
   }
 

@@ -4,7 +4,7 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
 ## Consigne 18 — 29 décembre 2026 — Retouches du repère et des cartes de repas
 
-**Statut : à faire**
+**Statut : faite**
 
 ### Retour sur l'étape 17
 

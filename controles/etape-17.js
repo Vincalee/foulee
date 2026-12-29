@@ -18,14 +18,14 @@ if(G===1){ // le tableau
  for(const [g,l,nom] of [['gainage','bas','gainage'],['renfo','bas','renforcement'],['velo','bas','vélo'],['footing','milieu','footing'],['longue','haut','sortie longue'],['qualite','haut','séance de qualité'],['test','haut','test'],['course','haut','course']]){
   await v(g+' prévu',base([seance('a',g)]),l,nom);await v(g+' fait',base([seance('a',g)],{changements:[{id:'a',etat:'faite'}]}),l,nom);await v(g+' sauté',base([seance('a',g)],{changements:[{id:'a',etat:'passee'}]}),'bas','jour de repos');
   await v(g+', sans option',base([seance('a',g)],{deficit:{periodes:[]}}),'milieu',nom);
-  await v('veille de '+g,base([seance('a',g,DEM)]),['gainage','renfo','velo'].includes(g)?'bas':'milieu');}
+  await v('veille de '+g,base([seance('a',g,DEM)]),['gainage','renfo','velo','footing'].includes(g)?'bas':'milieu');}
  await v('repos',base([]),'bas','jour de repos');await v('repos sans option',base([],{deficit:{periodes:[]}}),'milieu','jour de repos');
  await v('deux séances : la plus haute',base([seance('a','gainage'),seance('b','qualite')]),'haut','séance de qualité');await v('gainage et footing',base([seance('a','gainage'),seance('b','footing')]),'milieu','footing');
- await v('longue, veille de footing',base([seance('a','longue'),seance('b','footing',DEM)]),'haut');await v('gainage, veille de footing',base([seance('a','gainage'),seance('b','footing',DEM)]),'milieu','veille de course');
- await v('veille d\'une course sautée',base([seance('b','footing',DEM)],{changements:[{id:'b',etat:'passee'}]}),'bas');
- await v('déplacée à aujourd\'hui',base([seance('b','longue',dans(2))],{changements:[{id:'b',date:AUJ}]}),'haut');await v('déplacée plus loin',base([seance('b','longue')],{changements:[{id:'b',date:dans(3)}]}),'bas');await v('déplacée à demain',base([seance('b','longue')],{changements:[{id:'b',date:DEM}]}),'milieu','veille de course');
+ await v('longue, veille de footing',base([seance('a','longue'),seance('b','footing',DEM)]),'haut');await v('gainage, veille de sortie longue',base([seance('a','gainage'),seance('b','longue',DEM)]),'milieu','veille de grosse séance');
+ await v('veille d\'une course sautée',base([seance('b','qualite',DEM)],{changements:[{id:'b',etat:'passee'}]}),'bas');
+ await v('déplacée à aujourd\'hui',base([seance('b','longue',dans(2))],{changements:[{id:'b',date:AUJ}]}),'haut');await v('déplacée plus loin',base([seance('b','longue')],{changements:[{id:'b',date:dans(3)}]}),'bas');await v('déplacée à demain',base([seance('b','longue')],{changements:[{id:'b',date:DEM}]}),'milieu','veille de grosse séance');
  await v('hors plan',base([],{sorties:[sortie(AUJ,6,40,{texte:''})]}),'milieu','course à pied');await v('hors plan, longue',base([],{sorties:[sortie(AUJ,15,95,{texte:''})]}),'haut');await v('marche',base([],{activites:[activite(AUJ,'walking',{distanceKm:4})]}),'bas','jour de repos');
- await v('changement d\'année, veille',base([seance('a','longue','2027-01-01')],{points:[]}),'milieu','veille de course','2026-12-31');await v('changement d\'année, jour',base([seance('a','longue','2027-01-01')],{points:[]}),'haut','sortie longue','2027-01-01','2027-01-01');
+ await v('changement d\'année, veille',base([seance('a','longue','2027-01-01')],{points:[]}),'milieu','veille de grosse séance','2026-12-31');await v('changement d\'année, jour',base([seance('a','longue','2027-01-01')],{points:[]}),'haut','sortie longue','2027-01-01','2027-01-01');
  // périodes : chaque jour garde sa règle
  const x=base([],{deficit:{periodes:[{debut:'2026-12-10',fin:'2026-12-12'},{debut:dans(5)}]}});for(const [d,l] of [['2026-12-09','milieu'],['2026-12-10','bas'],['2026-12-12','bas'],['2026-12-13','milieu'],[AUJ,'milieu'],[dans(4),'milieu'],[dans(5),'bas']])await v('période '+d,x,l,null,d);
  t('sans profil',await du(p,base([],{profil:null}))===null);await v('poids bas : pas de déficit',base([],{pesees:[{date:'2026-10-01',kg:63}]}),'milieu');
@@ -50,17 +50,17 @@ if(G===2){ // les pauses
  t('sans erreur',![s,q.s,m.s].some(x=>x.erreurs.length));
 }
 if(G===3){ // la jauge
- const s1=[seance('a','gainage',DEM),seance('b','footing',dans(2)),seance('c','longue',dans(5))];
+ const s1=[seance('a','gainage',DEM),seance('b','qualite',dans(2)),seance('c','longue',dans(5))];
  const {p,s}=await segment(null,base(s1));const r=await du(p,await donnees(p));
  t('ligne',(await texte(p,'.jauge-besoin'))==='Repère : environ '+plat(r.kcal.toLocaleString('fr-FR'))+' · jour de repos',await texte(p,'.jauge-besoin'));
  await p.click('.jauge');let x=await texte(p,'#panneau');t('panneau',x.includes('Jour de repos : le bas de ta zone.')&&x.includes('Ta zone complète : ')&&x.includes('Les 7 prochains jours')&&x.indexOf('Repère')<x.indexOf('zone complète')&&x.indexOf('zone complète')<x.indexOf('prochains')&&x.indexOf('prochains')<x.indexOf('Le calcul'),x);
- const lignes=(await p.locator('.prochains-jours > div').allInnerTexts()).map(plat);t('7 lignes',lignes.length===7&&/Mer\. 23\s+Gainage, veille de course/.test(lignes[0])&&/Footing/.test(lignes[1])&&/Repos/.test(lignes[2])&&/Sortie longue/.test(lignes[4]),lignes);
+ const lignes=(await p.locator('.prochains-jours > div').allInnerTexts()).map(plat);t('7 lignes',lignes.length===7&&/Mer\. 23\s+Gainage, veille de séance longue ou dure/.test(lignes[0])&&/Séance de qualité/.test(lignes[1])&&/Repos/.test(lignes[2])&&/Sortie longue/.test(lignes[4]),lignes);
  for(let i=0;i<7;i++){const y=await du(p,await donnees(p),dans(i+1));t('repère J+'+(i+1),lignes[i].includes(plat(y.kcal.toLocaleString('fr-FR'))),[lignes[i],y])}
  await fermer(p);await p.click('#jour-precedent');await p.click('.jauge');t('un jour passé : pas de liste',await p.locator('.prochains-jours').count()===0);await fermer(p);await p.click('#jour-suivant');
  // le plan change, l'écran suit
  await p.evaluate(()=>{Stockage.adapterPlan({seanceId:'a',action:'deplacer',date:'2026-12-22'});document.dispatchEvent(new Event('foulee:plan'))});t('suit le plan',(await texte(p,'.jauge-besoin')).includes('gainage'));
- await p.evaluate(()=>{Stockage.adapterPlan({seanceId:'b',action:'deplacer',date:'2026-12-23'});document.dispatchEvent(new Event('foulee:plan'))});t('devient veille',(await texte(p,'.jauge-besoin')).includes('veille de course'));
- await p.clock.setFixedTime(new Date('2026-12-23T00:01:00+01:00'));await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));t('minuit',(await texte(p,'.jauge-besoin')).includes('footing'),await texte(p,'.jauge-besoin'));
+ await p.evaluate(()=>{Stockage.adapterPlan({seanceId:'b',action:'deplacer',date:'2026-12-23'});document.dispatchEvent(new Event('foulee:plan'))});t('devient veille',(await texte(p,'.jauge-besoin')).includes('veille de grosse séance'));
+ await p.clock.setFixedTime(new Date('2026-12-23T00:01:00+01:00'));await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));t('minuit',(await texte(p,'.jauge-besoin')).includes('séance de qualité'),await texte(p,'.jauge-besoin'));
  // quantités
  await Promise.all([0,1500,r.kcal,r.haut+200,5000].map(async kcal=>{const q=await segment(null,base([],{repas:kcal?[{id:'r',date:AUJ,moment:'dejeuner',heure:'12:00',texte:'',calories:kcal}]:[]}));
   const g=await q.p.evaluate(()=>{const z=document.querySelector('.arc-zone'),c=document.querySelector('.arc-repere'),pl=document.querySelector('.arc-plein'),l=z.getTotalLength(),P=[cx=>c.getAttribute(cx)][0],x=+P('cx'),y=+P('cy');let d=1e9;for(let i=0;i<=100;i++){const o=z.getPointAtLength(l*i/100);d=Math.min(d,Math.hypot(o.x-x,o.y-y))}

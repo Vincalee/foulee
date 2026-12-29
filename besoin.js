@@ -10,7 +10,7 @@ const Besoin = (() => {
     courseParKm: 0.9,
     marcheParKm: 0.5,
     renfoParHeure: 3,           // renforcement et gainage, sans donnée de Garmin
-    veloParHeure: 3,            // vélo du plan, sans donnée de Garmin : même valeur, faute de mieux
+    veloParHeure: 5,            // vélo du plan, sans donnée de Garmin : effort léger, repos déjà déduit
     marcheKmParHeure: 5,        // pour une marche sans distance ni calories
     allureSec: 390,             // par km, pour une séance sans distance, si aucune course récente n'en donne une
     allureJours: 42,            // sinon : allure médiane des courses de cette période

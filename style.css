@@ -1169,7 +1169,7 @@ input[type="range"].non-indique {
 }
 
 .page .repas-propose .grand-chiffre {
-  margin-top: 12px;
+  margin-top: 2px;
 }
 
 .repas-propose .aliment-infos.attention {
@@ -1378,20 +1378,26 @@ h1 {
 /* Le panneau qui monte du bas */
 .panneau {
   position: fixed;
-  inset: auto 0 0;
+  inset: auto 0 var(--clavier, 0px);
   width: 100%;
   max-width: 560px;
-  max-height: calc(100vh - env(safe-area-inset-top) - 24px);
-  max-height: calc(100dvh - env(safe-area-inset-top) - 24px);
+  max-height: none;
   margin: 0 auto;
   padding: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   border: 0;
   border-radius: 22px 22px 0 0;
   background: var(--fond-barre);
   color: var(--texte);
   animation: monter 250ms ease-out;
+}
+
+/* L'en-tête ne bouge pas : seul le contenu défile. */
+.panneau-feuille {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - env(safe-area-inset-top) - 24px);
+  max-height: calc(var(--haut-visible, 100dvh) - env(safe-area-inset-top) - 24px);
 }
 
 .panneau::backdrop {
@@ -1403,10 +1409,9 @@ h1 {
 }
 
 .panneau-entete {
-  position: sticky;
-  z-index: 1;
-  top: 0;
+  position: relative;
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -1437,7 +1442,69 @@ h1 {
 }
 
 .panneau-contenu {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
   padding: 0 20px calc(24px + env(safe-area-inset-bottom));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+/* Une carte de l'assistant : le total en haut, les boutons en bas, la liste défile entre les deux. */
+.panneau-contenu:has(.carte-pied) {
+  padding-bottom: 0;
+}
+
+.carte-tete,
+.carte-pied {
+  position: sticky;
+  z-index: 1;
+  margin: 0 -20px;
+  padding: 0 20px;
+  background: var(--fond-barre);
+}
+
+.carte-tete {
+  top: 0;
+  padding-bottom: 8px;
+}
+
+.carte-pied {
+  bottom: 0;
+  margin-top: 12px;
+  padding: 10px 20px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--trait);
+}
+
+.carte-pied .boutons,
+.carte-pied .pile {
+  margin-top: 0;
+}
+
+.carte-pied > p:not(:empty):not([hidden]) {
+  margin: 0 0 10px;
+}
+
+.page .carte-assistant .carte-doubles {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.page .carte-assistant .carte-doubles[hidden] {
+  display: none;
+}
+
+/* Le champ ne se colle pas au clavier. */
+.panneau input {
+  scroll-margin: 16px;
+}
+
+/* Clavier ouvert : toute la place pour l'aliment qu'on corrige. */
+.saisie-en-cours .carte-tete,
+.saisie-en-cours .carte-pied {
+  position: static;
 }
 
 .panneau-contenu h3 {
@@ -2696,6 +2763,11 @@ h1 {
   margin-top: 8px;
   font-size: calc(var(--t) * 15 / 17);
   text-align: center;
+}
+
+.prochains-jours dd {
+  flex: none;
+  white-space: nowrap;
 }
 
 .chiffres.prochains-jours > div {

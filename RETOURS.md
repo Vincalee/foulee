@@ -2,6 +2,38 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 29 décembre 2026 — Étape 18 : retouches du repère et des cartes de repas
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+Le relais n'a pas changé : rien à refaire chez Cloudflare. Les données restent en version 11.
+
+### Ce qui a été fait
+
+- **La veille** : seulement avant une sortie longue, une séance de qualité, un test ou une course officielle. Sous la jauge : « veille de grosse séance ». Dans la liste : « Repos, veille de séance longue ou dure ». Avec trois footings dans la semaine, quatre jours sont au bas de la zone.
+- **Les cartes de l'assistant** : pour un repas, le jour et le total restent en haut, « Refuser » et « Ajouter » en bas, et la liste défile entre les deux. Les cartes de changement de plan gardent aussi leurs boutons en bas.
+- **La dernière quantité** revient telle quelle, en grammes ou en unités, même venue d'une carte.
+- **Le vélo sans Garmin** : 5 kcal par kilo et par heure. Garmin reste prioritaire.
+
+**Captures, avec des données inventées :** [`maquettes/etape-18/`](maquettes/etape-18/)
+
+### Mes choix, à relire
+
+- **Pendant qu'on tape un poids**, le total et les boutons du bas défilent avec la liste, pour laisser la place à l'aliment. Ils se fixent de nouveau dès que le clavier se ferme.
+- **L'en-tête de tous les panneaux** ne bouge plus : seul le contenu défile.
+- **Poids d'une unité corrigé depuis** : si la dernière fois était « 2 œufs » au poids moyen et que tu as réglé ton œuf à 60 g depuis, l'appli propose 2 œufs à ton nouveau poids.
+- **La veille d'une sortie longue allégée** compte aussi : c'est le plan qui décide, pas l'avis du coach du lendemain.
+
+### Ce qui a été vérifié
+
+- **1290 contrôles réussis** : 1119 des étapes 13 à 17 et 171 nouveaux. Quelques anciens ont suivi la nouvelle règle de la veille et la valeur du vélo.
+- Ils couvrent la liste « À vérifier » : les deux semaines types, séance sautée ou déplacée, changement d'année, cartes de 1, 8 et 17 aliments avec noms longs, 375 et 414 px, texte agrandi, dernière quantité dans chaque cas.
+
+### Ce qui n'a pas été vérifié
+
+- **Le vrai clavier de l'iPhone.** Il est imité : le panneau remonte au-dessus et le champ reste visible. C'est le premier point à essayer : ouvre une carte de repas et corrige le poids du dernier aliment.
+- VoiceOver à l'oreille, le vrai Garmin et le vrai relais.
+
 ## 29 décembre 2026 — Étape 17 : un repère du jour dans Manger
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/

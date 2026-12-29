@@ -50,7 +50,7 @@ const TendancesEcran = (() => {
     lignes.append(...Array.from({ length: 7 }, (_, i) => Outils.decalerDate(dateDuJour(), i + 1)).map((date) => {
       const noms = calcul.jour(date).sport.filter((e) => e.sport).map((e) => e.nom.replace(/^(ton|ta) /, ''));
       const repere = reperes.du(date);
-      const seance = (noms.join(' + ') || 'repos') + (repere.jour === 'veille de course' ? ', veille de course' : '');
+      const seance = (noms.join(' + ') || 'repos') + (repere.veille ? ', veille de séance longue ou dure' : '');
       const bloc = creer('div');
       const nom = creer('dt', '', majuscule(Outils.formaterCourt(date)));
       nom.append(creer('span', 'precision', majuscule(seance)));

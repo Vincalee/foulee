@@ -1,6 +1,6 @@
 // Petites fonctions utilisées par plusieurs écrans.
 const Outils = (() => {
-  const VERSION = 'étape 17'; // écrite dans les envois à l'assistant
+  const VERSION = 'étape 18'; // écrite dans les envois à l'assistant
 
   const deuxChiffres = (n) => String(n).padStart(2, '0');
 

@@ -185,7 +185,7 @@ if(G===8){ // ½
 }
 if(G===9){ // service worker, sans serveur
  const {p,c}=await ouvrir({props:F([]),sw:true});await p.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:15000}).catch(()=>{});
- const k=await p.evaluate(async()=>{const c=await caches.open('foulee-v16');return (await c.keys()).length});t('cache',k===51,k);
+ const k=await p.evaluate(async()=>{const c=await caches.open('foulee-v17');return (await c.keys()).length});t('cache',k===51,k);
  await c.setOffline(true);await p.reload();t('hors connexion',await p.evaluate(()=>typeof RepasPropose==='object'));
 }
 });

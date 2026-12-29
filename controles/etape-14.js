@@ -238,6 +238,6 @@ if(G===8){ // la phrase à l'écran, les exemples, sans connexion
  const e=JSON.parse(fs.readFileSync(R+'/exemples/recent-exemple.json'));t('exemple recent',e.profil&&e.pesees&&e.joursComplets&&e.besoins&&e.besoins[0].bas<e.besoins[0].haut);
  t('erreurs',!s.erreurs.length,s.erreurs);
  ({p,s}=await ouvrir({donnees:P(),sw:true}));await p.evaluate(()=>navigator.serviceWorker.ready);
- const manque=await p.evaluate(async()=>{const c=await caches.open('foulee-v16');const n=[...document.querySelectorAll('script[src]')].map(x=>x.src);const r=[];for(const u of n)if(!await c.match(u))r.push(u);return r});t('tous les scripts en copie',manque.length===0,manque);
+ const manque=await p.evaluate(async()=>{const c=await caches.open('foulee-v17');const n=[...document.querySelectorAll('script[src]')].map(x=>x.src);const r=[];for(const u of n)if(!await c.match(u))r.push(u);return r});t('tous les scripts en copie',manque.length===0,manque);
 }
 });

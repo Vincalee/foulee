@@ -52,6 +52,17 @@ const Panneau = (() => {
     document.dispatchEvent(new Event('foulee:panneau-ferme'));
   }
 
+  // Le clavier de l'iPhone passe devant la page : le panneau remonte juste au-dessus, et le champ reste visible.
+  const vue = window.visualViewport;
+  function suivreClavier() {
+    const cache = Math.round(window.innerHeight - vue.height - vue.offsetTop);
+    const clavier = fenetre.open && vue.scale === 1 && window.innerHeight - vue.height > 120 ? Math.max(0, cache) : 0;
+    fenetre.style.setProperty('--clavier', clavier + 'px');
+    fenetre.style.setProperty('--haut-visible', clavier ? Math.round(vue.height) + 'px' : '100dvh');
+    if (clavier && contenu.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' });
+  }
+  if (vue) ['resize', 'scroll'].forEach((nom) => vue.addEventListener(nom, suivreClavier));
+
   // La touche Échap, ou le geste de retour.
   fenetre.addEventListener('close', () => { if (!fenetre.open) fermer(); });
   el('panneau-fermer').addEventListener('click', fermer);

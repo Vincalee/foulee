@@ -210,17 +210,20 @@ const RepasPropose = (() => {
     const finir = (nom, reponse, raison) => creerBouton('bouton-secondaire', nom, agir(() => actions.repondre(p, reponse, raison ? { raison } : {})));
     const boutons = creer('div', 'boutons');
 
-    const quand = creer('p', 'repas-quand', MOMENTS[moment] + ' · ' + Outils.formaterDate(date, true));
-    carte.append(creer('p', 'aide', 'Ton assistant'));
+    // Le total reste en haut et les boutons en bas : la liste défile entre les deux.
+    const tete = creer('div', 'carte-tete');
+    tete.append(creer('p', 'repas-quand', MOMENTS[moment] + ' · ' + Outils.formaterDate(date, true)));
+    const pied = creer('div', 'carte-pied');
+    pied.append(erreur, boutons);
+    carte.append(tete, creer('p', 'aide', 'Ton assistant'));
     if (p.message) carte.append(creer('p', 'message-assistant', p.message));
-    carte.append(quand);
 
     const attendre = aBesoinDeLaTable(p) && !table;
     const inconnus = !attendre && p.repas.aliments.every((a) => a.code && !table.has('ciqual:' + a.code));
     const raison = Boite.trouverRaison(p.repas, Outils.dateDuJour()) || (inconnus ? 'ses aliments ne sont pas dans ta table.' : '');
     if (raison) {
       boutons.append(finir('D\'accord', 'plus-valable', raison));
-      carte.append(creer('p', 'attention', 'Plus valable : ' + raison), boutons, erreur);
+      carte.append(creer('p', 'attention', 'Plus valable : ' + raison), pied);
       return { carte, actualiser: () => {} };
     }
     if (attendre) {
@@ -228,7 +231,7 @@ const RepasPropose = (() => {
         ? 'La table des aliments n\'a pas pu être lue. Ouvre Foulée une fois avec internet.' : 'Chargement de la table des aliments…'));
       boutons.append(finir('Refuser', 'refusee'));
       if (echec) boutons.append(creerBouton('bouton-secondaire', 'Réessayer', () => { chargerTable(); prevenir(); }));
-      carte.append(boutons, erreur);
+      carte.append(pied);
       return { carte, actualiser: () => {} };
     }
 
@@ -297,9 +300,11 @@ const RepasPropose = (() => {
     }
 
     const total = creer('p', 'grand-chiffre');
+    tete.append(total);
     const macros = creer('p', 'aide');
     const nonCompte = creer('p', 'attention');
-    const doubles = creer('p', 'attention');
+    const doubles = creer('p', 'attention carte-doubles');
+    pied.prepend(doubles);
 
     // Met à jour les textes sans toucher au reste : le clavier et le champ ouvert ne bougent pas.
     function actualiser(donnees) {
@@ -332,7 +337,7 @@ const RepasPropose = (() => {
       boutons.append(ajouter('Tout ajouter quand même', 'tout'), finir('Refuser', 'refusee'));
     } else boutons.append(finir('Refuser', 'refusee'), ajouter('Ajouter à ' + nommer(moment, true)));
 
-    carte.append(creer('p', 'aide', 'Touche un aliment pour changer son poids ou le retirer.'), liste, total, macros, nonCompte, doubles, boutons, erreur);
+    carte.append(macros, nonCompte, creer('p', 'aide', 'Touche un aliment pour changer son poids ou le retirer.'), liste, pied);
     return { carte, actualiser };
   }
 

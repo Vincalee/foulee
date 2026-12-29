@@ -116,14 +116,14 @@ const Repere = (() => {
     const enDeficit = (date) => donnees.deficit.periodes.some((p) => p.debut <= date && (p.fin === undefined || date <= p.fin))
       && estPossible(donnees, date);
 
-    // Une course du plan le lendemain, sautée ou déjà faite en avance : elle ne compte pas.
-    function courtDemain(date) {
+    // Une grosse séance du plan le lendemain. Sautée ou déjà faite en avance, elle ne compte pas. Un footing non plus.
+    function estVeille(date) {
       const lendemain = Outils.decalerDate(date, 1);
-      return seances.some((s) => s.date === lendemain && Plan.GENRES_COURUS.includes(s.genre) && s.etat !== 'passee'
+      return seances.some((s) => s.date === lendemain && GENRES_HAUTS.includes(s.genre) && s.etat !== 'passee'
         && !(s.etat === 'faite' && lendemain > aujourdhui));
     }
 
-    // { kcal, jour (« jour de repos »), pourquoi, pause (une phrase, ou null) }, ou null sans besoin estimé.
+    // { kcal, jour (« jour de repos »), veille, pourquoi, pause (une phrase, ou null) }, ou null sans besoin estimé.
     function du(date) {
       const { besoin, sport } = calcul.jour(date);
       if (!besoin) return null;
@@ -132,15 +132,17 @@ const Repere = (() => {
       const pause = deficit ? trouverPause(date) : null;
       let place = duJour.length ? classer(duJour[0]) : BAS;
       let jour = duJour.length ? nommer(duJour[0]) : 'jour de repos';
-      if (deficit && place === BAS && courtDemain(date)) {
+      const veille = deficit && place === BAS && estVeille(date);
+      if (veille) {
         place = MILIEU;
-        jour = 'veille de course';
+        jour = 'veille de grosse séance';
       }
       if (!deficit || pause) place = MILIEU;
       const { bas, haut } = besoin;
       return {
         kcal: Math.round((bas + (haut - bas) * REGLAGES.places[place]) / REGLAGES.arrondi) * REGLAGES.arrondi,
         jour,
+        veille,
         pause: pause && PAUSES[pause],
         pourquoi: pause ? PAUSES[pause] : deficit ? majuscule(jour) + ' : ' + PLACES[place] + '.' : 'Le milieu de ta zone, comme tous les jours.'
       };

@@ -14,6 +14,7 @@ const AlimentEcran = (() => {
   let habitudes = new Map();
   let choisi = null;        // l'aliment de l'écran du poids
   let corrige = null;       // { repasId, ligne } si on corrige un aliment déjà ajouté
+  let modele = null;        // la ligne à corriger, ou la dernière de cet aliment
   let unites = [];          // les unités possibles pour cet aliment
   let unite = null;         // celle qui est choisie
   let compteTouche = false; // vrai dès que Vincent change le nombre d'unités
@@ -209,21 +210,21 @@ const AlimentEcran = (() => {
     choisi = aliment;
     corrige = correction;
     const habitude = habitudes.get(aliment.cle);
-    const derniere = correction ? correction.ligne : habitude ? habitude.ligne : null;
-    lireUnites(derniere && derniere.unite ? derniere.unite.id : null);
-    // Le dernier choix revient. Sans choix connu, un aliment qui se compte est proposé à la pièce.
-    const parUnites = correction ? Boolean(correction.ligne.unite) : Boolean(unite) && !(derniere && derniere.unite === null);
+    modele = correction ? correction.ligne : habitude ? habitude.ligne : null;
+    lireUnites(modele && modele.unite ? modele.unite.id : null);
+    // La dernière quantité revient, en grammes ou en unités. Au premier usage, un aliment qui se compte est proposé à la pièce.
+    const parUnites = modele ? Boolean(modele.unite) : Boolean(unite);
     el('poids-nom').textContent = aliment.nom;
     el('poids-pesee').textContent = Portions.rappelerPesee(aliment);
     el('poids-marques').replaceChildren(...creerMarques(aliment));
     el('poids-pour100').textContent = 'Pour 100 g : ' + decrireValeurs(aliment.pour100);
     el('poids-boisson').hidden = !Aliments.estBoisson(aliment);
-    el('poids-nombre').value = correction && correction.ligne.unite ? enTexte(correction.ligne.unite.nombre) : '1';
-    el('poids-grammes').value = correction ? enTexte(correction.ligne.grammes) : '';
+    el('poids-nombre').value = modele && modele.unite ? enTexte(modele.unite.nombre) : '1';
+    el('poids-grammes').value = modele ? enTexte(modele.grammes) : '';
     compteTouche = false;
     choisirMode(parUnites);
-    if (parUnites && !correction) compter(1);
-    afficherRapides(correction ? null : derniere);
+    if (parUnites && (!modele || (!correction && estAncienneMoyenne()))) compter(lireCompte());
+    afficherRapides(correction ? null : modele);
     el('poids-deplacer').hidden = !correction;
     if (correction) el('poids-moment').value = correction.moment;
     el('poids-supprimer').hidden = !correction;
@@ -235,6 +236,10 @@ const AlimentEcran = (() => {
     el('poids-nom').focus({ preventScroll: true });
   }
 
+  // Vincent a corrigé le poids moyen de l'unité depuis : son poids remplace l'ancienne moyenne.
+  const estAncienneMoyenne = () => unite.source === 'corrigee'
+    && modele.grammes === Portions.calculerGrammes({ grammes: unite.moyenne }, modele.unite.nombre);
+
   // --- Unités ---
 
   const enUnites = () => el('manger-poids').elements['poids-mode'].value === 'unites' && Boolean(unite);
@@ -244,7 +249,7 @@ const AlimentEcran = (() => {
     try {
       reglees = Stockage.lire().unitesPerso;
     } catch (erreur) { /* signalé à l'enregistrement */ }
-    unites = Portions.trouver(choisi.cle, reglees, corrige && corrige.ligne);
+    unites = Portions.trouver(choisi.cle, reglees, modele);
     unite = unites.find((u) => u.id === id) || Portions.choisirDefaut(unites);
   }
 
@@ -275,7 +280,7 @@ const AlimentEcran = (() => {
       environ: 'Poids moyen, environ : ' + poids + partie + '. Ordre de grandeur, sans source officielle.',
       corrigee: 'Ton poids : ' + poids + '. Poids moyen : ' + ecrirePoids(unite.moyenne || 0) + '.',
       creee: 'Ton poids : ' + poids + '.',
-      ancienne: 'Poids noté ce jour-là : ' + poids + '.'
+      ancienne: (corrige ? 'Poids noté ce jour-là : ' : 'Poids noté la dernière fois : ') + poids + '.'
     }[unite.source] || 'Poids moyen : ' + poids + partie + '.';
   }
 
