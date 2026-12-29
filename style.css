@@ -1116,10 +1116,17 @@ input[type="range"].non-indique {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   padding: 6px 16px;
   border: 1px solid var(--trait-champ);
   border-radius: 14px;
   background: var(--fond-champ);
+}
+
+.annulation-boutons {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: auto;
 }
 
 .annulation .bouton-texte {
@@ -3003,4 +3010,216 @@ h1 {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ---------- Nicotine ---------- */
+
+.rond-plus {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+}
+
+.rond-plus:focus-visible {
+  outline: 2px solid var(--texte);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+.rond-plus .icone {
+  width: 26px;
+  height: 26px;
+  stroke-width: 2.4;
+}
+
+.rond-plus-grand {
+  width: 72px;
+  height: 72px;
+}
+
+.rond-plus-grand .icone {
+  width: 38px;
+  height: 38px;
+}
+
+.ligne-nicotine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 6px 14px;
+  border-radius: 18px;
+  background: var(--fond-barre);
+}
+
+#ligne-nicotine-ouvrir {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+}
+
+#ligne-nicotine-heure {
+  margin-top: 0;
+  font-weight: 400;
+}
+
+/* Avec cette ligne, les espaces se serrent : Aujourd'hui tient toujours sur un écran. */
+#aujourdhui-contenu:has(#ligne-nicotine:not([hidden])) .semaine {
+  margin-bottom: 8px;
+}
+
+#aujourdhui-contenu:has(#ligne-nicotine:not([hidden])) .tuiles {
+  gap: 10px;
+  margin-top: 10px;
+}
+
+#aujourdhui-contenu:has(#ligne-nicotine:not([hidden])) .tuile {
+  min-height: 114px;
+}
+
+#nicotine-contenu .carte p {
+  overflow-wrap: anywhere;
+}
+
+.nicotine-aujourdhui {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nicotine-jour,
+.nicotine-bilan {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 0;
+  text-align: left;
+}
+
+.nicotine-nombre {
+  font-size: calc(var(--t) * 64 / 17);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -1px;
+}
+
+.nicotine-total,
+.nicotine-heures {
+  color: var(--texte-doux);
+  font-size: calc(var(--t) * 15 / 17);
+}
+
+.nicotine-bilan {
+  gap: 6px;
+}
+
+.nicotine-duree {
+  font-size: calc(var(--t) * 24 / 17);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.page .nicotine-depart {
+  margin-top: 2px;
+}
+
+.cle-depart {
+  width: 22px;
+  border-top: 1.5px dashed var(--texte-doux);
+}
+
+.nicotine-partage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 12px;
+}
+
+.nicotine-partage input {
+  flex: none;
+}
+
+.nicotine-lignes {
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.nicotine-lignes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 56px;
+  padding: 6px 0;
+  border-top: 1px solid var(--trait);
+}
+
+.nicotine-ligne-textes {
+  flex: 1 1 130px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nicotine-pas {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--trait-champ);
+  border-radius: 50%;
+  background: var(--fond-champ);
+}
+
+.nicotine-compte {
+  min-width: 1.4em;
+  font-size: calc(var(--t) * 22 / 17);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.nicotine-choix-jour {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.nicotine-choix-jour .champ {
+  flex: 1;
+}
+
+.page .nicotine-note {
+  margin-top: 14px;
+}
+
+.nicotine-message:empty {
+  display: none;
+}
+
+.nicotine-appels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.nicotine-appel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
 }

@@ -141,7 +141,7 @@ if(G===6){ // sautée, remise, déplacée, nouveau plan, données
  await q.p.locator('#seance-annuler-v').click();t('annuler garde le jour',(await ch(q.p))[0].date===AUJ&&!(await ch(q.p))[0].etat);await importer(q.p,[act('k','cycling',40)]);await fait(q.p,'v').click();
  // nouveau plan
  await q.p.evaluate(n=>{Stockage.remplacerPlan(Plan.verifierFichier(JSON.stringify(n)));document.dispatchEvent(new Event('foulee:plan'))},PLAN);let d=await donnees(q.p);t('nouveau plan : faite et lien gardés',d.changements.some(c=>c.etat==='faite'&&c.activiteId==='k')&&(await texte(q.p,'#coach-seances')).includes('Faite'),d.changements);
- t('reprise de la version 9',d.version===11);t('changement mal formé refusé',await p.evaluate(()=>!Plan.changementValide({id:'a',activiteId:3})&&Plan.changementValide({id:'a',etat:'faite',activiteId:'3'})&&Plan.changementValide({id:'a',etat:'passee'})));
+ t('reprise de la version 9',d.version===12);t('changement mal formé refusé',await p.evaluate(()=>!Plan.changementValide({id:'a',activiteId:3})&&Plan.changementValide({id:'a',etat:'faite',activiteId:'3'})&&Plan.changementValide({id:'a',etat:'passee'})));
  t('assistant : « sautée »',await p.evaluate(pl=>Boite.essayer({changements:[{seanceId:'g',action:'passer'}]},{...Stockage.lire(),plan:pl,changements:[]},'2026-12-22').lignes[0].endsWith('→ sautée'),unPlan(gain)));
  t('sans erreur',!s.erreurs.length&&!q.s.erreurs.length,[s.erreurs,q.s.erreurs]);
 }

@@ -60,11 +60,21 @@ const AlimentEcran = (() => {
     el('annulation').hidden = true;
   }
 
-  function proposerAnnulation(texte, action, surPlace) {
+  // « autres » : [[nom, action]], des boutons de plus avant « Annuler ». Sans action, la barre montre seulement le texte.
+  function proposerAnnulation(texte, action, surPlace, autres = []) {
     fermerAnnulation();
     annulerSurPlace = Boolean(surPlace);
     annuler = action;
     el('annulation-texte').textContent = texte;
+    el('annulation-bouton').hidden = !action;
+    el('annulation-autres').replaceChildren(...autres.map(([nom, agir]) => creerBouton('bouton-texte', nom, () => {
+      fermerAnnulation();
+      try {
+        agir();
+      } catch (erreur) {
+        proposerAnnulation(erreur.message, action, surPlace);
+      }
+    })));
     el('annulation').hidden = false;
     minuterie = setTimeout(fermerAnnulation, 7000);
   }

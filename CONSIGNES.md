@@ -4,7 +4,7 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
 ## Consigne 19 — 29 décembre 2026 — Une page Nicotine
 
-**Statut : à faire**
+**Statut : faite**
 
 ### Retour sur l'étape 18
 

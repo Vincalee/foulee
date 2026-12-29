@@ -209,10 +209,12 @@ const Assistant = (() => {
   const enAttente = (etat) => etat.propositions.filter((p) => !etat.reponses.some((r) => r.id === p.id));
 
   // Ce que l'assistant saura : les réponses données, et ce qui attend encore.
+  // Sans l'accord donné dans la page Nicotine, ses cartes n'y sont pas du tout, même leur titre.
   function listerReponses(etat, donnees, aujourdhui) {
+    const partage = Boolean(donnees.nicotine) && donnees.nicotine.partage === true;
     return [
-      ...etat.reponses,
-      ...enAttente(etat).map((p) => {
+      ...etat.reponses.filter((r) => partage || !r.nicotine).map(({ nicotine, ...r }) => r),
+      ...enAttente(etat).filter((p) => partage || !p.nicotine).map((p) => {
         const { raison } = Boite.essayer(p, donnees, aujourdhui);
         return { id: p.id, titre: p.titre, reponse: 'en-attente', ...(raison ? { raison: 'Plus valable : ' + raison } : {}) };
       })
@@ -229,7 +231,7 @@ const Assistant = (() => {
     const presentes = new Set(etat.propositions.map((p) => p.id));
     const anciennes = etat.reponses.filter((r, i) => presentes.has(r.id) || i >= etat.reponses.length - REPONSES_GARDEES);
     changerEtat({
-      reponses: [...anciennes, { id: proposition.id, titre: proposition.titre, reponse, le: new Date().toISOString(), ...(raison ? { raison } : {}), ...(modifications && modifications.length ? { modifications } : {}) }]
+      reponses: [...anciennes, { id: proposition.id, titre: proposition.titre, reponse, le: new Date().toISOString(), ...(proposition.nicotine ? { nicotine: true } : {}), ...(raison ? { raison } : {}), ...(modifications && modifications.length ? { modifications } : {}) }]
     });
     if (!appliquer) return true;
     try {
@@ -291,6 +293,37 @@ const Assistant = (() => {
     return carte;
   }
 
+  const totauxVus = new Map(); // carte → le total du jour quand elle a été montrée la première fois
+
+  // Une journée remplace le total du jour. Les réglages complètent la page. Rien n'est appliqué si la page a changé depuis l'affichage.
+  function creerNicotine(p, donnees, contenu, fermer) {
+    const { journee } = p.nicotine;
+    const decrire = (n) => JSON.stringify([Nicotine.comparer(n, p.nicotine), journee ? Nicotine.trouverJour(n, journee.date) : null]);
+    const affiche = decrire(donnees.nicotine);
+    if (journee) {
+      const jour = Nicotine.trouverJour(donnees.nicotine, journee.date);
+      const [avant, apres] = [Nicotine.compter(jour), journee.lignes.reduce((s, l) => s + l.nombre, 0)];
+      const ecrire = (j) => (j ? String(Nicotine.compter(j)) : 'rien');
+      if (!totauxVus.has(p.id)) totauxVus.set(p.id, ecrire(jour));
+      const total = creer('p', 'grand-chiffre', (jour ? avant : '—') + ' → ' + apres);
+      total.setAttribute('aria-label', (jour ? 'De ' + avant : 'Rien de noté, puis') + (jour ? ' à ' : ' ') + Nicotine.ecrirePastilles(apres));
+      contenu.push(creer('p', 'repas-quand', 'Pastilles · ' + Outils.formaterDate(journee.date, true)), total);
+      if (totauxVus.get(p.id) !== ecrire(jour)) contenu.push(creer('p', 'attention', 'Le total de ce jour a changé entre-temps : ' + totauxVus.get(p.id) + ' avant, ' + ecrire(jour) + ' maintenant. Cette carte est à jour.'));
+    }
+    const lignes = Nicotine.comparer(donnees.nicotine, p.nicotine);
+    const liste = creer('ul', 'changements');
+    liste.append(...(lignes.length ? lignes : ['Aucune pastille']).map((ligne) => creer('li', '', ligne)));
+    contenu.push(liste, creer('p', 'aide', journee ? 'Ce total remplace celui du jour. Les heures déjà notées sont gardées.' : 'Enregistré dans la page Nicotine.'));
+    return creerCarte(contenu, [
+      ['Refuser', fermer('refusee')],
+      ['Accepter', () => {
+        if (decrire(Stockage.lire().nicotine) !== affiche) return; // la carte se redessine avec les nouvelles valeurs
+        if (repondre(p, 'acceptee', {}, () => Stockage.changerNicotine((n) => Nicotine.appliquerCarte(n, p.nicotine, Stockage.nouvelIdentifiant)))) document.dispatchEvent(new Event('foulee:nicotine'));
+        planifier();
+      }]
+    ]);
+  }
+
   function creerProposition(p, donnees, aujourdhui) {
     const { lignes, alertes, raison } = Boite.essayer(p, donnees, aujourdhui);
     const contenu = p.message ? [creer('p', 'message-assistant', p.message)] : [];
@@ -319,6 +352,7 @@ const Assistant = (() => {
         }]
       ]);
     }
+    if (p.nicotine) return creerNicotine(p, donnees, contenu, fermer);
     if (!lignes.length) return creerCarte(contenu, [['J\'ai lu', fermer('lue')]]);
     const liste = creer('ul', 'changements');
     liste.append(...lignes.map((ligne) => creer('li', '', ligne)));
@@ -527,7 +561,9 @@ const Assistant = (() => {
       if (lireEtat().actif) arreter(); // sans relais, plus d'envoi : il faudra réactiver
     } else if (!Garmin.enMiseAJour()) planifier();
   });
-  ['foulee:saisie', 'foulee:coach', 'foulee:plan', 'foulee:profil', 'foulee:donnees-restaurees'].forEach((nom) => document.addEventListener(nom, planifier));
+  ['foulee:saisie', 'foulee:coach', 'foulee:plan', 'foulee:profil', 'foulee:nicotine', 'foulee:donnees-restaurees'].forEach((nom) => document.addEventListener(nom, planifier));
+  // Un accord donné ou retiré part tout de suite, sans attendre les 10 minutes.
+  document.addEventListener('foulee:partage', () => { synchroniser(false); planifier(); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     afficherDansManger(); // minuit a pu passer

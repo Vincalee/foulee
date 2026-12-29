@@ -2,7 +2,7 @@
   "application": "foulee-recent",
   "version": 1,
   "envoyeLe": "2026-12-22T11:20:00.000Z",
-  "appli": "étape 14",
+  "appli": "étape 19",
   "periode": { "debut": "2026-09-24", "fin": "2026-12-22" },
   "sorties": [
     { "id": "exemple-2", "date": "2026-12-18", "heure": "18:10", "type": "route", "distanceKm": 6, "dureeSec": 2160, "fcMoyenne": 148, "effort": 5, "texte": "Un peu raide au début.", "douleur": { "endroit": "mollet", "cote": "gauche", "intensite": 2 } },
@@ -60,6 +60,16 @@
   "mesAliments": [
     { "nom": "Barre inventée", "pour100": { "kcal": 400, "proteines": null, "glucides": 60, "lipides": null, "fibres": null } }
   ],
+  "nicotine": {
+    "arret": { "date": "2026-03-01", "heure": "09:00" }, "parJour": 7, "parPaquet": 20,
+    "prix": [ { "depuis": "2026-03-01", "euros": 8 }, { "depuis": "2026-09-01", "euros": 9 } ],
+    "produits": [ { "nom": "Produit A", "mg": 1 }, { "nom": "Produit B", "mg": 2 } ],
+    "jours": [
+      { "date": "2026-12-20", "lignes": [] },
+      { "date": "2026-12-21", "lignes": [ { "nom": "Produit A", "mg": 1, "nombre": 4, "heures": ["08:10", "13:30"] } ] }
+    ],
+    "cigarettes": [ { "date": "2026-10-10", "nombre": 1 } ]
+  },
   "propositions": [
     { "id": "2026-12-21-a", "titre": "Bonne reprise", "reponse": "lue", "le": "2026-12-21T18:00:00.000Z" },
     { "id": "2026-12-22-a", "titre": "Décaler la sortie longue", "reponse": "en-attente" },

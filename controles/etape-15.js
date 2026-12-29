@@ -209,7 +209,7 @@ if(G===9){ // données intactes, mots et hauteurs, captures
  for(const e of ['aujourdhui','courir','manger']){await page(p,e);await p.waitForTimeout(350);m[e]=[await mots(p,e),await hauteur(p)];}
  console.log('mots et hauteurs',JSON.stringify(m));t('Aujourd\'hui : 70 mots, 1 écran',m.aujourdhui[0]<=70&&m.aujourdhui[1]<=896-81,m.aujourdhui);t('Manger : 1 écran',m.manger[1]<=896-34,m.manger);
  for(const x of ['Tout','Plan','Courses']){await page(p,'courir');await segment(p,'courir',x)}await page(p,'manger');for(const x of ['petit-dejeuner','dejeuner','diner'])await p.click('#partie-'+x);
- t('données inchangées',ligne(await donnees(p))===av);t('version 11, reprise de la 9',(await donnees(p)).version===11);
+ t('données inchangées',ligne(await donnees(p))===av);t('version 12, reprise de la 9',(await donnees(p)).version===12);
  t('sauvegarde relue',await p.evaluate(async()=>{const {fichier}=await Sauvegarde.creer();const r=Sauvegarde.verifier(await fichier.text()).donnees;return JSON.stringify(r)===JSON.stringify(Stockage.lire())}));
  t('icônes dans un seul fichier',!/<svg/.test(fs.readFileSync(R+'/index.html','utf8')));t('sans erreur',!s.erreurs.length,s.erreurs);
 }

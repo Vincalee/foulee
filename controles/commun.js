@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 const R=path.join(__dirname,'..'),T=process.env.CAPTURES||fs.mkdtempSync(path.join(require('os').tmpdir(),'foulee-'));
 const srv=http.createServer((q,r)=>{let p=path.join(R,decodeURI(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';
  try{const b=fs.readFileSync(p);r.setHeader('Content-Type',{'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'}[path.extname(p)]||'application/octet-stream');r.end(b)}catch(e){r.statusCode=404;r.end()}});
-const G=Number(process.argv[2]),PORT=8130+30*['13','14','15','16','17','18'].findIndex(e=>require.main.filename.includes('etape-'+e))+G;let ok=0,ko=0;const t=(n,c,x)=>{c?ok++:(ko++,console.log('ECHEC',n,x===undefined?'':JSON.stringify(x)))};
+const G=Number(process.argv[2]),PORT=8130+30*['13','14','15','16','17','18','19'].findIndex(e=>require.main.filename.includes('etape-'+e))+G;let ok=0,ko=0;const t=(n,c,x)=>{c?ok++:(ko++,console.log('ECHEC',n,x===undefined?'':JSON.stringify(x)))};
 
 module.exports=async(essais)=>{
 let b;

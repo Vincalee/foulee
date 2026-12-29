@@ -5,7 +5,7 @@ const Stockage = (() => {
   const CLE = 'foulee-donnees';
   const CLE_RESERVE = 'foulee-reserve';
   const PLACE_GARDEE = 300000; // en caractères
-  const VERSION = 11; // à augmenter si la forme des données change, avec une étape dans mettreAJour
+  const VERSION = 12; // à augmenter si la forme des données change, avec une étape dans mettreAJour
 
   const ENDROITS = Object.keys(Outils.ENDROITS);
   const COTES = ['gauche', 'droite', 'deux'];
@@ -142,6 +142,7 @@ const Stockage = (() => {
       && listeValide(d.unitesPerso, Portions.persoValide)
       && Besoin.profilValide(d.profil)
       && Repere.estValide(d.deficit)
+      && Nicotine.estValide(d.nicotine)
       && Array.isArray(d.pesees) && d.pesees.every(Besoin.peseeValide) && datesUniques(d.pesees)
       && Array.isArray(d.joursComplets) && d.joursComplets.every(dateValide) && new Set(d.joursComplets).size === d.joursComplets.length;
   }
@@ -156,6 +157,7 @@ const Stockage = (() => {
   // Version 9 : le profil, les pesées, et les jours marqués « Journée complète ».
   // Version 10 : le genre « Vélo » dans le plan, et l'activité Garmin d'une séance faite.
   // Version 11 : l'option « Léger déficit », désactivée au départ.
+  // Version 12 : la page Nicotine, vide au départ. Une valeur abîmée y est laissée de côté : elle ne bloque pas l'appli.
   function mettreAJour(donnees) {
     let d = donnees;
     if (estObjet(d) && d.version === 1) d = { ...d, version: 2, repas: [], favoris: [] };
@@ -168,6 +170,8 @@ const Stockage = (() => {
     if (estObjet(d) && d.version === 8) d = { ...d, version: 9, profil: null, pesees: [], joursComplets: [] };
     if (estObjet(d) && d.version === 9) d = { ...d, version: 10 };
     if (estObjet(d) && d.version === 10) d = { ...d, version: 11, deficit: { periodes: [] } };
+    if (estObjet(d) && d.version === 11) d = { ...d, version: 12, nicotine: null };
+    if (estObjet(d) && d.version === 12) d = { ...d, nicotine: Nicotine.reparer(d.nicotine) };
     return d;
   }
 
@@ -520,6 +524,12 @@ const Stockage = (() => {
     return donnees;
   }
 
+  // « changer » reçoit la page Nicotine et renvoie la nouvelle. Voir nicotine.js.
+  function changerNicotine(changer) {
+    const donnees = lire();
+    ecrire(verifierSaisie({ ...donnees, nicotine: changer(donnees.nicotine || Nicotine.creerVide()) }));
+  }
+
   function marquerJour(date, complet) {
     const donnees = lire();
     const autres = donnees.joursComplets.filter((d) => d !== date);
@@ -577,7 +587,7 @@ const Stockage = (() => {
     listerActivites, supprimerActivite, enregistrerJours,
     remplacerPlan, supprimerPlan, adapterPlan, enregistrerPoint, changerObjectifs, enregistrerTest,
     listerRepas, trouverRepas, enregistrerRepas, supprimerRepas, changerRepas, changerAlimentsPerso, changerUnitesPerso,
-    changerProfil, marquerJour,
+    changerProfil, marquerJour, changerNicotine,
     listerFavoris, ajouterFavori, enregistrerFavori, supprimerFavori,
     photosUtilisees, verifierDonnees, remplacer
   };

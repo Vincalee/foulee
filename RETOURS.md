@@ -2,6 +2,57 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 29 décembre 2026 — Étape 19 : une page Nicotine
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+Le relais n'a pas changé : rien à refaire chez Cloudflare. Les données passent en version 12, et les anciennes sont reprises toutes seules. La page est vide au départ : tant qu'aucun produit n'est ajouté, Aujourd'hui ne change pas.
+
+### Ce qui a été fait
+
+- **Aujourd'hui** : une ligne « Pastilles : 4, dernière à 15 h 10 » et un « + » orange. La barre du bas propose « Changer », « Annuler », et « Plutôt hier » entre minuit et 4 h. L'écran tient toujours sans défiler en 414 px.
+- **La page Nicotine**, ouverte depuis cette ligne, le bas de Progrès ou les Réglages : pastilles du jour, moyenne sur 8 semaines, temps sans cigarette, aide et « J'ai fumé », puis les réglages.
+- **Le partage** : demandé à la première ouverture. Sans accord, rien ne part, même pas les titres des cartes sur ce sujet. Un accord donné ou retiré est pris en compte tout de suite.
+- **Deux cartes de l'assistant** : les réglages, et une journée (« 4 → 7 »).
+- **Le contrôle de l'étape 18 qui échouait ailleurs** attend maintenant que les trois boutons soient affichés.
+
+**Captures, avec des données inventées :** [`maquettes/etape-19/`](maquettes/etape-19/)
+
+### Pour l'assistant : le format
+
+Des exemples complets sont dans `exemples/`. Trois ajouts par rapport à la consigne :
+
+- **`fumees`**, une liste `{ date, nombre }` dans les données, pour « J'ai fumé ». Dans `recent.json`, elle s'appelle `cigarettes`.
+- **`partage` vaut `null`** tant que la question n'a pas de réponse. Une carte acceptée avant ne vaut pas accord, et une carte ne peut pas changer le partage.
+- **`ancien: true`** sur un produit retiré mais déjà utilisé, pour garder son nom dans les jours passés.
+
+Une carte de réglages **ajoute** des prix et des produits, sans rien effacer. Un prix à la même date est remplacé. Un produit est reconnu à son nom et à sa dose. Une journée peut dater de 90 jours au plus, et `"lignes": []` veut dire « aucune pastille ».
+
+**Sans accord, l'assistant ne voit donc pas non plus la réponse à ses cartes sur ce sujet.**
+
+### Mes choix, à relire
+
+- **La moyenne affichée est celle de la dernière semaine finie** qui a au moins 4 jours notés, avec sa date. La semaine en cours n'a pas de moyenne, comme demandé.
+- **Aujourd'hui ne compte pas encore** dans la moyenne ni dans les 7 jours de départ : la journée n'est pas finie.
+- **« Plutôt hier » note la pastille sans heure**, car 0 h 30 n'est pas une heure de la veille. De même, une pastille ajoutée avec le + du détail d'un jour n'a pas d'heure.
+- **Revenir à zéro avec −** rend le jour « pas noté ». « Aucune pastille » reste un geste à part.
+- **Le premier prix vaut depuis l'arrêt**, les suivants seulement à partir de leur date.
+- **« J'ai fumé » deux fois le même jour** : les nombres s'ajoutent. On peut retirer une ligne.
+- **Une valeur abîmée** est laissée de côté et le reste est gardé. L'appli s'ouvre toujours.
+- **Les messages d'erreur de cette page sont en jaune**, puisque le rouge y est interdit.
+
+### Ce qui a été vérifié
+
+- **1675 contrôles réussis** : 1290 des étapes 13 à 18 et 385 nouveaux. Dans les anciens, seuls ont changé le numéro de version, le nombre de fichiers et les exemples pris en compte.
+- Ils couvrent la liste « À vérifier » : versions 1 à 11, sauvegarde, valeurs abîmées, un an de prises, double appui, minuit, hors ligne, changement d'heure, arrêt un 31 ou un 29 février, deux prix, une et deux doses, partage refusé, accordé puis retiré, 375 et 414 px, texte agrandi, noms lus par VoiceOver.
+- L'appli de l'étape 18 a reçu les nouvelles cartes : elle les ignore et le dit.
+
+### Ce qui n'a pas été vérifié
+
+- **Un vrai iPhone** : le geste sur le « + », l'appel en touchant un numéro, les roues de date et d'heure, VoiceOver à l'oreille.
+- Le vrai relais et le vrai dépôt privé.
+- **Vu en passant, pas corrigé** : dans Progrès, avec un texte très agrandi en 375 px, « Mes repères » déborde un peu à droite.
+
 ## 29 décembre 2026 — Étape 18 : retouches du repère et des cartes de repas
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/

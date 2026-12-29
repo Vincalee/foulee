@@ -10,7 +10,7 @@ const Boite = (() => {
   const CHANGEMENTS_MAXIMUM = 50;
   const ALIMENTS_MAXIMUM = 40;
   const JOURS_REPAS = 30; // un repas proposé peut dater de 30 jours au plus
-  const CLES_CONNUES = ['id', 'creeLe', 'titre', 'message', 'changements', 'repas', 'profil'];
+  const CLES_CONNUES = ['id', 'creeLe', 'titre', 'message', 'changements', 'repas', 'profil', 'nicotine'];
   const JOURS_PESEES = 365;
   // D'autres façons d'écrire la même réponse, pour l'assistant.
   const SYNONYMES = { h: 'homme', f: 'femme', 'surtout assis': 'assis', debout: 'mixte', 'debout ou mixte': 'mixte' };
@@ -100,6 +100,7 @@ const Boite = (() => {
   // Tout, sauf l'heure de l'envoi : elle est ajoutée au dernier moment, pour savoir si le reste a changé.
   function preparerRecent(donnees, aujourdhui, propositions, avertissements) {
     const debut = Outils.decalerDate(aujourdhui, 1 - JOURS_RECENTS);
+    const nicotine = Nicotine.decrire(donnees.nicotine, debut); // null sans l'accord donné dans la page
     const recents = (liste) => liste.filter((e) => e.date >= debut).sort(parDate);
     const recent = {
       application: 'foulee-recent',
@@ -125,6 +126,7 @@ const Boite = (() => {
       ...decrireBesoins(donnees, debut, aujourdhui),
       // Avec la même forme que dans une proposition de repas, pour les réutiliser. « null » : valeur inconnue.
       mesAliments: donnees.alimentsPerso.map((a) => ({ nom: a.nom, pour100: Object.fromEntries(Aliments.NUTRIMENTS.map((n, i) => [n, a.pour100[i]])) })),
+      ...(nicotine ? { nicotine } : {}),
       propositions,
       avertissements
     };
@@ -262,7 +264,7 @@ const Boite = (() => {
   }
 
   // Une proposition d'un genre que cette version ne connaît pas : l'afficher comme un simple message serait trompeur.
-  const genreInconnu = (p) => p.changements === undefined && p.repas === undefined && p.profil === undefined
+  const genreInconnu = (p) => p.changements === undefined && p.repas === undefined && p.profil === undefined && p.nicotine === undefined
     && Object.keys(p).some((nom) => !CLES_CONNUES.includes(nom) && (['genre', 'type'].includes(nom) || (typeof p[nom] === 'object' && p[nom] !== null)));
 
   function lireProposition(p) {
@@ -279,11 +281,14 @@ const Boite = (() => {
     if (p.repas !== undefined && (!repas || changements.length)) return null; // l'un ou l'autre, pas les deux
     const profil = p.profil === undefined ? null : lireProfil(p.profil);
     if (p.profil !== undefined && (!profil || repas || changements.length)) return null;
+    const nicotine = p.nicotine === undefined ? null : Nicotine.lireCarte(p.nicotine);
+    if (p.nicotine !== undefined && (!nicotine || profil || repas || changements.length)) return null;
     return {
       id: p.id, creeLe: p.creeLe, titre: p.titre.trim(), message: (p.message || '').trim(),
       changements: changements.map((c) => garder(c, ['seanceId', 'action', 'date'])),
       ...(repas ? { repas } : {}),
-      ...(profil ? { profil } : {})
+      ...(profil ? { profil } : {}),
+      ...(nicotine ? { nicotine } : {})
     };
   }
 
@@ -317,6 +322,7 @@ const Boite = (() => {
   function essayer(proposition, donnees, aujourdhui) {
     const { plan, changements } = donnees;
     if (proposition.repas) return { lignes: [], alertes: [], raison: trouverRaison(proposition.repas, aujourdhui) };
+    if (proposition.nicotine) return { lignes: [], alertes: [], raison: Nicotine.trouverRaison(proposition.nicotine, { date: aujourdhui, heure: Outils.heureActuelle() }) };
     if (proposition.profil) {
       const { poids, deficit, ...profil } = proposition.profil;
       const { dateNaissance } = profil;

@@ -100,6 +100,7 @@
       CoachEcran.afficher(donnees, date);
       afficherSemaine(donnees, date);
       Tuiles.afficher(el('tuiles'), donnees);
+      NicotineEcran.afficherLigne(donnees, date);
       const activites = [...donnees.sorties, ...donnees.activites].filter((a) => a.date === date);
       el('activites-du-jour').replaceChildren(...(activites.length ? [creerActivites(activites)] : []));
       el('aujourdhui-objectifs').replaceChildren(...ObjectifsEcran.creerInvitations(donnees, date, false));
@@ -113,7 +114,7 @@
   }
 
   document.addEventListener('foulee:page', () => { if (!el('page-aujourdhui').hidden) afficher(); });
-  ['foulee:garmin', 'foulee:donnees-restaurees', 'foulee:plan', 'foulee:coach', 'foulee:assistant', 'foulee:objectifs'].forEach((nom) => document.addEventListener(nom, () => {
+  ['foulee:garmin', 'foulee:donnees-restaurees', 'foulee:plan', 'foulee:coach', 'foulee:assistant', 'foulee:objectifs', 'foulee:nicotine'].forEach((nom) => document.addEventListener(nom, () => {
     if (!el('page-aujourdhui').hidden) afficher();
   }));
   // L'appli peut rester ouverte en arrière-plan jusqu'au lendemain.

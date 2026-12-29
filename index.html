@@ -108,6 +108,10 @@
         <button type="button" id="coach-sante" class="alerte-sante" data-icone="alerte" hidden><span id="coach-sante-texte"></span><span data-icone="suivant"></span></button>
 
         <div id="tuiles" class="tuiles"></div>
+        <div id="ligne-nicotine" class="ligne-nicotine" hidden>
+          <button type="button" id="ligne-nicotine-ouvrir"><span id="ligne-nicotine-nombre"></span><span class="cache">, </span><span id="ligne-nicotine-heure" class="aliment-infos"></span></button>
+          <button type="button" id="ligne-nicotine-plus" class="rond-plus" aria-label="Noter une pastille" data-icone="plus"></button>
+        </div>
         <p id="aujourdhui-etat" class="aide" role="status"></p>
         <div id="activites-du-jour" class="activites-du-jour"></div>
         <div id="aujourdhui-objectifs"></div>
@@ -600,6 +604,7 @@
           <h2 id="progres-reperes-titre">Mes repères</h2>
           <dl id="progres-reperes" class="chiffres"></dl>
         </section>
+        <button type="button" id="progres-nicotine" class="bouton-secondaire voir-plus">Nicotine</button>
       </div>
     </section>
     <section class="page" id="page-objectifs" hidden>
@@ -711,6 +716,11 @@
         </div>
       </form>
     </section>
+    <section class="page" id="page-nicotine" hidden>
+      <h1 id="nicotine-titre" tabindex="-1">Nicotine</h1>
+      <p id="nicotine-erreur" class="attention" role="alert"></p>
+      <div id="nicotine-contenu"></div>
+    </section>
     <section class="page" id="page-reglages" hidden>
       <h1>Réglages</h1>
 
@@ -768,6 +778,11 @@
       <h2>Mes objectifs</h2>
       <div class="pile">
         <button type="button" id="reglages-objectifs" class="bouton-secondaire">Voir mes objectifs</button>
+      </div>
+
+      <h2>Nicotine</h2>
+      <div class="pile">
+        <button type="button" id="reglages-nicotine" class="bouton-secondaire">Voir la page Nicotine</button>
       </div>
 
       <h2>Table des aliments</h2>
@@ -831,7 +846,8 @@
         <li>les 90 derniers jours : sorties avec récit, effort et douleur, activités, pas, sommeil, forme, réponses du matin, décisions du coach, repas, jours complets et besoin estimé ;</li>
         <li>ton profil et tes pesées, si tu les as remplis ;</li>
         <li>tes objectifs, ton plan, ses changements, « Mes aliments » et tes réponses aux propositions ;</li>
-        <li>la liste de tes activités plus anciennes, en chiffres seulement.</li>
+        <li>la liste de tes activités plus anciennes, en chiffres seulement ;</li>
+        <li>ta page Nicotine, seulement si tu as dit oui sur cette page.</li>
       </ul>
       <p>Jamais tes photos, ni un mot de passe, ni une clé, ni l'adresse du relais. GitHub garde aussi les anciens envois. Tu peux arrêter quand tu veux.
         <a href="https://github.com/Vincalee/foulee/blob/main/relais/GUIDE.md" target="_blank" rel="noopener">Comment faire</a></p>
@@ -849,7 +865,7 @@
 
     <div id="annulation" class="annulation" role="status" hidden>
       <span id="annulation-texte"></span>
-      <button type="button" id="annulation-bouton" class="bouton-texte">Annuler</button>
+      <span class="annulation-boutons"><span id="annulation-autres"></span><button type="button" id="annulation-bouton" class="bouton-texte">Annuler</button></span>
     </div>
   </main>
 
@@ -895,6 +911,7 @@
   <script src="besoin.js"></script>
   <script src="repere.js"></script>
   <script src="tendances.js"></script>
+  <script src="nicotine.js"></script>
   <script src="storage.js"></script>
   <script src="photos.js"></script>
   <script src="brouillons.js"></script>
@@ -911,6 +928,7 @@
   <script src="repas-propose.js"></script>
   <script src="assistant.js"></script>
   <script src="tuiles.js"></script>
+  <script src="nicotine-ecran.js"></script>
   <script src="aujourdhui.js"></script>
   <script src="calendrier.js"></script>
   <script src="courir.js"></script>

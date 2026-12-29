@@ -1,10 +1,10 @@
-// Navigation entre les onglets et les pages Réglages et Mes objectifs, qui ont une flèche de retour.
+// Navigation entre les onglets et les pages Réglages, Mes objectifs et Nicotine, qui ont une flèche de retour.
 const pages = document.querySelectorAll('main > .page');
 const onglets = document.querySelectorAll('.onglets button');
 const boutonReglages = document.getElementById('bouton-reglages');
 const boutonRetour = document.getElementById('bouton-retour');
 
-const SOUS_PAGES = ['reglages', 'objectifs'];
+const SOUS_PAGES = ['reglages', 'objectifs', 'nicotine'];
 let pageActuelle = 'aujourdhui';
 let origines = []; // les pages où revenir, de la plus ancienne à la plus récente
 

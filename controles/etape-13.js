@@ -1,7 +1,7 @@
 // Étape 13 : les repas proposés par l'assistant.
 const fs=require('fs');
 require('./commun.js')(async({fermer,compter,lire,chercher,b,t,G,R,T,PORT,ouvrir,donnees,etat,exemple,plan})=>{
-exemple.propositions=exemple.propositions.filter(p=>!p.profil); // le profil est vérifié à l'étape 14
+exemple.propositions=exemple.propositions.filter(p=>!p.profil&&!p.nicotine); // vérifiés aux étapes 14 et 19
 const F=(props)=>({application:'foulee-propositions',version:1,propositions:props});
 const R1=(al,x={})=>({id:'r1',creeLe:'2026-12-22T20:00:00+01:00',titre:'Ton dîner',repas:{date:'2026-12-22',moment:'diner',aliments:al},...x});
 const riz={code:12325,grammes:80},resto={nom:'Restaurant inventé',calories:700};
@@ -185,7 +185,7 @@ if(G===8){ // ½
 }
 if(G===9){ // service worker, sans serveur
  const {p,c}=await ouvrir({props:F([]),sw:true});await p.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:15000}).catch(()=>{});
- const k=await p.evaluate(async()=>{const c=await caches.open('foulee-v17');return (await c.keys()).length});t('cache',k===51,k);
+ const k=await p.evaluate(async()=>{const c=await caches.open('foulee-v18');return (await c.keys()).length});t('cache',k===53,k);
  await c.setOffline(true);await p.reload();t('hors connexion',await p.evaluate(()=>typeof RepasPropose==='object'));
 }
 });
