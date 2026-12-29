@@ -2,6 +2,70 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 17 — 29 décembre 2026 — Un repère du jour dans Manger
+
+**Statut : à faire**
+
+### Retour sur l'étape 16
+
+- Essayé avec de vraies données : « C'est fait », « Annuler », le genre vélo et la reconnaissance Garmin marchent. Rien à reprendre.
+
+### Le but
+
+La zone du besoin est large. Vincent veut savoir **où viser dans cette zone selon le jour**, avec une option « Léger déficit » les jours sans course. Le calcul du besoin ne change pas. **Le repère ne sort jamais de la zone.**
+
+### 1. La jauge
+
+- La zone du besoin devient **un arc clair et fin à l'extérieur** de l'arc principal. Elle reste ainsi visible quand l'orange la dépasse : aujourd'hui elle disparaît dessous.
+- **Un rond blanc sur cet arc** marque le repère du jour.
+- Dessous, une ligne : rond blanc, **« Repère : environ 2 000 »**, puis « · jour de repos ». Arrondi à 50 kcal.
+- Toucher la jauge ouvre le panneau actuel, avec en haut : pourquoi ce repère, la zone complète, et **les 7 prochains jours** (jour, séance, repère) en lignes courtes. Cette liste remplace « Les 7 prochains jours » de Mes tendances.
+- Les barres des protéines et des glucides suivent la même idée : zone visible au-dessus de l'orange.
+- **Toujours interdit** : le rouge, « calories restantes », un pourcentage atteint, une félicitation ou un reproche, un poids cible, l'IMC affiché.
+
+### 2. La règle
+
+Sans l'option, le repère est **le milieu** de la zone, tous les jours. Avec « Léger déficit » :
+
+| Jour | Repère |
+|---|---|
+| Repos, gainage, renforcement ou vélo | le bas de la zone |
+| Veille d'une course prévue | le milieu |
+| Footing, prévu ou fait | le milieu |
+| Sortie longue, qualité, test ou course officielle, prévus ou faits | à mi-chemin entre le milieu et le haut |
+
+- Si plusieurs lignes s'appliquent, la plus haute gagne. Une séance sautée ne compte pas. Une course faite hors plan compte.
+- Le repère suit la journée si le plan change. **Les jours passés gardent leur propre règle** : l'option ne s'applique qu'à partir de sa date de début.
+
+**Le déficit se met seul en pause**, le repère revient au milieu, et une phrase calme l'explique :
+
+- une douleur notée, le matin ou dans une sortie, dans les 7 derniers jours : « Déficit en pause : tu as noté une douleur. Ton corps a besoin d'énergie pour réparer. » ;
+- l'alerte santé ou une carte rouge du coach ;
+- une moyenne sous le bas de la zone sur au moins 3 jours complets parmi les 7 derniers : « Tu manges un peu peu ces jours-ci. Vise le milieu. »
+
+La pause se lève seule quand la raison n'existe plus.
+
+### 3. L'option
+
+- Réglages, Mon profil : **« Léger déficit les jours sans course »**, désactivé par défaut, avec une date de début (aujourd'hui ou plus tard). Au-dessous, trois lignes : ce que ça fait, quand ça se met en pause, et « Demande l'avis d'un médecin ou d'un diététicien du sport, surtout en cas de blessure ».
+- **Garde-fous** : pas d'activation avant 18 ans, sans profil complet, ou si le poids est bas pour la taille (indice inférieur à 20, calculé sans jamais l'afficher). Message : « Cette option n'est pas adaptée à ton profil. Parles-en à un médecin. » Si une nouvelle pesée passe sous cette limite, l'option s'arrête et le dit.
+- Une carte de l'assistant peut la proposer, avec le même écran d'accord que le profil : `"profil": { "deficit": { "actif": true, "debut": "2027-01-15" } }`, ou `{ "actif": false }`. Les garde-fous s'appliquent aussi. Mets à jour `propositions-exemple.json`.
+- `recent.json` contient l'option et, pour chaque jour, le repère et sa raison.
+
+### À vérifier avant de terminer
+
+- Chaque ligne du tableau, les veilles de course, deux séances le même jour, une séance sautée, déplacée ou faite, le passage de minuit, le changement d'année.
+- Chaque pause, son début et sa fin. Option activée pour une date à venir : rien ne change avant.
+- 0, 1 500, exactement le repère, au-dessus de la zone, 5 000 kcal. Sans profil : le chiffre seul.
+- Les garde-fous, dans les Réglages et par une carte.
+- 375 et 414 px, texte agrandi, VoiceOver (« 1 960 kcal. Repère : environ 2 000, jour de repos »).
+- Données : nouvelle version, anciennes sauvegardes reprises, option désactivée par défaut.
+- Tous les contrôles existants, plus ceux de cette étape. Dépôt public : données inventées uniquement.
+
+### Pour finir
+
+Mets à jour le statut et ajoute le compte rendu en haut de `RETOURS.md`, avec les captures dans `maquettes/etape-17/`.
+
 ## Consigne 16 — 28 décembre 2026 — « C'est fait », et le vélo dans le plan
 
 **Statut : faite**
