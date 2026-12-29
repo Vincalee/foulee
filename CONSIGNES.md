@@ -2,6 +2,44 @@
 
 Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
+## Consigne 18 — 29 décembre 2026 — Retouches du repère et des cartes de repas
+
+**Statut : à faire**
+
+### Retour sur l'étape 17
+
+- Essayé avec de vraies données : la jauge, le panneau, l'option et la carte de l'assistant marchent. **Tes choix sont validés.**
+- **Tu as bien fait de signaler la « veille d'une course ».** L'erreur venait de ma consigne : avec trois courses par semaine, le bas de la zone ne servait qu'un jour sur sept.
+
+### 1. La veille
+
+- « Veille de course » compte **seulement si le lendemain a une sortie longue, une séance de qualité, un test ou une course officielle** (`GENRES_HAUTS`). La veille d'un footing suit la règle du jour : le bas pour un repos, un gainage, un renforcement ou un vélo.
+- Rien d'autre ne change dans les règles ni dans les pauses.
+- Corrige le nom affiché : « Repos, veille de séance longue ou dure » dans la liste des 7 jours, « veille de grosse séance » sous la jauge.
+
+### 2. Les cartes de repas longues
+
+- Dans le panneau d'une carte de repas, **le total est en haut et les boutons « Ajouter » et « Refuser » restent fixés en bas**, toujours visibles, même avec 17 aliments et un texte agrandi. La liste défile entre les deux. Même chose pour les cartes de changement de plan si elles dépassent l'écran.
+
+### 3. Reprendre le dernier poids
+
+- Quand on ajoute à la main un aliment déjà noté, la quantité proposée est **la dernière utilisée, en grammes ou en unités**, y compris si elle venait d'une carte de l'assistant. Aujourd'hui, la liste dit « dernier : 60 g » et l'écran suivant propose 30 g.
+
+### 4. Le vélo sans Garmin
+
+- La valeur du vélo d'intérieur prévu, sans données de montre, est trop basse : passe-la de 3 à 5 kcal par kg et par heure (effort léger, repos déjà déduit). Les calories de Garmin restent prioritaires.
+
+### À vérifier avant de terminer
+
+- Une semaine avec trois footings : quatre jours au bas de la zone. Une semaine avec qualité et sortie longue : leurs veilles au milieu. Séance sautée, déplacée, ou lendemain d'un changement d'année.
+- Cartes de 1, 8 et 17 aliments, noms longs, 375 et 414 px, texte agrandi, clavier ouvert pendant la correction d'un poids.
+- Dernière quantité : en grammes, en unités, en demi-unités, aliment de la table et aliment personnel, premier usage.
+- Tous les contrôles existants, plus ceux de cette étape. Dépôt public : données inventées uniquement.
+
+### Pour finir
+
+Mets à jour le statut et ajoute le compte rendu en haut de `RETOURS.md`.
+
 ## Consigne 17 — 29 décembre 2026 — Un repère du jour dans Manger
 
 **Statut : faite**
