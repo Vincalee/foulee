@@ -4,7 +4,7 @@ Les étapes à réaliser, la plus récente en haut. Une seule étape à la fois.
 
 ## Consigne 17 — 29 décembre 2026 — Un repère du jour dans Manger
 
-**Statut : à faire**
+**Statut : faite**
 
 ### Retour sur l'étape 16
 

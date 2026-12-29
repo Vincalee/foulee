@@ -65,6 +65,44 @@ const ProfilEcran = (() => {
     el('titre-profil').focus({ preventScroll: true });
   }
 
+  // --- Léger déficit ---
+
+  function direDeficit(message, estErreur) {
+    el('deficit-message').classList.toggle('erreur', Boolean(estErreur));
+    el('deficit-message').textContent = message;
+  }
+
+  function afficherDeficit({ deficit }) {
+    const active = Repere.trouverActive(deficit);
+    const commence = active && active.debut <= dateDuJour();
+    el('deficit-etat').textContent = active ? (commence ? 'Activé depuis le ' : 'Prévu à partir du ') + ecrireDate(active.debut) + '.'
+      : deficit.arreteLe ? 'Arrêté le ' + ecrireDate(deficit.arreteLe) + '. ' + Repere.INADAPTE : 'Désactivé.';
+    el('deficit-formulaire').hidden = Boolean(active);
+    el('deficit-arreter').hidden = !active;
+    const champ = el('deficit-debut');
+    champ.min = dateDuJour();
+    if (!champ.value || champ.value < dateDuJour()) champ.value = dateDuJour();
+  }
+
+  function changerDeficit(demande, message) {
+    try {
+      Stockage.changerProfil({ deficit: demande });
+    } catch (erreur) {
+      return direDeficit(erreur.message, true);
+    }
+    prevenir();
+    direDeficit(message);
+    el(demande.actif ? 'deficit-arreter' : 'deficit-debut').focus({ preventScroll: true });
+  }
+
+  el('deficit-formulaire').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const debut = el('deficit-debut').value;
+    changerDeficit({ actif: true, debut }, 'Léger déficit activé.');
+  });
+  el('deficit-arreter').addEventListener('click', () => changerDeficit({ actif: false }, 'Léger déficit arrêté.'));
+  Outils.cacherOngletsPendantSaisie(el('deficit-formulaire'));
+
   // --- Poids ---
 
   // « 70 », « 70,5 » ou « 70.5 ». Renvoie null si ce n'est pas un poids possible.
@@ -199,12 +237,13 @@ const ProfilEcran = (() => {
       const derniere = Besoin.trouverPoids(donnees.pesees, dateDuJour());
       el('profil-dernier-poids').textContent = derniere ? 'Dernière pesée : ' + enKg(derniere.kg) + ', le ' + ecrireDate(derniere.date) + '.' : 'Aucune pesée pour l\'instant.';
       afficherPoids(el('profil-poids'), donnees);
+      afficherDeficit(donnees);
     } catch (erreur) {
       dire(erreur.message, true);
     }
   }
 
-  el('bouton-reglages').addEventListener('click', () => { remplir(); dire(''); afficher(); });
+  el('bouton-reglages').addEventListener('click', () => { remplir(); dire(''); direDeficit(''); afficher(); });
   document.addEventListener('foulee:profil', () => { remplir(); afficher(); });
   document.addEventListener('foulee:donnees-restaurees', () => { ouvertes.clear(); remplir(); afficher(); });
   remplir();

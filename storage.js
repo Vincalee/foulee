@@ -5,7 +5,7 @@ const Stockage = (() => {
   const CLE = 'foulee-donnees';
   const CLE_RESERVE = 'foulee-reserve';
   const PLACE_GARDEE = 300000; // en caractères
-  const VERSION = 10; // à augmenter si la forme des données change, avec une étape dans mettreAJour
+  const VERSION = 11; // à augmenter si la forme des données change, avec une étape dans mettreAJour
 
   const ENDROITS = Object.keys(Outils.ENDROITS);
   const COTES = ['gauche', 'droite', 'deux'];
@@ -141,6 +141,7 @@ const Stockage = (() => {
       && listeValide(d.alimentsPerso, Aliments.persoValide)
       && listeValide(d.unitesPerso, Portions.persoValide)
       && Besoin.profilValide(d.profil)
+      && Repere.estValide(d.deficit)
       && Array.isArray(d.pesees) && d.pesees.every(Besoin.peseeValide) && datesUniques(d.pesees)
       && Array.isArray(d.joursComplets) && d.joursComplets.every(dateValide) && new Set(d.joursComplets).size === d.joursComplets.length;
   }
@@ -154,6 +155,7 @@ const Stockage = (() => {
   // Version 8 : l'unité d'un aliment compté à la pièce, et les poids d'unité réglés à la main.
   // Version 9 : le profil, les pesées, et les jours marqués « Journée complète ».
   // Version 10 : le genre « Vélo » dans le plan, et l'activité Garmin d'une séance faite.
+  // Version 11 : l'option « Léger déficit », désactivée au départ.
   function mettreAJour(donnees) {
     let d = donnees;
     if (estObjet(d) && d.version === 1) d = { ...d, version: 2, repas: [], favoris: [] };
@@ -165,6 +167,7 @@ const Stockage = (() => {
     if (estObjet(d) && d.version === 7) d = { ...d, version: 8, unitesPerso: [] };
     if (estObjet(d) && d.version === 8) d = { ...d, version: 9, profil: null, pesees: [], joursComplets: [] };
     if (estObjet(d) && d.version === 9) d = { ...d, version: 10 };
+    if (estObjet(d) && d.version === 10) d = { ...d, version: 11, deficit: { periodes: [] } };
     return d;
   }
 
@@ -499,15 +502,16 @@ const Stockage = (() => {
 
   // --- Profil, poids et jours complets ---
 
-  // « changements » : { profil, pesees }. Tout s'enregistre, ou rien. Une information vide n'est pas gardée.
+  // « changements » : { profil, pesees, deficit }. Tout s'enregistre, ou rien. Une information vide n'est pas gardée.
   // « pesees » : une fonction qui reçoit la liste et renvoie la nouvelle.
-  function changerProfil({ profil, pesees }) {
+  function changerProfil({ profil, pesees, deficit }) {
     const donnees = lire();
     if (profil) {
       const complet = sansVides({ ...donnees.profil, ...profil });
       donnees.profil = Object.keys(complet).length ? complet : null;
     }
     if (pesees) donnees.pesees = pesees(donnees.pesees).sort((a, b) => comparer(a.date, b.date));
+    donnees.deficit = deficit ? Repere.changer(donnees, deficit, Outils.dateDuJour()) : Repere.surveiller(donnees, Outils.dateDuJour());
     ecrire(verifierSaisie(donnees));
   }
 
@@ -561,7 +565,10 @@ const Stockage = (() => {
     return aJour;
   }
 
-  const remplacer = (donnees) => ecrire(verifierDonnees(donnees));
+  function remplacer(donnees) {
+    const verifiees = verifierDonnees(donnees);
+    ecrire({ ...verifiees, deficit: Repere.surveiller(verifiees, Outils.dateDuJour()) });
+  }
 
   return {
     VERSION, lire, nouvelIdentifiant,

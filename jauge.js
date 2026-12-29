@@ -6,6 +6,7 @@ const Jauge = (() => {
   const PART_LIPIDES = 0.375 / 9;   // longueur de la barre des lipides, en g par kcal du haut du besoin. Ce n'est pas un repère.
   const CENTRE = [165, 150];
   const RAYON = 128;
+  const RAYON_ZONE = 146;           // la zone, à l'extérieur : l'orange ne la cache jamais
 
   function forme(nom, attributs, texte) {
     const element = document.createElementNS('http://www.w3.org/2000/svg', nom);
@@ -15,21 +16,22 @@ const Jauge = (() => {
   }
 
   // Un morceau du demi-cercle, de 0 (à gauche) à 1 (à droite).
-  function tracer(debut, fin) {
-    const enPoint = (part) => {
-      const angle = Math.PI * (1 - part);
-      return (CENTRE[0] + RAYON * Math.cos(angle)).toFixed(1) + ',' + (CENTRE[1] - RAYON * Math.sin(angle)).toFixed(1);
-    };
-    return 'M' + enPoint(debut) + 'A' + RAYON + ',' + RAYON + ' 0 0 1 ' + enPoint(fin);
+  function placer(part, rayon) {
+    const angle = Math.PI * (1 - part);
+    return [(CENTRE[0] + rayon * Math.cos(angle)).toFixed(1), (CENTRE[1] - rayon * Math.sin(angle)).toFixed(1)];
   }
+  const tracer = (debut, fin, rayon = RAYON) => 'M' + placer(debut, rayon) + 'A' + rayon + ',' + rayon + ' 0 0 1 ' + placer(fin, rayon);
 
   const enPart = (valeur, maximum) => Math.min(1, Math.max(0, valeur / maximum));
 
-  // besoin : { bas, haut }. sous : le mot sous le chiffre.
-  function dessinerArc(kcal, sous, besoin, animer) {
+  // besoin : { bas, haut }. repere : en kcal, dans la zone. sous : le mot sous le chiffre.
+  function dessinerArc(kcal, sous, besoin, repere, animer) {
     const maximum = besoin.haut * MARGE;
-    const svg = forme('svg', { class: 'arc' + (animer ? ' arc-anime' : ''), viewBox: '0 0 330 176', 'aria-hidden': 'true' });
-    svg.append(forme('path', { class: 'arc-fond', d: tracer(0, 1) }), forme('path', { class: 'arc-zone', d: tracer(enPart(besoin.bas, maximum), enPart(besoin.haut, maximum)) }));
+    const svg = forme('svg', { class: 'arc' + (animer ? ' arc-anime' : ''), viewBox: '0 -8 330 184', 'aria-hidden': 'true' });
+    const [cx, cy] = placer(enPart(repere, maximum), RAYON_ZONE);
+    svg.append(forme('path', { class: 'arc-fond', d: tracer(0, 1) }),
+      forme('path', { class: 'arc-zone', d: tracer(enPart(besoin.bas, maximum), enPart(besoin.haut, maximum), RAYON_ZONE) }),
+      forme('circle', { class: 'arc-repere', cx, cy, r: 7 }));
     const part = enPart(kcal, maximum);
     if (part > 0) svg.append(forme('path', { class: 'arc-plein', d: tracer(0, Math.max(part, 0.002)), pathLength: 1 }));
     svg.append(forme('text', { class: 'arc-chiffre', x: CENTRE[0], y: 128 }, Math.round(kcal).toLocaleString('fr-FR')), forme('text', { class: 'arc-unite', x: CENTRE[0], y: 152 }, sous));
@@ -46,18 +48,20 @@ const Jauge = (() => {
       const zone = zones && zones[n];
       if (besoin) {
         const maximum = zone ? zone.haut * MARGE : besoin.haut * PART_LIPIDES;
-        const barre = creer('dd', 'barre-macro');
-        barre.setAttribute('aria-hidden', 'true');
+        const groupe = creer('dd', 'barre-groupe');
+        groupe.setAttribute('aria-hidden', 'true');
+        const barre = creer('span', 'barre-macro');
         if (zone) {
-          const repere = creer('span', 'barre-zone');
-          repere.style.left = enPart(zone.bas, maximum) * 100 + '%';
-          repere.style.width = (enPart(zone.haut, maximum) - enPart(zone.bas, maximum)) * 100 + '%';
-          barre.append(repere);
+          const marque = creer('span', 'barre-zone');
+          marque.style.left = enPart(zone.bas, maximum) * 100 + '%';
+          marque.style.width = (enPart(zone.haut, maximum) - enPart(zone.bas, maximum)) * 100 + '%';
+          groupe.append(marque);
         }
         const plein = creer('span', 'barre-pleine');
         plein.style.width = enPart(total[n].valeur, maximum) * 100 + '%';
         barre.append(plein);
-        bloc.append(barre);
+        groupe.append(barre);
+        bloc.append(groupe);
       }
       const valeur = creer('dd', 'barre-valeur', Aliments.ecrireTotal(total[n], n).replace('au moins ', '≥ '));
       if (total[n].inconnus.length && total[n].connus) valeur.setAttribute('aria-label', Aliments.ecrireTotal(total[n], n));

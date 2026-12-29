@@ -46,16 +46,16 @@
     { "id": "exemple-allure", "genre": "allure", "allureSec": 380, "fc": 145, "principal": true },
     { "id": "exemple-finie", "genre": "course", "nom": "Ancienne course inventée", "distanceKm": 5, "date": "2026-10-04", "dateConfirmee": true, "tempsViseSec": 1620, "principal": false, "termine": { "le": "2026-10-04", "issue": "courue", "tempsSec": 1605 } }
   ],
-  "profil": { "sexe": "homme", "dateNaissance": "1990-06-15", "tailleCm": 180, "activite": "mixte" },
+  "profil": { "sexe": "homme", "dateNaissance": "1990-06-15", "tailleCm": 180, "activite": "mixte", "deficit": { "actif": false } },
   "pesees": [
     { "date": "2026-12-01", "kg": 72.4 },
     { "date": "2026-12-15", "kg": 72 }
   ],
   "joursComplets": ["2026-12-20", "2026-12-21"],
   "besoins": [
-    { "date": "2026-12-20", "bas": 2800, "haut": 3400, "seance": "ta course à pied de 8 km" },
-    { "date": "2026-12-21", "bas": 2450, "haut": 2950, "seance": "ta marche de 3 km" },
-    { "date": "2026-12-22", "bas": 2700, "haut": 3300, "seance": "ton footing de 40 min" }
+    { "date": "2026-12-20", "bas": 2800, "haut": 3400, "repere": 3100, "raison": "Le milieu de ta zone, comme tous les jours.", "seance": "ta course à pied de 8 km" },
+    { "date": "2026-12-21", "bas": 2450, "haut": 2950, "repere": 2700, "raison": "Le milieu de ta zone, comme tous les jours.", "seance": "ta marche de 3 km" },
+    { "date": "2026-12-22", "bas": 2700, "haut": 3300, "repere": 3000, "raison": "Le milieu de ta zone, comme tous les jours.", "seance": "ton footing de 40 min" }
   ],
   "mesAliments": [
     { "nom": "Barre inventée", "pour100": { "kcal": 400, "proteines": null, "glucides": 60, "lipides": null, "fibres": null } }

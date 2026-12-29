@@ -79,12 +79,21 @@ const Boite = (() => {
   function decrireBesoins(donnees, debut, aujourdhui) {
     const calcul = Besoin.preparer(donnees, aujourdhui);
     const jours = Tendances.listerJours(donnees, calcul, aujourdhui, JOURS_RECENTS);
+    const reperes = Repere.preparer(donnees, calcul, aujourdhui);
+    const active = Repere.trouverActive(donnees.deficit);
+    const ecrireBesoin = (j) => {
+      const repere = reperes.du(j.date);
+      return { date: j.date, bas: j.besoin.bas, haut: j.besoin.haut, repere: repere.kcal, raison: repere.pourquoi, seance: Besoin.decrireSport(j.sport) || null };
+    };
     const debutPesees = Outils.decalerDate(aujourdhui, 1 - JOURS_PESEES);
     return {
-      profil: donnees.profil ? garder(donnees.profil, ['sexe', 'dateNaissance', 'tailleCm', 'activite']) : null,
+      profil: donnees.profil ? {
+        ...garder(donnees.profil, ['sexe', 'dateNaissance', 'tailleCm', 'activite']),
+        deficit: active ? { actif: true, debut: active.debut } : { actif: false }
+      } : null,
       pesees: donnees.pesees.filter((p, i, liste) => p.date >= debutPesees || i === liste.length - 1).map((p) => garder(p, ['date', 'kg'])),
       joursComplets: jours.filter((j) => j.complet).map((j) => j.date),
-      besoins: jours.filter((j) => j.besoin).map((j) => ({ date: j.date, bas: j.besoin.bas, haut: j.besoin.haut, seance: Besoin.decrireSport(j.sport) || null }))
+      besoins: jours.filter((j) => j.besoin).map(ecrireBesoin)
     };
   }
 
@@ -205,6 +214,9 @@ const Boite = (() => {
         const kg = estObjet(valeur) && Number.isFinite(valeur.kg) ? Math.round(valeur.kg * 10) / 10 : null;
         if (!Besoin.peseeValide({ ...valeur, kg })) return null;
         lu.poids = { date: valeur.date, kg };
+      } else if (nom === 'deficit') {
+        if (!estObjet(valeur) || typeof valeur.actif !== 'boolean' || (valeur.actif ? !Besoin.dateValide(valeur.debut) : valeur.debut !== undefined)) return null;
+        lu.deficit = garder(valeur, ['actif', 'debut']);
       } else {
         const simple = typeof valeur === 'string' ? valeur.trim().toLowerCase() : valeur;
         const v = Object.hasOwn(SYNONYMES, simple) ? SYNONYMES[simple] : simple;
@@ -216,7 +228,7 @@ const Boite = (() => {
   }
 
   // Chaque valeur proposée, et ce qu'elle remplace.
-  function comparerProfil(propose, { profil, pesees }) {
+  function comparerProfil(propose, { profil, pesees, deficit }) {
     const ecrire = {
       sexe: ['Sexe, pour la formule', (v) => Besoin.SEXES[v].toLowerCase()],
       dateNaissance: ['Date de naissance', (v) => Outils.formaterJour(v) + ' ' + v.slice(0, 4)],
@@ -234,6 +246,10 @@ const Boite = (() => {
       const { date, kg } = propose.poids;
       const ancienne = pesees.find((p) => p.date === date);
       lignes.push('Poids du ' + Outils.formaterJour(date) + ' ' + date.slice(0, 4) + ' : ' + enKg(kg) + suite(ancienne ? enKg(ancienne.kg) : null, enKg(kg)));
+    }
+    if (propose.deficit) {
+      const enTexte = (o) => (o && o.debut ? 'à partir du ' + Outils.formaterJour(o.debut) + ' ' + o.debut.slice(0, 4) : 'désactivé');
+      lignes.push('Léger déficit les jours sans course : ' + enTexte(propose.deficit) + suite(enTexte(Repere.trouverActive(deficit)), enTexte(propose.deficit)));
     }
     return lignes;
   }
@@ -289,14 +305,24 @@ const Boite = (() => {
     };
   }
 
+  // Les garde-fous valent pour le profil tel qu'il serait après l'accord.
+  function essayerDeficit(donnees, { poids, deficit, profil }, aujourdhui) {
+    if (deficit.debut < aujourdhui) return 'la date de début du déficit est passée.';
+    const pesees = poids ? [...donnees.pesees.filter((p) => p.date !== poids.date), poids] : donnees.pesees;
+    return Repere.estPossible({ profil: { ...donnees.profil, ...profil }, pesees }, aujourdhui) ? '' : Repere.INADAPTE;
+  }
+
   // Essaie une proposition sur le plan actuel, sans rien enregistrer.
   // Renvoie { lignes, alertes, raison } : « raison » est vide si elle est encore valable.
-  function essayer(proposition, plan, changements, aujourdhui) {
+  function essayer(proposition, donnees, aujourdhui) {
+    const { plan, changements } = donnees;
     if (proposition.repas) return { lignes: [], alertes: [], raison: trouverRaison(proposition.repas, aujourdhui) };
     if (proposition.profil) {
-      const { dateNaissance, poids } = proposition.profil;
+      const { poids, deficit, ...profil } = proposition.profil;
+      const { dateNaissance } = profil;
       const raison = poids && poids.date > aujourdhui ? 'la pesée est datée du futur.'
-        : dateNaissance && !Besoin.ageValide(dateNaissance, aujourdhui) ? 'la date de naissance n\'est pas possible.' : '';
+        : dateNaissance && !Besoin.ageValide(dateNaissance, aujourdhui) ? 'la date de naissance n\'est pas possible.'
+          : deficit && deficit.actif ? essayerDeficit(donnees, { poids, deficit, profil }, aujourdhui) : '';
       return { lignes: [], alertes: [], raison };
     }
     const jour = (date) => Outils.formaterJour(date, true).split(' ')[0];

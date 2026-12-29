@@ -2660,7 +2660,8 @@ h1 {
 }
 
 .arc-fond { stroke: var(--trait); }
-.arc-zone { stroke: #85858e; stroke-linecap: butt; }
+.arc-zone { stroke: #a9a9b3; stroke-width: 5; }
+.arc-repere { fill: #ffffff; stroke: var(--fond-barre); stroke-width: 3; }
 .arc-plein { stroke: var(--accent); }
 
 .arc-anime .arc-plein {
@@ -2691,13 +2692,41 @@ h1 {
   font-size: calc(var(--t) * 14 / 17);
 }
 
-.cle-zone {
+.page .pause-deficit {
+  margin-top: 8px;
+  font-size: calc(var(--t) * 15 / 17);
+  text-align: center;
+}
+
+.chiffres.prochains-jours > div {
+  padding: 8px 0;
+}
+
+.page a {
+  overflow-wrap: anywhere;
+}
+
+#deficit-formulaire {
+  margin-top: 14px;
+}
+
+.deficit-aide {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+  color: var(--texte-doux);
+}
+
+.deficit-aide li + li {
+  margin-top: 6px;
+}
+
+.cle-repere {
   display: inline-block;
   width: 12px;
   height: 12px;
   margin-right: 7px;
-  border-radius: 4px;
-  background: #85858e;
+  border-radius: 50%;
+  background: #ffffff;
   vertical-align: -1px;
 }
 
@@ -2734,26 +2763,32 @@ h1 {
   margin: 0;
 }
 
-.barres .barre-macro {
+.barres .barre-groupe {
   position: relative;
+  margin: 4px 0;
+  padding-top: 6px;
+}
+
+.barre-macro {
+  position: relative;
+  display: block;
   height: 8px;
-  margin: 6px 0 4px;
   overflow: hidden;
   border-radius: 9px;
   background: var(--trait);
 }
 
-.barre-zone,
+.barre-zone {
+  position: absolute;
+  top: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: #a9a9b3;
+}
+
 .barre-pleine {
   position: absolute;
   height: 100%;
-}
-
-.barre-zone {
-  background: #85858e;
-}
-
-.barre-pleine {
   border-radius: 9px;
   background: var(--accent);
 }

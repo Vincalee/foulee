@@ -2,6 +2,53 @@
 
 Les comptes rendus de chaque étape, le plus récent en haut.
 
+## 29 décembre 2026 — Étape 17 : un repère du jour dans Manger
+
+**Lien de l'appli :** https://vincalee.github.io/foulee/
+
+Le relais n'a pas changé : rien à refaire chez Cloudflare. Les données passent en version 11, et les anciennes sont reprises toutes seules. L'option « Léger déficit » est désactivée au départ.
+
+### À relire en premier
+
+**« Veille d'une course prévue » : j'ai compris « veille de n'importe quelle séance de course »**, footing compris, car le tableau dit « course officielle » quand il parle d'une compétition. Avec trois ou quatre courses par semaine, il reste donc peu de jours au bas de la zone. Si tu voulais seulement la veille des grosses séances, c'est la fonction `courtDemain`, dans `repere.js`.
+
+### Ce qui a été fait
+
+- **La jauge** : la zone est un arc clair à l'extérieur, le repère un rond blanc. Dessous : « Repère : environ 2 050 · jour de repos ». Les barres des protéines et des glucides ont leur zone au-dessus.
+- **Le panneau** : pourquoi ce repère, la zone complète, les 7 prochains jours, puis le calcul. La liste a quitté Mes tendances.
+- **L'option**, dans Réglages, Mon profil : date de début, arrêt, garde-fous. Elle s'arrête seule si une pesée passe sous la limite, et le dit dans Manger et dans les Réglages.
+- **Les pauses** : douleur, coach au rouge, repas trop légers. Elles se lèvent seules.
+- **Le calcul du besoin n'a pas changé.** Toute la règle est dans un nouveau fichier, `repere.js`.
+
+**Captures, avec des données inventées :** [`maquettes/etape-17/`](maquettes/etape-17/)
+
+### Mes choix, à relire
+
+- **En pause, le repère est au milieu tous les jours**, même pour une sortie longue.
+- **L'alerte santé n'a pas de phrase à elle** : elle vient toujours d'une douleur des 7 derniers jours, donc la phrase sur la douleur s'affiche déjà.
+- **Jour de repos avec beaucoup de fatigue** : la carte du coach affiche « Repos prévu », pas du rouge. Le déficit ne se met donc pas en pause.
+- **Une course hors plan** compte comme un footing, ou comme une sortie longue au-dessus de 12 km.
+- **Une séance changée par le coach** compte pour ce qu'elle est devenue : une séance de qualité remplacée par un footing facile donne le milieu.
+- **Phrase pour le rouge**, écrite par moi : « Déficit en pause : le coach est au rouge. Ton corps a besoin d'énergie pour récupérer. »
+- **La zone en chiffres** n'est plus sous la jauge, seulement dans le panneau.
+
+### Pour l'assistant
+
+- Proposer : `"profil": { "deficit": { "actif": true, "debut": "2027-01-15" } }`. Arrêter : `{ "actif": false }`, sans date. Une date passée ou un profil non adapté : la carte l'explique et ne propose pas « Accepter ».
+- Dans `recent.json` : `profil.deficit`, et pour chaque jour de `besoins`, `repere` et `raison`.
+
+### Ce qui a été vérifié
+
+- **1119 contrôles réussis** : 921 des étapes 13 à 16 et 198 nouveaux. Quelques anciens ont été adaptés au nouvel écran.
+- Ils couvrent la liste « À vérifier » : chaque ligne du tableau, les veilles, chaque pause avec son début et sa fin, minuit, le changement d'année, les garde-fous dans les Réglages et par une carte, 0 à 5 000 kcal, 375 et 414 px, texte agrandi.
+- Corrigé au passage : un lien des Réglages dépassait de l'écran en texte très agrandi, déjà avant cette étape.
+
+### Ce qui n'a pas été vérifié
+
+- Un vrai iPhone, et VoiceOver à l'oreille : seul le texte lu est contrôlé.
+- Le vrai Garmin et le vrai relais : tout est simulé.
+- La règle vient de la consigne. Aucun professionnel de santé ne l'a relue.
+
 ## 28 décembre 2026 — Étape 16 : « C'est fait », et le vélo dans le plan
 
 **Lien de l'appli :** https://vincalee.github.io/foulee/

@@ -17,6 +17,8 @@
         { "nom": "Dessert au restaurant inventé", "calories": 350 }
       ] } },
     { "id": "2026-12-22-c", "creeLe": "2026-12-22T20:01:00+01:00", "titre": "Ton profil", "message": "Profil inventé. Chaque valeur est au choix.",
-      "profil": { "dateNaissance": "1990-06-15", "tailleCm": 180, "sexe": "homme", "activite": "mixte", "poids": { "date": "2026-12-22", "kg": 72 } } }
+      "profil": { "dateNaissance": "1990-06-15", "tailleCm": 180, "sexe": "homme", "activite": "mixte", "poids": { "date": "2026-12-22", "kg": 72 } } },
+    { "id": "2026-12-22-d", "creeLe": "2026-12-22T20:02:00+01:00", "titre": "Léger déficit", "message": "Proposition inventée, à accepter ou à refuser.",
+      "profil": { "deficit": { "actif": true, "debut": "2027-01-15" } } }
   ]
 }

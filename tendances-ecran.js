@@ -12,7 +12,7 @@ const TendancesEcran = (() => {
   let mode = 'journee';
   let nombre = 7;
   let periodePoids = 'trois';
-  const choisis = { calories: null, prevu: null, poids: null, proteines: null, glucides: null, lipides: null };
+  const choisis = { calories: null, poids: null, proteines: null, glucides: null, lipides: null };
 
   const majuscule = (texte) => texte.charAt(0).toUpperCase() + texte.slice(1);
   const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
@@ -44,8 +44,24 @@ const TendancesEcran = (() => {
     return 'Repos ou séance courte';
   }
 
-  // Le calcul du besoin, dans le panneau.
-  function creerCalcul(jour, donnees) {
+  // Les 7 prochains jours : le jour, la séance et le repère, en lignes courtes.
+  function creerProchains(calcul, reperes) {
+    const lignes = creer('dl', 'chiffres prochains-jours');
+    lignes.append(...Array.from({ length: 7 }, (_, i) => Outils.decalerDate(dateDuJour(), i + 1)).map((date) => {
+      const noms = calcul.jour(date).sport.filter((e) => e.sport).map((e) => e.nom.replace(/^(ton|ta) /, ''));
+      const repere = reperes.du(date);
+      const seance = (noms.join(' + ') || 'repos') + (repere.jour === 'veille de course' ? ', veille de course' : '');
+      const bloc = creer('div');
+      const nom = creer('dt', '', majuscule(Outils.formaterCourt(date)));
+      nom.append(creer('span', 'precision', majuscule(seance)));
+      bloc.append(nom, creer('dd', '', ecrireKcal(repere.kcal)));
+      return bloc;
+    }));
+    return [creer('h3', '', 'Les 7 prochains jours'), lignes];
+  }
+
+  // Le repère, puis le calcul du besoin, dans le panneau.
+  function creerCalcul(jour, donnees, calcul, reperes) {
     const { besoin } = jour;
     const lignes = creer('dl', 'chiffres');
     const { activite } = donnees.profil;
@@ -57,32 +73,43 @@ const TendancesEcran = (() => {
       creerLigne('Glucides', ecrireFourchette(jour.glucides, 'g'), expliquerGlucides(jour)),
       creerLigne('Protéines', ecrireFourchette(jour.proteines, 'g'), 'Tous les jours')
     );
+    const repere = reperes.du(jour.date);
     return ['Besoin estimé', [
+      creer('p', 'fort', 'Repère : environ ' + ecrireKcal(repere.kcal)),
+      creer('p', '', repere.pourquoi),
+      creer('p', '', 'Ta zone complète : ' + ecrireFourchette(besoin, 'kcal') + '.'),
+      ...(jour.date === dateDuJour() ? creerProchains(calcul, reperes) : []),
+      creer('h3', '', 'Le calcul'),
       creer('p', 'fort', (jour.date === dateDuJour() ? 'Aujourd\'hui' : jourCourt(jour.date)) + (besoin.sport.length ? ', avec ' + Besoin.decrireSport(besoin.sport) : ', jour de repos') + '.'),
       lignes,
       creer('p', 'aide', 'Estimation pour garder ton poids, calculée avec ' + ProfilEcran.enKg(jour.kg) + '. Formule de Mifflin-St Jeor (1990). Repères : ACSM (2016) et ISSN (2017). Ce sont des ordres de grandeur, pas un avis médical.'),
-      creer('p', 'aide', 'La zone grise montre ton besoin sur la jauge, et tes repères de protéines et de glucides sur les barres. Les lipides n\'ont pas de repère.')
+      creer('p', 'aide', 'Sur la jauge, l\'arc clair montre ta zone et le rond blanc ton repère. Sur les barres, le trait clair montre tes repères de protéines et de glucides. Les lipides n\'en ont pas.')
     ]];
   }
 
   // La dernière jauge montrée : elle ne s'anime que si son chiffre ou son jour a changé.
   let derniereJauge = '';
 
-  function creerTotal(jour, total, donnees) {
+  function creerTotal(jour, total, donnees, calcul) {
     const { besoin } = jour;
+    const reperes = Repere.preparer(donnees, calcul, dateDuJour());
     const chiffre = Math.round(total.kcal.valeur).toLocaleString('fr-FR');
     const sous = total.vide ? 'kcal notées' : total.kcal.inconnus.length ? 'kcal, au moins' : 'kcal';
     const contenu = [];
     if (besoin) {
       const cle = jour.date + chiffre;
-      const jauge = creerBouton('jauge', undefined, () => Panneau.ouvrir('besoin', ...creerCalcul(jour, donnees)));
-      jauge.setAttribute('aria-label', (total.vide ? 'Rien de compté' : Aliments.ecrireTotal(total.kcal, 'kcal')) + '. Besoin estimé : ' + ecrireFourchette(besoin, 'kcal') + '. Voir le calcul');
+      const repere = reperes.du(jour.date);
+      const valeur = 'environ ' + repere.kcal.toLocaleString('fr-FR');
+      const detailler = () => creerCalcul(jour, donnees, calcul, reperes);
+      const jauge = creerBouton('jauge', undefined, () => Panneau.ouvrir('besoin', ...detailler()));
+      jauge.setAttribute('aria-label', (total.vide ? 'Rien de compté' : Aliments.ecrireTotal(total.kcal, 'kcal')) + '. Repère : ' + valeur + ', ' + repere.jour);
       const legende = creer('span', 'jauge-besoin');
-      legende.append(creer('span', 'cle-zone'), 'Ton besoin : ' + ecrireFourchette(besoin, '').trim());
-      jauge.append(Jauge.dessinerArc(total.kcal.valeur, sous, besoin, cle !== derniereJauge), legende);
+      legende.append(creer('span', 'cle-repere'), 'Repère : ' + valeur + ' · ' + repere.jour);
+      jauge.append(Jauge.dessinerArc(total.kcal.valeur, sous, besoin, repere.kcal, cle !== derniereJauge), legende);
       derniereJauge = cle;
       contenu.push(jauge);
-      Panneau.actualiser('besoin', ...creerCalcul(jour, donnees));
+      if (repere.pause && jour.date === dateDuJour()) contenu.push(creer('p', 'pause-deficit', repere.pause));
+      Panneau.actualiser('besoin', ...detailler());
     } else {
       const seul = creer('p', 'chiffre-seul', chiffre);
       seul.append(' ', creer('small', '', sous));
@@ -100,6 +127,7 @@ const TendancesEcran = (() => {
     if (aujourdhui && !jour.besoin) {
       contenu.push(creerBouton('bouton-texte', 'Voir ton besoin : ' + (!Besoin.profilComplet(donnees.profil) ? 'remplis ton profil' : 'note ton poids'), ProfilEcran.ouvrir));
     }
+    if (aujourdhui && donnees.deficit.arreteLe === jour.date) contenu.push(creer('p', '', 'Léger déficit arrêté. ' + Repere.INADAPTE));
     if (aujourdhui && jour.lendemain) contenu.push(creer('p', 'veille', 'Demain, ' + jour.lendemain.nom.replace(/^(ton|ta) /, '') + ' : pense aux glucides.'));
     return contenu;
   }
@@ -139,7 +167,7 @@ const TendancesEcran = (() => {
     const donnees = Stockage.lire();
     const calcul = Besoin.preparer(donnees, dateDuJour());
     const jour = Tendances.listerJours(donnees, calcul, date, 1)[0];
-    el('jour-total').replaceChildren(...creerTotal(jour, total, donnees));
+    el('jour-total').replaceChildren(...creerTotal(jour, total, donnees, calcul));
     el('jour-besoin').replaceChildren(...creerRappels(jour, total, donnees));
     el('jour-complet').replaceChildren(...creerComplet(jour));
     if (mode === 'tendances') afficher();
@@ -248,29 +276,6 @@ const TendancesEcran = (() => {
     zone.replaceChildren(...contenu);
   }
 
-  function afficherPrevu(donnees, calcul, date) {
-    const zone = el('tendances-prevu');
-    const jours = Array.from({ length: 7 }, (_, i) => calcul.jour(Outils.decalerDate(date, i + 1)));
-    if (!jours[0].besoin) {
-      zone.replaceChildren(creer('p', '', 'Remplis ton profil et note ton poids pour voir ton besoin estimé.'), creerBouton('bouton-secondaire bouton-carte', 'Mon profil', ProfilEcran.ouvrir));
-      return;
-    }
-    const choisi = trouverChoisi('prevu', jours);
-    zone.replaceChildren(
-      creer('p', 'aide', donnees.plan ? 'D\'après ton plan. Estimation.' : 'Sans plan : seulement tes journées, sans sport. Estimation.'),
-      GraphiquesRepas.dessinerJours({
-        jours: jours.map((j) => ({ date: j.date, valeur: j.besoin.total, sport: j.jourDeSport, plein: false, bande: j.besoin })),
-        largeur: largeurDe(zone), choisi: choisis.prevu, auChoix: choisir('prevu'),
-        resume: 'Besoin estimé des 7 prochains jours. ' + jours.map((j) => jourCourt(j.date) + ' : ' + ecrireFourchette(j.besoin, 'kcal')).join('. ') + '.'
-      }),
-      choisi ? creerDetail(jourCourt(choisi.date), [
-        'Besoin estimé : ' + ecrireFourchette(choisi.besoin, 'kcal') + '.', ecrireSeance(choisi),
-        'Glucides : ' + ecrireFourchette(choisi.glucides, 'g') + '. ' + expliquerGlucides(choisi) + '.'
-      ]) : creerDetail('', ['Touche un jour pour le détail.']),
-      creerTableau(zone, ['Jour', 'Besoin', 'Séance'], jours.map((j) => [dateCourte(j.date), ecrireFourchette(j.besoin, ''), j.sport.length ? Besoin.decrireSport(j.sport) : 'repos']))
-    );
-  }
-
   function afficherMacros(jours) {
     const zone = el('tendances-macros');
     const moyennes = Tendances.calculerMoyennes(jours);
@@ -336,7 +341,6 @@ const TendancesEcran = (() => {
       const calcul = Besoin.preparer(donnees, date);
       const jours = Tendances.listerJours(donnees, calcul, date, Math.max(nombre, 7));
       afficherCalories(donnees, jours.slice(-nombre), jours.slice(-7));
-      afficherPrevu(donnees, calcul, date);
       afficherMacros(jours.slice(-nombre));
       afficherPoids(donnees, date);
       el('tendances-erreur').textContent = '';

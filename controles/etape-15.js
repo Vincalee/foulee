@@ -138,7 +138,7 @@ if(G===4){ // Courir
 }
 if(G===5){ // Manger
  const {p,s}=await ouvrir({donnees:complet()});await page(p,'manger');
- t('jauge',(await texte(p,'.jauge')).includes('Ton besoin : 2 400 à 2 900'),await texte(p,'.jauge'));t('résumé lu',/Besoin estimé/.test(await p.getAttribute('.jauge','aria-label')));
+ t('jauge',(await texte(p,'.jauge')).includes('Repère : environ 2 650 · footing'),await texte(p,'.jauge'));t('résumé lu',/Repère : environ/.test(await p.getAttribute('.jauge','aria-label')));
  t('repas repliés',await p.locator('.lignes li').count()===0||!await p.locator('#jour-parties .lignes').count());t('aperçu court',(await texte(p,'#partie-petit-dejeuner')).includes('Banane, Fromage blanc 0 %'),await texte(p,'#partie-petit-dejeuner'));
  await p.click('#partie-dejeuner');let x=await texte(p,'#jour-parties');t('noms courts, cru et cuit visibles',['Thon au naturel','Pâtes cuites','Tomate cerise crue','Olives vertes'].every(n=>x.includes(n)),x);
  t('actions rangées',!x.includes('Photo ou note')&&!x.includes('favori'));await p.click('.bouton-points');x=await texte(p,'#panneau');t('dans « … »',x.includes('Photo ou note')&&x.includes('Garder en favori')&&!x.includes('Copier'),x);
@@ -184,7 +184,7 @@ if(G===7){ // tirer pour actualiser, mises à jour anciennes, sans bouton
 if(G===8){ // tailles, texte agrandi, VoiceOver, contraste, animations
  const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
  const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05)},hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
- for(const [n,a,f,min] of [['coach vert','#0d2418','#6fdc9b',4.5],['coach jaune','#2b1d05','#ffc46b',4.5],['coach rouge','#33100c','#ff8a80',4.5],['texte doux','#a1a1a8','#1b1b1e',4.5],['alerte','#f5f5f7','#2b2519',4.5],['jour couru','#ffffff','#E8641B',3],['zone du besoin','#85858e','#2c2c30',3],['jauge','#E8641B','#2c2c30',3],['sommeil','#93A5FF','#1b1b1e',3]])t('contraste '+n,ratio(hex(a),hex(f))>=min,ratio(hex(a),hex(f)).toFixed(2));
+ for(const [n,a,f,min] of [['coach vert','#0d2418','#6fdc9b',4.5],['coach jaune','#2b1d05','#ffc46b',4.5],['coach rouge','#33100c','#ff8a80',4.5],['texte doux','#a1a1a8','#1b1b1e',4.5],['alerte','#f5f5f7','#2b2519',4.5],['jour couru','#ffffff','#E8641B',3],['zone du besoin','#a9a9b3','#1b1b1e',3],['jauge','#E8641B','#2c2c30',3],['sommeil','#93A5FF','#1b1b1e',3]])t('contraste '+n,ratio(hex(a),hex(f))>=min,ratio(hex(a),hex(f)).toFixed(2));
  const etats=[async p=>{},async p=>{await page(p,'courir')},async p=>{await page(p,'courir');await segment(p,'courir','Tout')},async p=>{await page(p,'courir');await segment(p,'courir','Plan')},async p=>{await page(p,'manger')},async p=>{await page(p,'manger');await p.click('#partie-dejeuner')}];
  await Promise.all([[414,17],[375,17],[414,28],[375,28]].map(async([w,px])=>{const {p,s,c}=await ouvrir({donnees:complet({points:[...matin(),...anciennes]}),props:exemple});await p.setViewportSize({width:w,height:w===414?896:667});
   if(px!==17)await p.addStyleTag({content:'html{font-size:'+px+'px!important}'});
@@ -209,7 +209,7 @@ if(G===9){ // données intactes, mots et hauteurs, captures
  for(const e of ['aujourdhui','courir','manger']){await page(p,e);await p.waitForTimeout(350);m[e]=[await mots(p,e),await hauteur(p)];}
  console.log('mots et hauteurs',JSON.stringify(m));t('Aujourd\'hui : 70 mots, 1 écran',m.aujourdhui[0]<=70&&m.aujourdhui[1]<=896-81,m.aujourdhui);t('Manger : 1 écran',m.manger[1]<=896-34,m.manger);
  for(const x of ['Tout','Plan','Courses']){await page(p,'courir');await segment(p,'courir',x)}await page(p,'manger');for(const x of ['petit-dejeuner','dejeuner','diner'])await p.click('#partie-'+x);
- t('données inchangées',ligne(await donnees(p))===av);t('version 10, reprise de la 9',(await donnees(p)).version===10);
+ t('données inchangées',ligne(await donnees(p))===av);t('version 11, reprise de la 9',(await donnees(p)).version===11);
  t('sauvegarde relue',await p.evaluate(async()=>{const {fichier}=await Sauvegarde.creer();const r=Sauvegarde.verifier(await fichier.text()).donnees;return JSON.stringify(r)===JSON.stringify(Stockage.lire())}));
  t('icônes dans un seul fichier',!/<svg/.test(fs.readFileSync(R+'/index.html','utf8')));t('sans erreur',!s.erreurs.length,s.erreurs);
 }

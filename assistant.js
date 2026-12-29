@@ -213,7 +213,7 @@ const Assistant = (() => {
     return [
       ...etat.reponses,
       ...enAttente(etat).map((p) => {
-        const { raison } = Boite.essayer(p, donnees.plan, donnees.changements, aujourdhui);
+        const { raison } = Boite.essayer(p, donnees, aujourdhui);
         return { id: p.id, titre: p.titre, reponse: 'en-attente', ...(raison ? { raison: 'Plus valable : ' + raison } : {}) };
       })
     ];
@@ -290,26 +290,28 @@ const Assistant = (() => {
   }
 
   function creerProposition(p, donnees, aujourdhui) {
-    const { lignes, alertes, raison } = Boite.essayer(p, donnees.plan, donnees.changements, aujourdhui);
+    const { lignes, alertes, raison } = Boite.essayer(p, donnees, aujourdhui);
     const contenu = p.message ? [creer('p', 'message-assistant', p.message)] : [];
     const fermer = (reponse, texte) => () => { repondre(p, reponse, { raison: texte }); planifier(); };
     if (raison) {
-      contenu.push(creer('p', 'attention', 'Plus valable : ' + raison));
+      contenu.push(creer('p', 'attention', raison === Repere.INADAPTE ? raison : 'Plus valable : ' + raison));
       return creerCarte(contenu, [['D\'accord', fermer('plus-valable', raison)]]);
     }
     if (p.profil) {
       const valeurs = Boite.comparerProfil(p.profil, donnees);
       const liste = creer('ul', 'changements');
       liste.append(...valeurs.map((ligne) => creer('li', '', ligne)));
-      return creerCarte([...contenu, liste, creer('p', 'aide', 'Enregistré dans « Mon profil », dans les Réglages.')], [
+      const avis = p.profil.deficit && p.profil.deficit.actif
+        ? [creer('p', '', 'Ton repère passe au bas de ta zone les jours sans course, et se met en pause en cas de douleur. Demande l\'avis d\'un médecin ou d\'un diététicien du sport, surtout en cas de blessure.')] : [];
+      return creerCarte([...contenu, liste, ...avis, creer('p', 'aide', 'Enregistré dans « Mon profil », dans les Réglages.')], [
         ['Refuser', fermer('refusee')],
         ['Accepter', () => {
           // Comme pour le plan : on n'applique que ce qui est écrit sur la carte.
           const actuelles = Stockage.lire();
           if (Boite.comparerProfil(p.profil, actuelles).join() !== valeurs.join()) return;
-          const { poids, ...profil } = p.profil;
+          const { poids, deficit, ...profil } = p.profil;
           if (poids && !ProfilEcran.confirmerEcart(actuelles.pesees, poids)) return;
-          const enregistrer = () => Stockage.changerProfil({ profil, pesees: poids && ((liste) => [...liste.filter((x) => x.date !== poids.date), poids]) });
+          const enregistrer = () => Stockage.changerProfil({ profil, deficit, pesees: poids && ((liste) => [...liste.filter((x) => x.date !== poids.date), poids]) });
           if (repondre(p, 'acceptee', {}, enregistrer)) document.dispatchEvent(new Event('foulee:profil'));
           planifier();
         }]
@@ -323,8 +325,7 @@ const Assistant = (() => {
       ['Refuser', fermer('refusee')],
       ['Accepter', () => {
         // Le plan a pu changer depuis l'affichage : on n'applique que ce qui est écrit sur la carte.
-        const { plan, changements } = Stockage.lire();
-        const maintenant = Boite.essayer(p, plan, changements, Outils.dateDuJour());
+        const maintenant = Boite.essayer(p, Stockage.lire(), Outils.dateDuJour());
         if (maintenant.raison || maintenant.lignes.join() !== lignes.join()) return;
         if (repondre(p, 'acceptee', {}, () => appliquerAuPlan(p))) document.dispatchEvent(new Event('foulee:plan'));
         planifier();

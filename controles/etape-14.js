@@ -135,8 +135,8 @@ if(G===3){ // tendances : calculs
  // données
  const v=x=>p.evaluate(x=>{try{localStorage.setItem('foulee-donnees',JSON.stringify(x));const d=Stockage.lire();return d.version}catch(e){return 'refus'}},x);
  for(const [n,x] of Object.entries({'poids 29,9':{pesees:[{date:AUJ,kg:29.9}]},'poids 301':{pesees:[{date:AUJ,kg:301}]},'poids texte':{pesees:[{date:AUJ,kg:'70'}]},'date fausse':{pesees:[{date:'2026-02-30',kg:70}]},'même jour deux fois':{pesees:[{date:AUJ,kg:70},{date:AUJ,kg:71}]},'taille 99':{profil:{tailleCm:99}},'sexe inconnu':{profil:{sexe:'constructor'}},'profil tableau':{profil:[]},'jour double':{joursComplets:[AUJ,AUJ]}}))t('refusé : '+n,await v(D(x))==='refus');
- const v8={...vide,version:8};delete v8.profil;delete v8.pesees;delete v8.joursComplets;t('version 8 reprise',await v(v8)===10);
- t('version 1 reprise',await v({version:1,sorties:[]})===10);
+ const v8={...vide,version:8};delete v8.profil;delete v8.pesees;delete v8.joursComplets;t('version 8 reprise',await v(v8)===11);
+ t('version 1 reprise',await v({version:1,sorties:[]})===11);
  t('erreurs',!s.erreurs.length,s.erreurs);
 }
 if(G===4){ // Réglages : profil et pesées
@@ -174,7 +174,7 @@ const riche=()=>P({plan:longues,pesees:[[80,73.4],[60,72.8],[41,73.1],[30,72.2],
 if(G===5){ // Ma journée
  const d=riche();d.pesees=[{date:'2026-12-01',kg:72}];d.sorties=[];const {p,s}=await ouvrir({donnees:d});
  await p.click('[data-page=manger]');let x=plat(await texte(p,'#page-manger'));
- t('ligne',x.includes('Ton besoin : 2 700 à 3 300'),x);
+ t('ligne',x.includes('Repère : environ 3 000 · footing'),x);
  t('demain',x.includes('Demain, sortie longue : pense aux glucides.'),x);
  await p.click('.jauge');x=plat(await texte(p,'#panneau'));t('avec quel sport',x.includes("Aujourd'hui, avec ton footing de 40 min.")&&x.includes('2 700 à 3 300 kcal'),x);t('calcul',/1 670 kcal, × 1,55/.test(x)&&x.includes('Estimation')&&x.includes('360 à 505 g')&&x.includes('100 à 130 g'),x);
  await p.screenshot({path:T+'/journee.png',fullPage:true});
@@ -193,9 +193,9 @@ if(G===6){ // Mes tendances
  const {p,s}=await ouvrir({donnees:riche()});await tendances(p);
  let x=plat(await texte(p,'#manger-tendances'));t('moyenne',/kcal par jour/.test(x)&&x.includes('Jours de sport')&&x.includes('Jours de repos'),x.slice(0,300));
  t('7 barres',await p.locator('#tendances-calories path').count()===7);t('7 bandes',await p.locator('#tendances-calories .bande-besoin').count()===7);
- t('prévu pointillé',await p.locator('#tendances-prevu .barre-pointillee').count()===7);
+ t('7 prochains jours : dans la jauge',await p.locator('#tendances-prevu').count()===0&&!x.includes('prochains jours'));
  t('aucun mot interdit',!/restant|dépass|score|bravo|objectif/i.test(x));
- t('VoiceOver',await p.locator('#manger-tendances svg[role=img][aria-label]').count()===6);
+ t('VoiceOver',await p.locator('#manger-tendances svg[role=img][aria-label]').count()===5);
  await p.screenshot({path:T+'/tend7.png',fullPage:true});
  const b1=await p.locator('#tendances-calories svg').boundingBox();await p.mouse.move(0,0);
  await p.locator('#tendances-calories svg').click({position:{x:b1.width-70,y:100}});x=plat(await texte(p,'#tendances-calories'));t('détail du jour',x.includes('Déjeuner :')&&x.includes('Besoin estimé :'),x);
@@ -215,7 +215,7 @@ if(G===6){ // Mes tendances
 }
 if(G===7){ // tendances sans rien, et proposition de profil
  let {p,s}=await ouvrir({donnees:D({repas:[...journee(avant(1),2000),...journee(avant(2),2000)]})});await tendances(p);
- let x=await texte(p,'#manger-tendances');t('2 jours : pas de moyenne',x.includes('2 jours complets')&&x.includes('au moins 3')&&!x.includes('par jour\n'),x);t('sans profil',x.includes('Remplis ton profil')&&x.includes('Aucune pesée')&&await p.locator('.bande-besoin').count()===0);
+ let x=await texte(p,'#manger-tendances');t('2 jours : pas de moyenne',x.includes('2 jours complets')&&x.includes('au moins 3')&&!x.includes('par jour\n'),x);t('sans profil',x.includes('Aucune pesée')&&await p.locator('.bande-besoin').count()===0);await p.locator('#page-manger .segments label',{hasText:'Ma journée'}).click();t('invite à remplir le profil',(await texte(p,'#jour-besoin')).includes('remplis ton profil'));
  await p.screenshot({path:T+'/vide.png',fullPage:true});t('erreurs',!s.erreurs.length,s.erreurs);
  const F=props=>({application:'foulee-propositions',version:1,propositions:props}),pp=(profil,x={})=>({id:'p1',creeLe:'2026-12-22T20:00:00+01:00',titre:'Ton profil',profil,...x});
  ({p,s}=await ouvrir({donnees:P({pesees:[{date:AUJ,kg:72}]}),props:F([pp({tailleCm:181,sexe:'homme',activite:'physique',dateNaissance:'1991-06-15',poids:{date:AUJ,kg:71.5}})])}));
@@ -228,7 +228,7 @@ if(G===7){ // tendances sans rien, et proposition de profil
  const valides=props=>p.evaluate(f=>Boite.verifierPropositions(f).propositions.length,F([pp({tailleCm:180},{id:'bon'}),...props]));
  for(const [n,m] of Object.entries({vide:pp({}),'taille 99':pp({tailleCm:99}),'taille texte':pp({tailleCm:'180'}),'poids 20':pp({poids:{date:AUJ,kg:20}}),'poids sans date':pp({poids:{kg:70}}),'poids null':pp({poids:null}),'clé inconnue':pp({tailleCm:180,imc:20}),'sexe':pp({sexe:'x'}),'__proto__':pp({activite:'toString'}),'date':pp({dateNaissance:'1990-02-30'}),'tableau':pp([]),'avec changements':pp({tailleCm:180},{changements:[{seanceId:'a',action:'passer'}]})}))t('ignorée : '+n,await valides([m])===1);
  t('synonymes',await p.evaluate(f=>JSON.stringify(Boite.verifierPropositions(f).propositions[0].profil),F([pp({sexe:'H',activite:'Debout ou mixte'})]))==='{"sexe":"homme","activite":"mixte"}');
- t('pesée future',await p.evaluate(()=>Boite.essayer({changements:[],profil:{poids:{date:'2026-12-23',kg:70}}},null,[],'2026-12-22').raison!==''));
+ t('pesée future',await p.evaluate(()=>Boite.essayer({changements:[],profil:{poids:{date:'2026-12-23',kg:70}}},Stockage.lire(),'2026-12-22').raison!==''));
  t('erreurs',!s.erreurs.length,s.erreurs);
 }
 if(G===8){ // la phrase à l'écran, les exemples, sans connexion
@@ -238,6 +238,6 @@ if(G===8){ // la phrase à l'écran, les exemples, sans connexion
  const e=JSON.parse(fs.readFileSync(R+'/exemples/recent-exemple.json'));t('exemple recent',e.profil&&e.pesees&&e.joursComplets&&e.besoins&&e.besoins[0].bas<e.besoins[0].haut);
  t('erreurs',!s.erreurs.length,s.erreurs);
  ({p,s}=await ouvrir({donnees:P(),sw:true}));await p.evaluate(()=>navigator.serviceWorker.ready);
- const manque=await p.evaluate(async()=>{const c=await caches.open('foulee-v15');const n=[...document.querySelectorAll('script[src]')].map(x=>x.src);const r=[];for(const u of n)if(!await c.match(u))r.push(u);return r});t('tous les scripts en copie',manque.length===0,manque);
+ const manque=await p.evaluate(async()=>{const c=await caches.open('foulee-v16');const n=[...document.querySelectorAll('script[src]')].map(x=>x.src);const r=[];for(const u of n)if(!await c.match(u))r.push(u);return r});t('tous les scripts en copie',manque.length===0,manque);
 }
 });

@@ -307,10 +307,6 @@
             <h2 id="tendances-calories-titre">Mes calories</h2>
             <div id="tendances-calories"></div>
           </section>
-          <section class="carte" aria-labelledby="tendances-prevu-titre">
-            <h2 id="tendances-prevu-titre">Les 7 prochains jours</h2>
-            <div id="tendances-prevu"></div>
-          </section>
           <section class="carte" aria-labelledby="tendances-macros-titre">
             <h2 id="tendances-macros-titre">Protéines, glucides, lipides</h2>
             <div id="tendances-macros"></div>
@@ -752,6 +748,22 @@
       <h3>Mon poids</h3>
       <p id="profil-dernier-poids"></p>
       <div id="profil-poids"></div>
+      <h3 id="titre-deficit">Léger déficit les jours sans course</h3>
+      <ul class="deficit-aide">
+        <li>Ton repère du jour passe au bas de ta zone les jours sans course. Il n'en sort jamais.</li>
+        <li>Il se met en pause tout seul après une douleur, avec le coach au rouge, ou si tu manges peu.</li>
+        <li>Demande l'avis d'un médecin ou d'un diététicien du sport, surtout en cas de blessure.</li>
+      </ul>
+      <p id="deficit-etat" class="fort"></p>
+      <form id="deficit-formulaire" class="formulaire" novalidate autocomplete="off" aria-labelledby="titre-deficit">
+        <div class="champ">
+          <label for="deficit-debut">À partir du</label>
+          <input type="date" id="deficit-debut">
+        </div>
+        <button type="submit" class="bouton-secondaire">Activer</button>
+      </form>
+      <button type="button" id="deficit-arreter" class="bouton-secondaire bouton-carte" hidden>Arrêter le déficit</button>
+      <p id="deficit-message" class="message" role="status"></p>
 
       <h2>Mes objectifs</h2>
       <div class="pile">
@@ -881,6 +893,7 @@
   <script src="noms.js"></script>
   <script src="repas.js"></script>
   <script src="besoin.js"></script>
+  <script src="repere.js"></script>
   <script src="tendances.js"></script>
   <script src="storage.js"></script>
   <script src="photos.js"></script>
